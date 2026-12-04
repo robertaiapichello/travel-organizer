@@ -5,11 +5,15 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { pricePerAdult } from '../../../core/models/trip-rules';
 import type { TripEntry } from '../../../core/models/trip.model';
-import { BAGGAGE_LABELS } from '../../../shared/labels';
+import {
+  BAGGAGE_LABELS,
+  deleteDestinationLabel,
+  editDestinationLabel,
+} from '../../../shared/labels';
 
 export type PriceMode = 'total' | 'per-adult';
 
-/** Presentational card for a single trip entry. */
+/** Presentational card for a single trip entry, shown in the UI as a "destinazione". */
 @Component({
   selector: 'app-entry-card',
   imports: [CurrencyPipe, DatePipe, MatCardModule, MatButtonModule, MatIconModule],
@@ -26,6 +30,8 @@ export class EntryCard {
   readonly remove = output();
 
   protected readonly baggageLabels = BAGGAGE_LABELS;
+  protected readonly editLabel = editDestinationLabel;
+  protected readonly deleteLabel = deleteDestinationLabel;
 
   protected readonly displayedPrice = computed(() =>
     this.priceMode() === 'per-adult'

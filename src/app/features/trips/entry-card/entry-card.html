@@ -44,11 +44,19 @@
   </mat-card-content>
 
   <mat-card-actions align="end">
-    <button mat-button (click)="edit.emit()">
+    <button
+      mat-button
+      (click)="edit.emit()"
+      [attr.aria-label]="editLabel(entry().origin, entry().destination)"
+    >
       <mat-icon>edit</mat-icon>
       Modifica
     </button>
-    <button mat-button (click)="remove.emit()">
+    <button
+      mat-button
+      (click)="remove.emit()"
+      [attr.aria-label]="deleteLabel(entry().origin, entry().destination)"
+    >
       <mat-icon>delete</mat-icon>
       Elimina
     </button>

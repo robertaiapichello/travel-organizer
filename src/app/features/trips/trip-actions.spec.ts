@@ -52,6 +52,9 @@ describe('TripActions (dialog wiring)', () => {
 
     const pending = actions.addEntry(trip);
     await waitFor('app-entry-form-dialog form');
+    expect(document.querySelector('app-entry-form-dialog h2')?.textContent).toContain(
+      'Nuova destinazione',
+    );
 
     type('input[formcontrolname="origin"]', 'Bari');
     type('input[formcontrolname="destination"]', 'Lisbona');
@@ -73,6 +76,9 @@ describe('TripActions (dialog wiring)', () => {
       baggage: 'carry-on',
     });
     expect(store.tripById(trip.id)()?.entries).toHaveLength(1);
+    expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
+      'Destinazione aggiunta',
+    );
   });
 
   it('does not submit when the return date precedes departure', async () => {

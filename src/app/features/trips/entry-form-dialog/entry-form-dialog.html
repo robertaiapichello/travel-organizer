@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ isEdit ? 'Modifica tratta' : 'Nuova tratta' }}</h2>
+<h2 mat-dialog-title>{{ isEdit ? destinationLabels.editTitle : destinationLabels.createTitle }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <mat-dialog-content class="fields">

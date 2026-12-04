@@ -5,9 +5,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { countDestinations } from '../../../core/models/trip-rules';
 import { TripStore } from '../../../core/state/trip.store';
-import { adultsLabel, TRIP_STATUS_LABELS } from '../../../shared/labels';
+import { adultsLabel, destinationsLabel, TRIP_STATUS_LABELS } from '../../../shared/labels';
 import { TripActions } from '../trip-actions';
 
 @Component({
@@ -30,9 +29,11 @@ export class TripListPage {
 
   protected readonly statusLabels = TRIP_STATUS_LABELS;
   protected readonly adultsLabel = adultsLabel;
+  protected readonly destinationsLabel = destinationsLabel;
 
   protected readonly cards = computed(() =>
-    this.store.trips().map((trip) => ({ trip, destinations: countDestinations(trip.entries) })),
+    // Every entry is a "destinazione" in the UI, so the count matches the detail page list.
+    this.store.trips().map((trip) => ({ trip, destinations: trip.entries.length })),
   );
 
   constructor() {

@@ -5,6 +5,11 @@ import { firstValueFrom } from 'rxjs';
 import type { Trip, TripDraft, TripEntry, TripEntryDraft } from '../../core/models/trip.model';
 import { TripStore } from '../../core/state/trip.store';
 import { confirm } from '../../shared/confirm-dialog/confirm-dialog';
+import {
+  DESTINATION_LABELS,
+  deleteDestinationMessage,
+  deleteTripMessage,
+} from '../../shared/labels';
 import { EntryFormDialog, type EntryFormDialogData } from './entry-form-dialog/entry-form-dialog';
 import { TripFormDialog, type TripFormDialogData } from './trip-form-dialog/trip-form-dialog';
 
@@ -36,7 +41,7 @@ export class TripActions {
   async deleteTrip(trip: Trip): Promise<boolean> {
     const confirmed = await confirm(this.dialog, {
       title: 'Eliminare il viaggio?',
-      message: `"${trip.name}" e tutte le sue tratte verranno eliminati definitivamente.`,
+      message: deleteTripMessage(trip.name),
       confirmLabel: 'Elimina',
     });
     if (!confirmed) {
@@ -52,25 +57,33 @@ export class TripActions {
 
   async addEntry(trip: Trip): Promise<TripEntry | undefined> {
     const draft = await this.openEntryForm({});
-    return draft && this.attempt(() => this.store.addEntry(trip.id, draft), 'Tratta aggiunta');
+    return (
+      draft && this.attempt(() => this.store.addEntry(trip.id, draft), DESTINATION_LABELS.added)
+    );
   }
 
   async editEntry(trip: Trip, entry: TripEntry): Promise<TripEntry | undefined> {
     const draft = await this.openEntryForm({ entry });
     return (
       draft &&
-      this.attempt(() => this.store.updateEntry(trip.id, entry.id, draft), 'Tratta aggiornata')
+      this.attempt(
+        () => this.store.updateEntry(trip.id, entry.id, draft),
+        DESTINATION_LABELS.updated,
+      )
     );
   }
 
   async removeEntry(trip: Trip, entry: TripEntry): Promise<void> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Eliminare la tratta?',
-      message: `${entry.origin} → ${entry.destination} verrà eliminata definitivamente.`,
+      title: DESTINATION_LABELS.deleteConfirmTitle,
+      message: deleteDestinationMessage(entry.origin, entry.destination),
       confirmLabel: 'Elimina',
     });
     if (confirmed) {
-      await this.attempt(() => this.store.removeEntry(trip.id, entry.id), 'Tratta eliminata');
+      await this.attempt(
+        () => this.store.removeEntry(trip.id, entry.id),
+        DESTINATION_LABELS.deleted,
+      );
     }
   }
 

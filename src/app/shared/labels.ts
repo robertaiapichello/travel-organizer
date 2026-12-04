@@ -16,3 +16,45 @@ export const BAGGAGE_LABELS: Record<BaggageOption, string> = {
 export function adultsLabel(adults: number): string {
   return adults === 1 ? '1 adulto' : `${adults} adulti`;
 }
+
+/**
+ * UI wording for the items a trip contains (TripEntry in the data model).
+ * In the UI they are always called "destinazione/destinazioni".
+ */
+export const DESTINATION_LABELS = {
+  sectionTitle: 'Destinazioni',
+  add: 'Aggiungi destinazione',
+  createTitle: 'Nuova destinazione',
+  editTitle: 'Modifica destinazione',
+  delete: 'Elimina destinazione',
+  empty: 'Nessuna destinazione. Aggiungi la prima con “Aggiungi destinazione”.',
+  added: 'Destinazione aggiunta',
+  updated: 'Destinazione aggiornata',
+  deleted: 'Destinazione eliminata',
+  deleteConfirmTitle: 'Eliminare la destinazione?',
+} as const;
+
+/** "1 destinazione" / "N destinazioni". */
+export function destinationsLabel(count: number): string {
+  return count === 1 ? '1 destinazione' : `${count} destinazioni`;
+}
+
+/** Accessible name of the edit button on a destination card. */
+export function editDestinationLabel(origin: string, destination: string): string {
+  return `${DESTINATION_LABELS.editTitle} ${origin} → ${destination}`;
+}
+
+/** Accessible name of the delete button on a destination card. */
+export function deleteDestinationLabel(origin: string, destination: string): string {
+  return `${DESTINATION_LABELS.delete} ${origin} → ${destination}`;
+}
+
+/** Body of the confirmation dialog shown before deleting a destination. */
+export function deleteDestinationMessage(origin: string, destination: string): string {
+  return `${origin} → ${destination} verrà eliminata definitivamente.`;
+}
+
+/** Body of the confirmation dialog shown before deleting a trip. */
+export function deleteTripMessage(tripName: string): string {
+  return `"${tripName}" e tutte le sue destinazioni verranno eliminati definitivamente.`;
+}

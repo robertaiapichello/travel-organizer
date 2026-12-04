@@ -38,7 +38,7 @@
 
   <section aria-labelledby="entries-title">
     <div class="entries-toolbar">
-      <h2 id="entries-title">Tratte</h2>
+      <h2 id="entries-title">{{ destinationLabels.sectionTitle }}</h2>
       <mat-button-toggle-group
         [value]="priceMode()"
         (change)="priceMode.set($event.value)"
@@ -50,7 +50,7 @@
       </mat-button-toggle-group>
       <button mat-flat-button (click)="actions.addEntry(trip)">
         <mat-icon>add</mat-icon>
-        Aggiungi tratta
+        {{ destinationLabels.add }}
       </button>
     </div>
 
@@ -64,7 +64,7 @@
           (remove)="actions.removeEntry(trip, entry)"
         />
       } @empty {
-        <p class="message">Nessuna tratta. Aggiungi la prima con “Aggiungi tratta”.</p>
+        <p class="message">{{ destinationLabels.empty }}</p>
       }
     </div>
   </section>

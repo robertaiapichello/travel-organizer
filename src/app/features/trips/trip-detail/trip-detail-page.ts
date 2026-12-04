@@ -7,7 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import type { Trip } from '../../../core/models/trip.model';
 import { TripStore } from '../../../core/state/trip.store';
-import { adultsLabel, TRIP_STATUS_LABELS } from '../../../shared/labels';
+import { adultsLabel, DESTINATION_LABELS, TRIP_STATUS_LABELS } from '../../../shared/labels';
 import { EntryCard, type PriceMode } from '../entry-card/entry-card';
 import { TripActions } from '../trip-actions';
 
@@ -36,6 +36,7 @@ export class TripDetailPage {
 
   protected readonly statusLabels = TRIP_STATUS_LABELS;
   protected readonly adultsLabel = adultsLabel;
+  protected readonly destinationLabels = DESTINATION_LABELS;
   protected readonly priceMode = signal<PriceMode>('total');
 
   protected readonly trip = computed(() => this.store.trips().find((t) => t.id === this.id()));

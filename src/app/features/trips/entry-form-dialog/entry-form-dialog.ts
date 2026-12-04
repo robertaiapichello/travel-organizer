@@ -28,7 +28,7 @@ import {
   httpUrlValidator,
   requiredTrimmed,
 } from '../../../shared/forms/validators';
-import { BAGGAGE_LABELS } from '../../../shared/labels';
+import { BAGGAGE_LABELS, DESTINATION_LABELS } from '../../../shared/labels';
 
 export interface EntryFormDialogData {
   /** Entry to edit; omit to create a new one. */
@@ -70,6 +70,7 @@ export class EntryFormDialog {
   protected readonly isEdit = !!this.data?.entry;
   protected readonly baggageOptions = BAGGAGE_OPTIONS;
   protected readonly baggageLabels = BAGGAGE_LABELS;
+  protected readonly destinationLabels = DESTINATION_LABELS;
   protected readonly placeMaxLength = PLACE_MAX_LENGTH;
   protected readonly returnDateErrorMatcher = new ReturnDateErrorStateMatcher();
 
