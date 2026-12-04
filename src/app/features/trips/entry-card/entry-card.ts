@@ -53,6 +53,8 @@ export class EntryCard {
   readonly entry = input.required<TripEntry>();
   readonly adults = input.required<number>();
   readonly priceMode = input<PriceMode>('total');
+  /** Level of the leg headings: 4 when the cards sit under a group heading (h3). */
+  readonly headingLevel = input<3 | 4>(3);
 
   readonly edit = output();
   readonly remove = output();

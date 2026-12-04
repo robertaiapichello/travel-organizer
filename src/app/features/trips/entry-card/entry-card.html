@@ -29,7 +29,11 @@
     @for (leg of legs(); track leg.key) {
       <section class="leg" [attr.data-leg]="leg.key" [attr.aria-label]="leg.summary">
         @if (legs().length > 1) {
-          <h3 class="leg-title">{{ leg.title }}</h3>
+          @if (headingLevel() === 4) {
+            <h4 class="leg-title">{{ leg.title }}</h4>
+          } @else {
+            <h3 class="leg-title">{{ leg.title }}</h3>
+          }
         }
         <p class="leg-main" aria-hidden="true">
           <span class="times">

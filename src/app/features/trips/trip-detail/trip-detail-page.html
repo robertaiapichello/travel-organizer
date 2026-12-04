@@ -181,6 +181,7 @@
                   [entry]="entry"
                   [adults]="trip.adults"
                   [priceMode]="priceMode()"
+                  [headingLevel]="group.heading ? 4 : 3"
                   (edit)="actions.editEntry(trip, entry)"
                   (remove)="actions.removeEntry(trip, entry)"
                 />

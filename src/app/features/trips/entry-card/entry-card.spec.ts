@@ -103,6 +103,17 @@ describe('EntryCard', () => {
       expect(text(leg(el, 'inbound')!.querySelector('.times'))).toBe('09:30 → 11:10');
     });
 
+    it('uses h4 leg headings under a group heading', () => {
+      fixture = TestBed.createComponent(EntryCard);
+      fixture.componentRef.setInput('entry', ENTRY);
+      fixture.componentRef.setInput('adults', 2);
+      fixture.componentRef.setInput('headingLevel', 4);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+
+      expect([...el.querySelectorAll('.leg-title')].map((h) => h.tagName)).toEqual(['H4', 'H4']);
+    });
+
     it('shows "+1" for an arrival on the next day', () => {
       const el = render({ ...ONE_WAY, outbound: testLeg('23:30', '01:10') });
       expect(text(leg(el, 'outbound')!.querySelector('.times'))).toBe('23:30 → 01:10 +1');

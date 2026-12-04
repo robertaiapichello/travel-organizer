@@ -218,7 +218,7 @@ describe('TripDetailPage', () => {
       await render();
       await toggle('view', 'Tabella');
       const row = el().querySelector('tr[data-entry="prague"]')!;
-      const cells = [...row.querySelectorAll('th, td')].map(text);
+      const cells = [...row.querySelectorAll('td')].map(text);
 
       expect(cells.slice(0, 8)).toEqual([
         'Bari → Praga',
@@ -234,13 +234,13 @@ describe('TripDetailPage', () => {
         'Andata diretta',
         'Ritorno diretto',
       ]);
-      expect(text(el().querySelector('tr[data-entry="london"] td:nth-of-type(2)'))).toBe(
+      expect(text(el().querySelector('tr[data-entry="london"] td:nth-of-type(3)'))).toBe(
         'Solo andata',
       );
 
       await toggle('price', 'Per adulto');
       const updated = el().querySelector('tr[data-entry="prague"]')!;
-      expect(text(updated.querySelectorAll('td')[6])).toBe('150,00 €');
+      expect(text(updated.querySelectorAll('td')[7])).toBe('150,00 €');
     });
 
     it('labels the row actions with the destination', async () => {
@@ -371,6 +371,65 @@ describe('TripDetailPage', () => {
           g.getAttribute('aria-label'),
         ),
       ).toEqual(['Vista', 'Raggruppa', 'Visualizzazione prezzi']);
+    });
+  });
+
+  describe('accessibility', () => {
+    it('sorts from the keyboard (Enter on a column header)', async () => {
+      await render();
+      await toggle('view', 'Tabella');
+      const price = [...el().querySelectorAll<HTMLElement>('th[mat-header-cell]')][7];
+
+      // MatSortHeader reads keyCode (13 = Enter).
+      price.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }),
+      );
+      await settle();
+
+      expect(price.getAttribute('aria-sort')).toBe('ascending');
+      expect(rowIds()[0]).toBe('prague-cheap');
+    });
+
+    it('keeps the table scroll region focusable and labelled', async () => {
+      await render();
+      await toggle('view', 'Tabella');
+
+      const region = el().querySelector('.table-scroll')!;
+      expect(region.getAttribute('tabindex')).toBe('0');
+      expect(region.getAttribute('role')).toBe('region');
+      expect(region.getAttribute('aria-label')).toBe('Destinazioni');
+    });
+
+    it('keeps a valid heading outline: h2 section, h3 groups, h4 legs inside groups', async () => {
+      await render();
+      const levels = () =>
+        [...el().querySelectorAll('h2, h3, h4')].map((h) => `${h.tagName} ${text(h)}`);
+
+      expect(levels()).toEqual(['H2 Destinazioni', 'H3 Andata', 'H3 Ritorno']);
+
+      await toggle('grouping', 'Per mese');
+      expect(levels()).toEqual([
+        'H2 Destinazioni',
+        'H3 febbraio 2027 · 3 destinazioni',
+        'H4 Andata',
+        'H4 Ritorno',
+        'H3 marzo 2027 · 1 destinazione',
+      ]);
+    });
+
+    it('announces the result count politely', async () => {
+      await render();
+      expect(el().querySelector('.count')!.getAttribute('role')).toBe('status');
+    });
+
+    it('explains an invalid typed date', async () => {
+      await render();
+      await setRange('from', '31/02/2027');
+      expect([...el().querySelectorAll('mat-error')].map(text)).toEqual([
+        'Data non valida (gg/mm/aaaa)',
+      ]);
+      // An invalid bound does not filter.
+      expect(el().querySelectorAll('app-entry-card')).toHaveLength(4);
     });
   });
 

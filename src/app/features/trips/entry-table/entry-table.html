@@ -19,7 +19,7 @@
       >
         {{ labels.route }}
       </th>
-      <th mat-cell *matCellDef="let row" scope="row" class="route">{{ row.route }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.route }}</td>
     </ng-container>
 
     <ng-container matColumnDef="departure">
