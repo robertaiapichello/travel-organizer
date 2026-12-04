@@ -20,18 +20,14 @@
       {{ displayedPrice() | currency }}
       <span class="price-hint">{{ priceMode() === 'per-adult' ? 'a persona' : 'totale' }}</span>
     </p>
-    <ul class="facts">
-      <li>
-        <mat-icon aria-hidden="true">{{
-          entry().direct ? 'flight' : 'connecting_airports'
-        }}</mat-icon>
-        {{ entry().direct ? 'Diretto' : 'Con scali' }}
-      </li>
-      <li>
-        <mat-icon aria-hidden="true">luggage</mat-icon>
-        {{ baggageLabels[entry().baggage] }}
-      </li>
-    </ul>
+    <mat-chip-set [attr.aria-label]="tagsLabel">
+      @for (tag of tags(); track tag.category) {
+        <mat-chip class="app-tag" [class]="'app-tag-' + tag.color" [attr.data-tag]="tag.category">
+          <mat-icon matChipAvatar aria-hidden="true">{{ tag.icon }}</mat-icon>
+          {{ tag.label }}
+        </mat-chip>
+      }
+    </mat-chip-set>
     @if (entry().notes) {
       <p class="notes">{{ entry().notes }}</p>
     }

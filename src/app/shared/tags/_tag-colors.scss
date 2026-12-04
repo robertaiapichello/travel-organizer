@@ -1,0 +1,64 @@
+// Fixed tag colours. The category -> colour mapping lives in entry-tags.ts
+// (ENTRY_TAG_COLORS); this file defines the value of each colour once, as CSS
+// custom properties, and applies them to <mat-chip class="app-tag app-tag-<colour>">.
+//
+// Every colour is a container / on-container pair, like the M3 colour roles:
+// - M3 system tokens where the theme has a suitable role (primary, neutral);
+// - otherwise M3 tonal palettes from Angular Material: tone 90 (95 for very bright
+//   hues) container with tone 10 text in light mode, tone 30 / tone 90 in dark mode.
+// Measured text/background contrast (light / dark), WCAG AA needs 4.5:1:
+// primary 7.26 / 7.26, neutral 7.22 / 9.51, orange 13.33 / 7.27,
+// cyan 15.08 / 7.26, violet 13.28 / 7.23, rose 13.25 / 7.22.
+// Re-check these when the palette or the theme's primary colour changes.
+// The keys MUST match the TagColor type in entry-tags.ts.
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+@function _tonal($palette, $container-tone: 90) {
+  @return (
+    container: light-dark(map.get($palette, $container-tone), map.get($palette, 30)),
+    on-container: light-dark(map.get($palette, 10), map.get($palette, 90))
+  );
+}
+
+$tag-colors: (
+  'primary': (
+    container: var(--mat-sys-primary-container),
+    on-container: var(--mat-sys-on-primary-container),
+  ),
+  'neutral': (
+    container: var(--mat-sys-surface-container-highest),
+    on-container: var(--mat-sys-on-surface-variant),
+  ),
+  'orange': _tonal(mat.$orange-palette),
+  'cyan': _tonal(mat.$cyan-palette, 95),
+  'violet': _tonal(mat.$violet-palette),
+  'rose': _tonal(mat.$rose-palette),
+);
+
+/// Declares --app-tag-<colour>-container / --app-tag-<colour>-on-container.
+/// Include it where the Material theme is included (the html element).
+@mixin custom-properties() {
+  @each $name, $pair in $tag-colors {
+    --app-tag-#{$name}-container: #{map.get($pair, container)};
+    --app-tag-#{$name}-on-container: #{map.get($pair, on-container)};
+  }
+}
+
+/// Global classes that paint a mat-chip with a tag colour. Only colours are
+/// overridden, so tags keep the shape, size and typography of the status chips.
+@mixin chip-classes() {
+  .app-tag {
+    --mat-chip-elevated-container-color: var(--app-tag-container);
+    --mat-chip-outline-color: var(--app-tag-container);
+    --mat-chip-label-text-color: var(--app-tag-on-container);
+    --mat-chip-with-icon-icon-color: var(--app-tag-on-container);
+  }
+
+  @each $name, $pair in $tag-colors {
+    .app-tag-#{$name} {
+      --app-tag-container: var(--app-tag-#{$name}-container);
+      --app-tag-on-container: var(--app-tag-#{$name}-on-container);
+    }
+  }
+}

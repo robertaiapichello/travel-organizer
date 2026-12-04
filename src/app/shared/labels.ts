@@ -13,6 +13,15 @@ export const BAGGAGE_LABELS: Record<BaggageOption, string> = {
   both: 'Bagaglio a mano e da stiva',
 };
 
+/** Flight connection of a destination, shown as a tag on its card. */
+export const CONNECTION_LABELS = {
+  direct: 'Diretto',
+  'with-stops': 'Con scali',
+} as const;
+
+/** Accessible name of the tag group on a destination card. */
+export const DESTINATION_TAGS_LABEL = 'Caratteristiche';
+
 export function adultsLabel(adults: number): string {
   return adults === 1 ? '1 adulto' : `${adults} adulti`;
 }

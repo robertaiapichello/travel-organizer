@@ -4,6 +4,7 @@
 // Learn more about theming and how to use it for your application's
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
+@use './app/shared/tags/tag-colors' as tags;
 
 html {
   height: 100%;
@@ -17,7 +18,10 @@ html {
       density: 0,
     )
   );
+  @include tags.custom-properties();
 }
+
+@include tags.chip-classes();
 
 body {
   // Default the application to a light color theme. This can be changed to
