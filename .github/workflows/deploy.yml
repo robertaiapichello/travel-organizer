@@ -38,8 +38,10 @@ jobs:
       - name: Unit tests
         run: npm test -- --watch=false
 
+      # Base href /travel-organizer/, plus 404.html (copy of index.html) as the SPA
+      # fallback for deep links: Pages has no rewrite rules.
       - name: Production build for the /travel-organizer/ sub-path
-        run: npm run build -- --base-href /travel-organizer/
+        run: npm run build:pages
 
       - uses: actions/upload-pages-artifact@v5
         with:

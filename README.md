@@ -72,6 +72,26 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Deep links on GitHub Pages
+
+GitHub Pages has no server-side rewrite rules, so a deep link such as
+`/travel-organizer/trips/abc` (or a refresh on that page) does not match a file. The build
+therefore ships a `404.html` that is an exact copy of `index.html`
+(`npm run build:pages` = production build with base href `/travel-organizer/`, then
+`scripts/copy-404.mjs`):
+
+1. Pages answers the unknown path with `404.html` (HTTP status 404, but the content is the
+   app). Its absolute `<base href="/travel-organizer/">` loads the bundles, and the Angular
+   router renders the route from the URL. No redirect or query-string trick is needed, so
+   the URL stays as typed.
+2. Once the service worker is installed, it answers every navigation inside its scope with
+   the cached `index.html` (`"index"` in `ngsw-config.json`), so deep links and refreshes
+   no longer reach Pages at all and also work offline. `404.html` is not part of the service
+   worker's cache: it is only needed before the worker is active.
+
+The one visible side effect is the 404 status of the very first request to a deep link,
+which only matters to crawlers; this app is personal and not meant to be indexed.
+
 ## Airport data
 
 The airport autocomplete uses `public/data/airports.json`, built from the
