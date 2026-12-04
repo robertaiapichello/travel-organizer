@@ -1,10 +1,17 @@
 import { Injectable } from '@angular/core';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Trip } from '../models/trip.model';
+import { migrateTripToV2 } from './trip-migrations';
 import type { TripRepository } from './trip.repository';
 
 const DB_NAME = 'travel-organizer';
-const DB_VERSION = 1;
+/**
+ * Schema history:
+ * 1. `trips` object store (keyPath id), entries embedded in each trip.
+ * 2. Entries with Airport snapshots and outbound/inbound flight legs. Upgrading
+ *    from 1 discards entries that do not have the new shape (see migrateTripToV2).
+ */
+const DB_VERSION = 2;
 const TRIPS_STORE = 'trips';
 
 interface TravelOrganizerDb extends DBSchema {
@@ -37,8 +44,18 @@ export class LocalTripRepository implements TripRepository {
 
   private db(): Promise<IDBPDatabase<TravelOrganizerDb>> {
     this.dbPromise ??= openDB<TravelOrganizerDb>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
-        db.createObjectStore(TRIPS_STORE, { keyPath: 'id' });
+      async upgrade(db, oldVersion, _newVersion, transaction) {
+        if (oldVersion < 1) {
+          db.createObjectStore(TRIPS_STORE, { keyPath: 'id' });
+        }
+        if (oldVersion >= 1 && oldVersion < 2) {
+          // Explicit v1 -> v2 migration: rewrite every trip without v1-shaped entries.
+          let cursor = await transaction.objectStore(TRIPS_STORE).openCursor();
+          while (cursor) {
+            await cursor.update(migrateTripToV2(cursor.value));
+            cursor = await cursor.continue();
+          }
+        }
       },
     });
     return this.dbPromise;

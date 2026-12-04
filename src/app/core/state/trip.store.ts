@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal, type Signal } from '@angular/core';
 import { TRIP_REPOSITORY } from '../data/trip.repository';
-import { isValidAdults, isValidDateRange } from '../models/trip-rules';
+import { entryLegsProblem, isValidAdults, isValidDateRange } from '../models/trip-rules';
 import type { Trip, TripDraft, TripEntry, TripEntryDraft } from '../models/trip.model';
 
 /** Application state for trips. Persists every change through TRIP_REPOSITORY before updating state. */
@@ -159,5 +159,9 @@ function assertValidEntry(entry: TripEntryDraft): void {
   }
   if (!(entry.totalPrice >= 0)) {
     throw new RangeError(`totalPrice must be >= 0, got ${entry.totalPrice}`);
+  }
+  const problem = entryLegsProblem(entry);
+  if (problem) {
+    throw new RangeError(problem);
   }
 }

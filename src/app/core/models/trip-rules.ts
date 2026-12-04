@@ -1,12 +1,13 @@
 import {
   daysBetween,
   instantOf,
+  isValidTime,
   localDateOf,
   minutesBetween,
   nextOccurrence,
 } from '../utils/zoned-time';
 import type { Airport } from './airport.model';
-import type { FlightLeg } from './trip.model';
+import type { FlightLeg, Stopover, TripEntryDraft } from './trip.model';
 
 /** True when `adults` is a valid number of adults for a trip (integer >= 1). */
 export function isValidAdults(adults: number): boolean {
@@ -36,6 +37,9 @@ export function pricePerAdult(totalPrice: number, adults: number): number {
   }
   return roundToCents(totalPrice / adults);
 }
+
+/** Above this a leg's total duration is almost certainly a wrong time (form validation). */
+export const MAX_LEG_DURATION_MINUTES = 48 * 60;
 
 /** Where and when a leg flies: from/to airports and the departure date (yyyy-MM-dd). */
 export interface LegRoute {
@@ -147,4 +151,51 @@ export function isInboundAfterOutbound(
   inbound: Pick<ResolvedLeg, 'departure'>,
 ): boolean {
   return inbound.departure > outbound.arrival;
+}
+
+function isValidStopover(stopover: Stopover): boolean {
+  return (
+    !!stopover.airport?.iata &&
+    !!stopover.airport.tz &&
+    isValidTime(stopover.arrivalTime) &&
+    isValidTime(stopover.departureTime)
+  );
+}
+
+function isValidLegShape(leg: FlightLeg): boolean {
+  return (
+    isValidTime(leg.departureTime) &&
+    isValidTime(leg.arrivalTime) &&
+    Array.isArray(leg.stopovers) &&
+    (!leg.direct || leg.stopovers.length === 0) &&
+    leg.stopovers.every(isValidStopover)
+  );
+}
+
+/**
+ * Invariants of an entry's airports and legs, or null when they all hold:
+ * origin != destination, inbound present iff returnDate, valid times, stopovers only
+ * on non-direct legs, and the inbound leg departing after the outbound arrival.
+ * (The 48 h plausibility limit is a form check, not an invariant.)
+ */
+export function entryLegsProblem(entry: TripEntryDraft): string | null {
+  if (entry.origin.iata === entry.destination.iata) {
+    return 'origin and destination must be different airports';
+  }
+  if (!!entry.returnDate !== !!entry.inbound) {
+    return 'inbound must be present if and only if returnDate is set';
+  }
+  const legs = [entry.outbound, entry.inbound].filter((leg): leg is FlightLeg => !!leg);
+  if (!legs.every(isValidLegShape)) {
+    return 'invalid flight leg (times must be HH:mm, stopovers only when not direct)';
+  }
+  const routes = legRoutes(entry);
+  const outbound = resolveLeg(entry.outbound, routes.outbound);
+  if (entry.inbound && routes.inbound) {
+    const inbound = resolveLeg(entry.inbound, routes.inbound);
+    if (!isInboundAfterOutbound(outbound, inbound)) {
+      return 'the inbound leg must depart after the outbound leg arrives';
+    }
+  }
+  return null;
 }

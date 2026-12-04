@@ -2,21 +2,13 @@ import { registerLocaleData } from '@angular/common';
 import localeIt from '@angular/common/locales/it';
 import { DEFAULT_CURRENCY_CODE, LOCALE_ID } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { testEntryDraft } from '../../../core/models/test-entries';
 import type { TripEntry } from '../../../core/models/trip.model';
 import { EntryCard } from './entry-card';
 
 registerLocaleData(localeIt);
 
-const ENTRY: TripEntry = {
-  id: 'e1',
-  origin: 'Bari',
-  destination: 'Lisbona',
-  departureDate: '2026-05-10',
-  returnDate: '2026-05-17',
-  totalPrice: 300,
-  direct: true,
-  baggage: 'carry-on',
-};
+const ENTRY: TripEntry = { ...testEntryDraft(), id: 'e1' };
 
 describe('EntryCard', () => {
   let fixture: ComponentFixture<EntryCard>;
@@ -52,7 +44,11 @@ describe('EntryCard', () => {
   });
 
   it('uses the "Con scali" colour for flights with stops', () => {
-    const el = render({ ...ENTRY, direct: false, baggage: 'both' });
+    const el = render({
+      ...ENTRY,
+      outbound: { ...ENTRY.outbound, direct: false },
+      baggage: 'both',
+    });
     const tags = [...el.querySelectorAll('mat-chip.app-tag')];
 
     expect(tags[0].getAttribute('data-tag')).toBe('with-stops');
@@ -66,10 +62,7 @@ describe('EntryCard', () => {
     const labels = [...el.querySelectorAll('mat-card-actions button')].map((b) =>
       b.getAttribute('aria-label'),
     );
-    expect(labels).toEqual([
-      'Modifica destinazione Bari → Lisbona',
-      'Elimina destinazione Bari → Lisbona',
-    ]);
+    expect(labels).toEqual(['Modifica destinazione BRI → PRG', 'Elimina destinazione BRI → PRG']);
   });
 
   describe('route arrow', () => {
@@ -85,14 +78,14 @@ describe('EntryCard', () => {
     });
 
     it('is a single arrow labelled "Solo andata" for a one-way destination', () => {
-      const icon = arrow(render({ ...ENTRY, returnDate: undefined }));
+      const icon = arrow(render({ ...ENTRY, returnDate: undefined, inbound: undefined }));
 
       expect(icon.textContent?.trim()).toBe('east');
       expect(icon.getAttribute('aria-label')).toBe('Solo andata');
     });
 
     it('shows the label as a tooltip', async () => {
-      const icon = arrow(render({ ...ENTRY, returnDate: undefined }));
+      const icon = arrow(render({ ...ENTRY, returnDate: undefined, inbound: undefined }));
 
       icon.dispatchEvent(new MouseEvent('mouseenter'));
       await new Promise((resolve) => setTimeout(resolve, 0));

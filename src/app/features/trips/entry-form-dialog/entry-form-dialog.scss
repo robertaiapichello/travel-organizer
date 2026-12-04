@@ -1,0 +1,68 @@
+.note {
+  margin: 0 0 8px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.leg {
+  margin: 0 0 16px;
+  padding: 12px 16px 4px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.leg-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.stopovers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stopover {
+  align-self: stretch;
+  margin: 0;
+  padding: 8px 12px 0;
+  border: 1px dashed var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-small);
+
+  legend {
+    padding: 0 4px;
+    font: var(--mat-sys-label-large);
+  }
+}
+
+.stopover-airport {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+
+  app-airport-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+}
+
+.layover {
+  margin: 0 0 12px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

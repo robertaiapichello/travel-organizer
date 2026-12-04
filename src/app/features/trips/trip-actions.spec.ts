@@ -5,8 +5,12 @@ import localeIt from '@angular/common/locales/it';
 import { InMemoryTripRepository } from '../../core/data/in-memory-trip.repository';
 import { TRIP_REPOSITORY } from '../../core/data/trip.repository';
 import { provideItalianDates } from '../../core/i18n/italian-dates';
+import { AIRPORT_DATASET_LOADER } from '../../core/airports/airport-catalog';
+import { testAirportDataset } from '../../core/airports/test-airports';
+import { testEntryDraft, testLeg } from '../../core/models/test-entries';
 import type { Trip, TripEntry, TripEntryDraft } from '../../core/models/trip.model';
 import { TripStore } from '../../core/state/trip.store';
+import { EntryFormHarness } from './entry-form-dialog/entry-form-harness';
 import { TripActions } from './trip-actions';
 
 registerLocaleData(localeIt);
@@ -36,15 +40,7 @@ const snackBarText = () => document.querySelector('.mat-mdc-snack-bar-label')?.t
 const submitButton = (dialog: string) =>
   document.querySelector<HTMLButtonElement>(`${dialog} button[type="submit"]`)!;
 
-const ENTRY_DRAFT: TripEntryDraft = {
-  origin: 'Bari',
-  destination: 'Lisbona',
-  departureDate: '2026-05-10',
-  returnDate: '2026-05-17',
-  totalPrice: 300,
-  direct: true,
-  baggage: 'carry-on',
-};
+const ENTRY_DRAFT: TripEntryDraft = testEntryDraft();
 
 function type(selector: string, value: string): void {
   const input = document.querySelector<HTMLInputElement>(selector)!;
@@ -61,6 +57,7 @@ describe('TripActions (dialog wiring)', () => {
         { provide: LOCALE_ID, useValue: 'it' },
         { provide: TRIP_REPOSITORY, useValue: new InMemoryTripRepository() },
         provideItalianDates(),
+        { provide: AIRPORT_DATASET_LOADER, useValue: async () => testAirportDataset() },
         TripActions,
       ],
     });
@@ -71,37 +68,26 @@ describe('TripActions (dialog wiring)', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove());
   });
 
-  it('adds an entry through the entry dialog, parsing Italian dates', async () => {
+  it('adds a round-trip destination through the dialog, parsing Italian dates', async () => {
     const store = TestBed.inject(TripStore);
     const actions = TestBed.inject(TripActions);
-    const trip = await store.createTrip({ name: 'Lisbona', status: 'to-organize', adults: 2 });
+    const trip = await store.createTrip({ name: 'Praga', status: 'to-organize', adults: 2 });
+    const form = new EntryFormHarness(settle);
 
     const pending = actions.addEntry(trip);
     await waitFor('app-entry-form-dialog form');
-    expect(document.querySelector('app-entry-form-dialog h2')?.textContent).toContain(
-      'Nuova destinazione',
-    );
+    expect(form.dialog().querySelector('h2')?.textContent).toContain('Nuova destinazione');
 
-    type('input[formcontrolname="origin"]', 'Bari');
-    type('input[formcontrolname="destination"]', 'Lisbona');
-    type('input[formcontrolname="departureDate"]', '10/05/2026');
-    type('input[formcontrolname="returnDate"]', '17/05/2026');
-    type('input[formcontrolname="totalPrice"]', '300');
-    document
-      .querySelector<HTMLButtonElement>('app-entry-form-dialog button[type="submit"]')!
-      .click();
+    await form.fillValidOneWay();
+    await form.type('input[formcontrolname="returnDate"]', '17/05/2026');
+    await form.setTime('inbound', 'departureTime', '09:30');
+    await form.setTime('inbound', 'arrivalTime', '11:10');
+    form.saveButton().click();
 
     const entry = await pending;
-    expect(entry).toMatchObject({
-      origin: 'Bari',
-      destination: 'Lisbona',
-      departureDate: '2026-05-10',
-      returnDate: '2026-05-17',
-      totalPrice: 300,
-      direct: true,
-      baggage: 'carry-on',
-    });
-    expect(store.tripById(trip.id)()?.entries).toHaveLength(1);
+    expect(entry).toEqual({ ...testEntryDraft(), id: expect.any(String) });
+    expect(entry?.inbound).toEqual(testLeg('09:30', '11:10'));
+    expect(store.tripById(trip.id)()?.entries).toEqual([entry]);
     expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
       'Destinazione aggiunta',
     );
@@ -111,32 +97,21 @@ describe('TripActions (dialog wiring)', () => {
     const store = TestBed.inject(TripStore);
     const actions = TestBed.inject(TripActions);
     const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 1 });
+    const form = new EntryFormHarness(settle);
 
     void actions.addEntry(trip);
     await waitFor('app-entry-form-dialog form');
-    const save = document.querySelector<HTMLButtonElement>(
-      'app-entry-form-dialog button[type="submit"]',
-    )!;
-    expect(save.disabled).toBe(true);
+    expect(form.saveButton().disabled).toBe(true);
 
-    type('input[formcontrolname="origin"]', 'Bari');
-    type('input[formcontrolname="destination"]', 'Roma');
-    type('input[formcontrolname="departureDate"]', '10/05/2026');
-    type('input[formcontrolname="returnDate"]', '01/05/2026');
-    type('input[formcontrolname="totalPrice"]', '50');
-    expect(save.disabled).toBe(true);
-    save.click();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    TestBed.tick();
+    await form.fillValidOneWay();
+    await form.type('input[formcontrolname="returnDate"]', '01/05/2026');
+    expect(form.saveButton().disabled).toBe(true);
+    form.saveButton().click();
+    await settle();
 
-    expect(document.querySelector('app-entry-form-dialog')).not.toBeNull();
-    expect(document.querySelector('mat-error')?.textContent).toContain(
-      "Il ritorno non può precedere l'andata",
-    );
+    expect(form.dialog()).not.toBeNull();
+    expect(form.errors()).toContain("Il ritorno non può precedere l'andata");
     expect(store.tripById(trip.id)()?.entries).toEqual([]);
-
-    type('input[formcontrolname="returnDate"]', '17/05/2026');
-    expect(save.disabled).toBe(false);
   });
 
   it('keeps the dialog open with the input when the save fails', async () => {

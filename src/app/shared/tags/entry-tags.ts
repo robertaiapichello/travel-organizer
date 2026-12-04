@@ -46,7 +46,7 @@ function tag(category: EntryTagCategory, label: string): EntryTag {
 }
 
 /** Info tags of a destination card: connection first, then baggage. */
-export function entryTags(entry: Pick<TripEntry, 'direct' | 'baggage'>): EntryTag[] {
+export function entryTags(entry: Pick<TripEntry, 'baggage'> & { direct: boolean }): EntryTag[] {
   const connection: ConnectionKind = entry.direct ? 'direct' : 'with-stops';
   return [
     tag(connection, CONNECTION_LABELS[connection]),

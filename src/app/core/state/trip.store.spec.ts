@@ -2,18 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { InMemoryTripRepository } from '../data/in-memory-trip.repository';
 import { TRIP_REPOSITORY, type TripRepository } from '../data/trip.repository';
 import { pricePerAdult } from '../models/trip-rules';
+import { TEST_AIRPORTS } from '../airports/test-airports';
+import { testEntryDraft, testLeg } from '../models/test-entries';
 import type { Trip, TripEntryDraft } from '../models/trip.model';
 import { TripStore } from './trip.store';
 
-const entryDraft: TripEntryDraft = {
-  origin: 'Bari',
-  destination: 'Lisbona',
-  departureDate: '2026-05-10',
-  returnDate: '2026-05-17',
-  totalPrice: 300,
-  direct: true,
-  baggage: 'carry-on',
-};
+const entryDraft: TripEntryDraft = testEntryDraft();
 
 function setup(repository: TripRepository = new InMemoryTripRepository()) {
   TestBed.configureTestingModule({
@@ -192,6 +186,63 @@ describe('TripStore', () => {
       expect(store.tripById(trip.id)()?.entries).toEqual([]);
     });
 
+    describe('rejects entries that break the flight leg invariants', () => {
+      const invalid: Record<string, Partial<TripEntryDraft>> = {
+        'same origin and destination airport': { destination: TEST_AIRPORTS.BRI },
+        'an inbound leg without a return date': { returnDate: undefined },
+        'a return date without an inbound leg': { inbound: undefined },
+        'an invalid time': { outbound: testLeg('7:00', '08:40') },
+        'stopovers on a direct leg': {
+          outbound: {
+            ...testLeg('07:00', '12:00'),
+            stopovers: [
+              { airport: TEST_AIRPORTS.FCO, arrivalTime: '08:05', departureTime: '09:00' },
+            ],
+          },
+        },
+        'an inbound departing before the outbound arrives (same date)': {
+          returnDate: '2026-05-10',
+          inbound: testLeg('08:00', '09:40'),
+        },
+      };
+
+      for (const [name, change] of Object.entries(invalid)) {
+        it(name, async () => {
+          const { store } = setup();
+          const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 2 });
+
+          await expect(store.addEntry(trip.id, { ...entryDraft, ...change })).rejects.toThrow(
+            RangeError,
+          );
+          expect(store.tripById(trip.id)()?.entries).toEqual([]);
+        });
+      }
+
+      it('also on update', async () => {
+        const { store } = setup();
+        const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 2 });
+        const entry = await store.addEntry(trip.id, entryDraft);
+
+        await expect(
+          store.updateEntry(trip.id, entry.id, { returnDate: undefined }),
+        ).rejects.toThrow(RangeError);
+        expect(store.tripById(trip.id)()?.entries).toEqual([entry]);
+      });
+    });
+
+    it('accepts a one-way entry and a same-day return after the arrival', async () => {
+      const { store } = setup();
+      const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 2 });
+
+      await store.addEntry(trip.id, { ...entryDraft, returnDate: undefined, inbound: undefined });
+      await store.addEntry(trip.id, {
+        ...entryDraft,
+        returnDate: '2026-05-10',
+        inbound: testLeg('20:00', '21:40'),
+      });
+      expect(store.tripById(trip.id)()?.entries).toHaveLength(2);
+    });
+
     it('rejects a negative price', async () => {
       const { store } = setup();
       const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 2 });
@@ -206,12 +257,10 @@ describe('TripStore', () => {
       const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 2 });
       const entry = await store.addEntry(trip.id, entryDraft);
 
-      const updated = await store.updateEntry(trip.id, entry.id, {
-        totalPrice: 420,
-        direct: false,
-      });
+      const outbound = { ...entry.outbound, direct: false };
+      const updated = await store.updateEntry(trip.id, entry.id, { totalPrice: 420, outbound });
 
-      expect(updated).toEqual({ ...entry, totalPrice: 420, direct: false });
+      expect(updated).toEqual({ ...entry, totalPrice: 420, outbound });
       expect(store.tripById(trip.id)()?.entries).toEqual([updated]);
     });
 
@@ -228,7 +277,10 @@ describe('TripStore', () => {
       const { store, repository } = setup();
       const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 2 });
       const keep = await store.addEntry(trip.id, entryDraft);
-      const remove = await store.addEntry(trip.id, { ...entryDraft, destination: 'Porto' });
+      const remove = await store.addEntry(trip.id, {
+        ...entryDraft,
+        destination: TEST_AIRPORTS.FCO,
+      });
 
       await store.removeEntry(trip.id, remove.id);
 

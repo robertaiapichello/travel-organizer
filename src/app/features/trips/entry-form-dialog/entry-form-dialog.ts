@@ -1,33 +1,49 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { map } from 'rxjs';
-import { roundToCents } from '../../../core/models/trip-rules';
+import { formatDuration } from '../../../core/models/trip-rules';
 import {
   BAGGAGE_OPTIONS,
-  type BaggageOption,
   type TripEntry,
   type TripEntryDraft,
 } from '../../../core/models/trip.model';
-import { fromIsoDate, toIsoDate } from '../../../core/utils/iso-date';
+import { AirportField } from '../../../shared/airport-field/airport-field';
+import { confirm } from '../../../shared/confirm-dialog/confirm-dialog';
 import {
   CrossFieldErrorStateMatcher,
   TouchedOrDirtyErrorStateMatcher,
 } from '../../../shared/forms/error-state';
 import {
-  dateRangeValidator,
-  httpUrlValidator,
-  requiredTrimmed,
-} from '../../../shared/forms/validators';
-import { BAGGAGE_LABELS, DESTINATION_LABELS } from '../../../shared/labels';
+  AIRPORT_FIELD_LABELS,
+  BAGGAGE_LABELS,
+  dayOffsetLabel,
+  DESTINATION_LABELS,
+  FLIGHT_LABELS,
+  removeStopoverLabel,
+} from '../../../shared/labels';
+import {
+  createEntryForm,
+  createStopoverForm,
+  type LegForm,
+  type LegKey,
+  legHasData,
+  legInfo,
+  toEntryDraft,
+} from './entry-form';
 
 export interface EntryFormDialogData {
   /** Entry to edit; omit to create a new one. */
@@ -39,10 +55,11 @@ export interface EntryFormDialogData {
   save: (draft: TripEntryDraft) => Promise<TripEntry>;
 }
 
-const PLACE_MAX_LENGTH = 100;
+const LEG_KEYS: readonly LegKey[] = ['outbound', 'inbound'];
 
 /**
- * Create/edit dialog for a trip entry (a "destinazione" in the UI).
+ * Create/edit dialog for a trip entry (a "destinazione" in the UI), with an "Andata"
+ * section and, when a return date is set, a "Ritorno" section.
  * Closes with the saved TripEntry, or undefined if cancelled.
  */
 @Component({
@@ -52,38 +69,140 @@ const PLACE_MAX_LENGTH = 100;
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatSlideToggleModule,
     MatDatepickerModule,
+    AirportField,
   ],
   providers: [{ provide: ErrorStateMatcher, useClass: TouchedOrDirtyErrorStateMatcher }],
   templateUrl: './entry-form-dialog.html',
-  styleUrl: '../form-dialog.scss',
+  styleUrls: ['../form-dialog.scss', './entry-form-dialog.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EntryFormDialog {
   private readonly dialogRef = inject<MatDialogRef<EntryFormDialog, TripEntry>>(MatDialogRef);
   private readonly data = inject<EntryFormDialogData>(MAT_DIALOG_DATA);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly isEdit = !!this.data.entry;
   protected readonly baggageOptions = BAGGAGE_OPTIONS;
   protected readonly baggageLabels = BAGGAGE_LABELS;
   protected readonly destinationLabels = DESTINATION_LABELS;
-  protected readonly placeMaxLength = PLACE_MAX_LENGTH;
-  /** "Return before departure" is shown on the return date, also after editing the departure. */
-  protected readonly returnDateErrorMatcher = new CrossFieldErrorStateMatcher('dateRange', [
-    'departureDate',
-  ]);
+  protected readonly flightLabels = FLIGHT_LABELS;
+  protected readonly airportLabels = AIRPORT_FIELD_LABELS;
+  protected readonly formatDuration = formatDuration;
+  protected readonly dayOffsetLabel = dayOffsetLabel;
+  protected readonly removeStopoverLabel = removeStopoverLabel;
 
-  protected readonly form = this.createForm(this.data.entry);
+  protected readonly form = createEntryForm(this.fb, this.data.entry);
+
+  /** Cross-field errors, each shown on the field the user has to fix. */
+  protected readonly matchers = {
+    default: new TouchedOrDirtyErrorStateMatcher(),
+    returnDate: new CrossFieldErrorStateMatcher('dateRange', ['departureDate']),
+    destination: new CrossFieldErrorStateMatcher('sameAirport', ['origin']),
+    outboundArrival: new CrossFieldErrorStateMatcher('outboundTooLong', ['outbound.departureTime']),
+    inboundArrival: new CrossFieldErrorStateMatcher('inboundTooLong', ['inbound.departureTime']),
+    inboundDeparture: new CrossFieldErrorStateMatcher('inboundBeforeOutbound', [
+      'departureDate',
+      'returnDate',
+      'outbound.arrivalTime',
+    ]),
+  };
+
+  /** Bumped on every form event, so the computed values below follow the form. */
+  private readonly formVersion = signal(0);
+
+  /** The legs to show: always "Andata", "Ritorno" only while there is a return date. */
+  protected readonly legs = computed(() => {
+    this.formVersion();
+    return LEG_KEYS.filter((key) => this.form.controls[key].enabled).map((key) => ({
+      key,
+      title: FLIGHT_LABELS[key],
+      form: this.form.controls[key],
+      info: legInfo(this.form, key),
+    }));
+  });
 
   protected readonly saving = signal(false);
-  private readonly invalid = toSignal(this.form.statusChanges.pipe(map(() => this.form.invalid)), {
-    initialValue: this.form.invalid,
+  private readonly invalid = computed(() => {
+    this.formVersion();
+    return this.form.invalid;
   });
   protected readonly saveDisabled = computed(() => this.invalid() || this.saving());
+
+  /** Last valid return date, restored if the user keeps the inbound leg. */
+  private lastReturnDate = this.form.controls.returnDate.value;
+
+  constructor() {
+    this.form.events
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.formVersion.update((v) => v + 1));
+
+    // A return date adds the "Ritorno" section (clearing it is handled on dateChange).
+    this.form.controls.returnDate.valueChanges.pipe(takeUntilDestroyed()).subscribe((date) => {
+      if (date) {
+        this.lastReturnDate = date;
+        this.form.controls.inbound.enable();
+      }
+    });
+
+    // "Diretto" on clears the stopovers of that leg.
+    for (const key of LEG_KEYS) {
+      const leg = this.form.controls[key];
+      leg.controls.direct.valueChanges.pipe(takeUntilDestroyed()).subscribe((direct) => {
+        if (direct) {
+          leg.controls.stopovers.clear();
+        }
+      });
+    }
+  }
+
+  protected title(): string {
+    return this.isEdit ? DESTINATION_LABELS.editTitle : DESTINATION_LABELS.createTitle;
+  }
+
+  protected addStopover(leg: LegForm): void {
+    leg.controls.stopovers.push(createStopoverForm(this.fb));
+  }
+
+  protected removeStopover(leg: LegForm, index: number): void {
+    leg.controls.stopovers.removeAt(index);
+  }
+
+  /**
+   * Called when the return date input is committed (blur/picker), not on every
+   * keystroke: an emptied return date removes the inbound leg, after confirmation if
+   * the leg already holds data.
+   */
+  protected async onReturnDateCommitted(): Promise<void> {
+    const control = this.form.controls.returnDate;
+    const inbound = this.form.controls.inbound;
+    // A parse error means invalid text, not an empty field: keep everything.
+    if (control.value || control.hasError('matDatepickerParse') || inbound.disabled) {
+      return;
+    }
+    if (legHasData(inbound)) {
+      const confirmed = await confirm(this.dialog, {
+        title: FLIGHT_LABELS.removeInboundTitle,
+        message: FLIGHT_LABELS.removeInboundMessage,
+        confirmLabel: FLIGHT_LABELS.removeInboundConfirm,
+      });
+      if (!confirmed) {
+        control.setValue(this.lastReturnDate);
+        return;
+      }
+    }
+    // Not reset(): non-nullable controls would go back to the stored inbound leg.
+    inbound.controls.stopovers.clear();
+    inbound.setValue({ direct: true, departureTime: '', arrivalTime: '', stopovers: [] });
+    inbound.markAsPristine();
+    inbound.markAsUntouched();
+    inbound.disable();
+  }
 
   protected async submit(): Promise<void> {
     // Guards implicit submission (Enter) too: it must never save an invalid form.
@@ -94,18 +213,7 @@ export class EntryFormDialog {
       this.form.markAllAsTouched();
       return;
     }
-    const value = this.form.getRawValue();
-    const draft: TripEntryDraft = {
-      origin: value.origin.trim(),
-      destination: value.destination.trim(),
-      departureDate: toIsoDate(value.departureDate!),
-      returnDate: value.returnDate ? toIsoDate(value.returnDate) : undefined,
-      totalPrice: roundToCents(value.totalPrice!),
-      direct: value.direct,
-      baggage: value.baggage,
-      notes: value.notes.trim() || undefined,
-      link: value.link.trim() || undefined,
-    };
+    const draft = toEntryDraft(this.form.getRawValue());
 
     this.saving.set(true);
     this.dialogRef.disableClose = true;
@@ -116,29 +224,5 @@ export class EntryFormDialog {
       this.saving.set(false);
       this.dialogRef.disableClose = false;
     }
-  }
-
-  private createForm(entry: TripEntry | undefined) {
-    // Validators.required makes Material show the asterisk; requiredTrimmed also rejects blanks.
-    const place = [Validators.required, requiredTrimmed, Validators.maxLength(PLACE_MAX_LENGTH)];
-    return this.fb.group(
-      {
-        origin: this.fb.control(entry?.origin ?? '', place),
-        destination: this.fb.control(entry?.destination ?? '', place),
-        departureDate: this.fb.control<Date | null>(fromIsoDate(entry?.departureDate), [
-          Validators.required,
-        ]),
-        returnDate: this.fb.control<Date | null>(fromIsoDate(entry?.returnDate)),
-        totalPrice: this.fb.control<number | null>(entry?.totalPrice ?? null, [
-          Validators.required,
-          Validators.min(0),
-        ]),
-        direct: this.fb.control(entry?.direct ?? true),
-        baggage: this.fb.control<BaggageOption>(entry?.baggage ?? 'carry-on'),
-        notes: this.fb.control(entry?.notes ?? ''),
-        link: this.fb.control(entry?.link ?? '', [httpUrlValidator]),
-      },
-      { validators: [dateRangeValidator('departureDate', 'returnDate')] },
-    );
   }
 }

@@ -84,3 +84,39 @@ export const AIRPORT_FIELD_LABELS = {
   noResults: 'Nessun aeroporto trovato',
   placeholder: 'Città, aeroporto o codice (es. BRI)',
 } as const;
+
+/** Wording of the flight legs in the destination form and card. */
+export const FLIGHT_LABELS = {
+  outbound: 'Andata',
+  inbound: 'Ritorno',
+  localTimesNote: 'Orari locali di ciascun aeroporto.',
+  direct: 'Diretto',
+  departureTime: 'Ora di partenza',
+  arrivalTime: 'Ora di arrivo',
+  timeRequired: "Indica l'ora",
+  timeInvalid: 'Ora non valida (hh:mm)',
+  stopover: 'Scalo',
+  stopoverAirport: 'Aeroporto di scalo',
+  stopoverArrival: 'Arrivo allo scalo',
+  stopoverDeparture: 'Ripartenza',
+  layover: 'Sosta',
+  addStopover: 'Aggiungi scalo',
+  noStopoversHint: 'Nessuno scalo indicato: gli scali sono sconosciuti.',
+  totalDuration: 'Durata totale',
+  tooLong: 'Durata oltre 48 ore: probabilmente un orario è sbagliato',
+  inboundBeforeOutbound: "Il ritorno deve partire dopo l'arrivo dell'andata",
+  removeInboundTitle: 'Rimuovere il ritorno?',
+  removeInboundMessage:
+    'Senza data di ritorno i dati del volo di ritorno (orari e scali) verranno eliminati.',
+  removeInboundConfirm: 'Rimuovi',
+} as const;
+
+/** "Rimuovi scalo 2" (accessible name of a stopover's remove button). */
+export function removeStopoverLabel(index: number): string {
+  return `Rimuovi ${FLIGHT_LABELS.stopover.toLowerCase()} ${index + 1}`;
+}
+
+/** "+1" / "-1" next to an arrival time on another day; empty on the same day. */
+export function dayOffsetLabel(days: number | null): string {
+  return days ? `${days > 0 ? '+' : '−'}${Math.abs(days)}` : '';
+}

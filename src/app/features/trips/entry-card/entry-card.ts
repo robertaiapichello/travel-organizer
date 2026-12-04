@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { pricePerAdult } from '../../../core/models/trip-rules';
+import { isFullyDirect, pricePerAdult } from '../../../core/models/trip-rules';
 import type { TripEntry } from '../../../core/models/trip.model';
 import {
   deleteDestinationLabel,
@@ -53,7 +53,9 @@ export class EntryCard {
   );
 
   /** Info tags (connection, baggage), each with its fixed colour. */
-  protected readonly tags = computed(() => entryTags(this.entry()));
+  protected readonly tags = computed(() =>
+    entryTags({ direct: isFullyDirect(this.entry()), baggage: this.entry().baggage }),
+  );
 
   protected readonly displayedPrice = computed(() =>
     this.priceMode() === 'per-adult'

@@ -19,26 +19,27 @@ export class TouchedOrDirtyErrorStateMatcher implements ErrorStateMatcher {
 }
 
 /**
- * Shows a cross-field (group) error on one specific field. The field is in error when
- * it is invalid itself, or when its parent group has `groupError`; it becomes visible
- * once that field or any of the `relatedKeys` sibling controls has been touched or
+ * Shows a cross-field error, set by a validator on the form ROOT, on one specific
+ * field. The field is in error when it is invalid itself, or when the root has
+ * `groupError`; it becomes visible once that field or any of the `relatedPaths`
+ * controls (paths from the root, e.g. "outbound.arrivalTime") has been touched or
  * edited (so changing the departure date can reveal an error on the return date).
  */
 export class CrossFieldErrorStateMatcher implements ErrorStateMatcher {
   constructor(
     private readonly groupError: string,
-    private readonly relatedKeys: readonly string[] = [],
+    private readonly relatedPaths: readonly string[] = [],
   ) {}
 
   isErrorState(control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean {
     if (!control) {
       return false;
     }
-    const group = control.parent;
-    const invalid = control.invalid || !!group?.hasError(this.groupError);
+    const root = control.root;
+    const invalid = control.invalid || root.hasError(this.groupError);
     const interacted =
       isInteracted(control) ||
-      this.relatedKeys.some((key) => isInteracted(group?.get(key))) ||
+      this.relatedPaths.some((path) => isInteracted(root.get(path))) ||
       !!form?.submitted;
     return invalid && interacted;
   }

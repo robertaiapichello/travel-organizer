@@ -40,15 +40,21 @@ export interface FlightLeg {
 
 export interface TripEntry {
   id: string;
-  origin: string;
-  destination: string;
-  /** ISO date, yyyy-MM-dd. */
+  origin: Airport;
+  destination: Airport;
+  /** ISO date, yyyy-MM-dd: date of the outbound leg. */
   departureDate: string;
-  /** ISO date, yyyy-MM-dd. Optional, must be >= departureDate. */
+  /** ISO date, yyyy-MM-dd: date of the inbound leg. Optional, must be >= departureDate. */
   returnDate?: string;
+  /** Flies origin -> destination on departureDate. */
+  outbound: FlightLeg;
+  /**
+   * Flies destination -> origin on returnDate. Present if and only if returnDate is set;
+   * it must depart strictly after the outbound leg arrives.
+   */
+  inbound?: FlightLeg;
   /** TOTAL price for all the trip's adults, in EUR. Never stored per adult. */
   totalPrice: number;
-  direct: boolean;
   baggage: BaggageOption;
   notes?: string;
   link?: string;

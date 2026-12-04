@@ -84,7 +84,7 @@ export class TripActions {
   async removeEntry(trip: Trip, entry: TripEntry): Promise<void> {
     const confirmed = await confirm(this.dialog, {
       title: DESTINATION_LABELS.deleteConfirmTitle,
-      message: deleteDestinationMessage(entry.origin, entry.destination),
+      message: deleteDestinationMessage(entry.origin.iata, entry.destination.iata),
       confirmLabel: 'Elimina',
     });
     if (confirmed) {

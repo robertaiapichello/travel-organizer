@@ -2,30 +2,27 @@ import { registerLocaleData } from '@angular/common';
 import localeIt from '@angular/common/locales/it';
 import { LOCALE_ID } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { AIRPORT_DATASET_LOADER } from '../../../core/airports/airport-catalog';
+import { TEST_AIRPORTS, testAirportDataset } from '../../../core/airports/test-airports';
 import { provideItalianDates } from '../../../core/i18n/italian-dates';
+import { testEntryDraft, testLeg } from '../../../core/models/test-entries';
 import type { TripEntry, TripEntryDraft } from '../../../core/models/trip.model';
 import { EntryFormDialog, type EntryFormDialogData } from './entry-form-dialog';
+import { EntryFormHarness } from './entry-form-harness';
 
 registerLocaleData(localeIt);
 
-const ENTRY: TripEntry = {
-  id: 'e1',
-  origin: 'Bari',
-  destination: 'Lisbona',
-  departureDate: '2026-05-10',
-  returnDate: '2026-05-17',
-  totalPrice: 300,
-  direct: true,
-  baggage: 'carry-on',
-};
+const ENTRY: TripEntry = { ...testEntryDraft(), id: 'e1' };
 
 describe('EntryFormDialog', () => {
   let fixture: ComponentFixture<EntryFormDialog>;
   let dialogRef: { close: ReturnType<typeof vi.fn>; disableClose: boolean };
   let save: ReturnType<typeof vi.fn<(draft: TripEntryDraft) => Promise<TripEntry>>>;
+  let form: EntryFormHarness;
 
-  function setup(entry?: TripEntry): void {
+  async function setup(entry?: TripEntry): Promise<void> {
     dialogRef = { close: vi.fn(), disableClose: false };
     save = vi.fn<(draft: TripEntryDraft) => Promise<TripEntry>>();
     const data: EntryFormDialogData = { entry, save };
@@ -36,115 +33,277 @@ describe('EntryFormDialog', () => {
         provideItalianDates(),
         { provide: MatDialogRef, useValue: dialogRef },
         { provide: MAT_DIALOG_DATA, useValue: data },
+        { provide: AIRPORT_DATASET_LOADER, useValue: async () => testAirportDataset() },
+        // Overlays (confirm dialog) then close without waiting for exit animations.
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
     fixture = TestBed.createComponent(EntryFormDialog);
-    fixture.detectChanges();
-  }
-
-  const el = () => fixture.nativeElement as HTMLElement;
-  const saveButton = () => el().querySelector<HTMLButtonElement>('button[type="submit"]')!;
-  const errors = () => [...el().querySelectorAll('mat-error')].map((e) => e.textContent?.trim());
-  const fieldOf = (name: string) =>
-    el().querySelector(`[formcontrolname="${name}"]`)!.closest('mat-form-field')!;
-
-  function type(name: string, value: string): void {
-    const input = el().querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`)!;
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-  }
-
-  function fillValid(): void {
-    type('origin', 'Bari');
-    type('destination', 'Lisbona');
-    type('departureDate', '10/05/2026');
-    type('totalPrice', '300');
-  }
-
-  it('shows the "destinazione" title', () => {
-    setup();
-    expect(el().querySelector('h2')?.textContent).toContain('Nuova destinazione');
-  });
-
-  it('disables Save until all required fields are valid', () => {
-    setup();
-    expect(saveButton().disabled).toBe(true);
-
-    fillValid();
-    expect(saveButton().disabled).toBe(false);
-
-    type('link', 'example.com');
-    expect(saveButton().disabled).toBe(true);
-    expect(errors()).toEqual(['Inserisci un indirizzo valido (http:// o https://)']);
-
-    type('link', 'https://example.com');
-    expect(saveButton().disabled).toBe(false);
-  });
-
-  it('marks required fields with an asterisk', () => {
-    setup();
-    const requiredLabels = [...el().querySelectorAll('mat-form-field')]
-      .filter((field) => field.querySelector('.mat-mdc-form-field-required-marker'))
-      .map((field) => field.querySelector('mat-label')?.textContent?.trim());
-    expect(requiredLabels).toEqual([
-      'Partenza da',
-      'Destinazione',
-      'Data di andata',
-      'Prezzo totale',
-    ]);
-  });
-
-  it('shows the date range error on the return date field', () => {
-    setup();
-    fillValid();
-    type('returnDate', '01/05/2026');
-
-    expect(saveButton().disabled).toBe(true);
-    expect(fieldOf('returnDate').querySelector('mat-error')?.textContent).toContain(
-      "Il ritorno non può precedere l'andata",
+    // Attached to the document, as autocomplete panels and confirm dialogs need it.
+    document.body.appendChild(fixture.nativeElement);
+    form = new EntryFormHarness(
+      async () => {
+        for (let i = 0; i < 3; i++) {
+          // A macrotask too: overlay events are dispatched asynchronously.
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          await fixture.whenStable();
+          fixture.detectChanges();
+        }
+      },
+      () => fixture.nativeElement as HTMLElement,
     );
-    expect(fieldOf('departureDate').querySelector('mat-error')).toBeNull();
-  });
-
-  it('reveals the date range error when only the departure date is edited', () => {
-    setup(ENTRY);
-    expect(saveButton().disabled).toBe(false);
-
-    type('departureDate', '20/05/2026');
-
-    expect(saveButton().disabled).toBe(true);
-    expect(fieldOf('returnDate').querySelector('mat-error')?.textContent).toContain(
-      "Il ritorno non può precedere l'andata",
-    );
-  });
-
-  it('does not save an invalid form on implicit submission (Enter)', () => {
-    setup();
-    type('origin', 'Bari');
-    el().querySelector('form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-
-    expect(save).not.toHaveBeenCalled();
-    expect(dialogRef.close).not.toHaveBeenCalled();
-    expect(errors()).toContain('La destinazione è obbligatoria');
-  });
-
-  it('disables Save while saving and closes with the saved entry', async () => {
-    setup();
-    let resolve!: (entry: TripEntry) => void;
-    save.mockReturnValue(new Promise<TripEntry>((r) => (resolve = r)));
-    fillValid();
-
-    saveButton().click();
-    fixture.detectChanges();
-    expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ origin: 'Bari', departureDate: '2026-05-10', totalPrice: 300 }),
-    );
-    expect(saveButton().disabled).toBe(true);
-
-    resolve(ENTRY);
     await fixture.whenStable();
-    expect(dialogRef.close).toHaveBeenCalledWith(ENTRY);
+  }
+
+  afterEach(() => {
+    fixture?.nativeElement.remove();
+    document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove());
+  });
+
+  const hint = (leg: 'outbound' | 'inbound') =>
+    form.section(leg)?.querySelector('mat-hint.total')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  describe('new destination', () => {
+    beforeEach(() => setup());
+
+    it('shows the "Nuova destinazione" title and only the "Andata" section', () => {
+      expect(form.dialog().querySelector('h2')?.textContent).toContain('Nuova destinazione');
+      expect(form.section('outbound')?.querySelector('h3')?.textContent).toBe('Andata');
+      expect(form.section('inbound')).toBeNull();
+    });
+
+    it('marks required fields with an asterisk', () => {
+      const required = [...form.dialog().querySelectorAll('mat-form-field')]
+        .filter((f) => f.querySelector('.mat-mdc-form-field-required-marker'))
+        .map((f) => f.querySelector('mat-label')?.textContent?.trim());
+      expect(required).toEqual([
+        'Partenza da',
+        'Destinazione',
+        'Data di andata',
+        'Ora di partenza',
+        'Ora di arrivo',
+        'Prezzo totale',
+      ]);
+    });
+
+    it('keeps Save disabled until every required field is valid', async () => {
+      expect(form.saveButton().disabled).toBe(true);
+      await form.fillValidOneWay();
+      expect(form.saveButton().disabled).toBe(false);
+
+      await form.setTime('outbound', 'arrivalTime', '');
+      expect(form.saveButton().disabled).toBe(true);
+      expect(form.errors(form.section('outbound')!)).toEqual(["Indica l'ora"]);
+    });
+
+    it('shows the leg total duration live, with "+1" for an overnight arrival', async () => {
+      await form.fillValidOneWay();
+      expect(hint('outbound')).toBe('Durata totale: 1h 40min');
+
+      await form.setTime('outbound', 'departureTime', '23:30');
+      await form.setTime('outbound', 'arrivalTime', '01:10');
+      expect(hint('outbound')).toBe('Durata totale: 1h 40min · arrivo +1');
+    });
+
+    it('rejects the same airport as origin and destination', async () => {
+      await form.fillValidOneWay();
+      await form.pickAirport('Destinazione', 'bri', 'BRI');
+
+      expect(form.saveButton().disabled).toBe(true);
+      expect(form.errors()).toContain(
+        'Partenza e destinazione non possono essere lo stesso aeroporto',
+      );
+    });
+
+    it('rejects typed text that was not picked from the list', async () => {
+      await form.fillValidOneWay();
+      await form.type('app-airport-field input', 'Bari');
+
+      expect(form.saveButton().disabled).toBe(true);
+      expect(form.errors()).toContain('Seleziona un aeroporto dalla lista');
+    });
+
+    it('adds the "Ritorno" section when a return date is set', async () => {
+      await form.fillValidOneWay();
+      await form.type('input[formcontrolname="returnDate"]', '17/05/2026');
+
+      expect(form.section('inbound')?.querySelector('h3')?.textContent).toBe('Ritorno');
+      expect(form.saveButton().disabled).toBe(true);
+
+      await form.setTime('inbound', 'departureTime', '09:30');
+      await form.setTime('inbound', 'arrivalTime', '11:10');
+      expect(form.saveButton().disabled).toBe(false);
+      expect(hint('inbound')).toBe('Durata totale: 1h 40min');
+    });
+
+    it('removes an empty inbound leg without asking when the return date is cleared', async () => {
+      await form.fillValidOneWay();
+      await form.type('input[formcontrolname="returnDate"]', '17/05/2026');
+      expect(form.section('inbound')).not.toBeNull();
+      await form.type('input[formcontrolname="returnDate"]', '');
+
+      expect(document.querySelector('app-confirm-dialog')).toBeNull();
+      expect(form.section('inbound')).toBeNull();
+      expect(form.saveButton().disabled).toBe(false);
+    });
+
+    it('manages stopovers with live layover and total, cleared by "Diretto"', async () => {
+      await form.fillValidOneWay();
+      await form.setTime('outbound', 'arrivalTime', '12:30');
+      await form.toggleDirect('outbound');
+      // Direct off with no stopovers: allowed ("stops unknown").
+      expect(form.saveButton().disabled).toBe(false);
+
+      await form.clickButton('Aggiungi scalo');
+      const stopover = () => form.section('outbound')!.querySelector('fieldset.stopover')!;
+      expect(stopover().querySelector('legend')?.textContent).toContain('Scalo 1');
+      expect(form.saveButton().disabled).toBe(true);
+
+      await form.pickAirport('Aeroporto di scalo', 'fiumicino', 'FCO', stopover());
+      await form.type('input[formcontrolname="arrivalTime"]', '08:05', stopover());
+      await form.type('input[formcontrolname="departureTime"]', '10:00', stopover());
+
+      expect(stopover().querySelector('.layover')?.textContent?.trim()).toBe('Sosta: 1h 55min');
+      expect(hint('outbound')).toBe('Durata totale: 5h 30min');
+      expect(form.saveButton().disabled).toBe(false);
+
+      stopover().querySelector<HTMLButtonElement>('button[aria-label="Rimuovi scalo 1"]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(form.section('outbound')!.querySelector('fieldset.stopover')).toBeNull();
+
+      await form.clickButton('Aggiungi scalo');
+      await form.toggleDirect('outbound');
+      expect(form.section('outbound')!.querySelector('fieldset.stopover')).toBeNull();
+    });
+
+    it('rejects a leg longer than 48 hours', async () => {
+      await form.fillValidOneWay();
+      await form.toggleDirect('outbound');
+      // 07:00 -> 06:00 -> 05:00 -> 04:00 -> 03:00 -> 08:40: four steps of 23 h each.
+      for (const iata of ['FCO', 'ZRH']) {
+        await form.clickButton('Aggiungi scalo');
+        const all = form.section('outbound')!.querySelectorAll('fieldset.stopover');
+        const stop = all[all.length - 1];
+        await form.pickAirport('Aeroporto di scalo', iata.toLowerCase(), iata, stop);
+      }
+      const stops = form.section('outbound')!.querySelectorAll('fieldset.stopover');
+      await form.type('input[formcontrolname="arrivalTime"]', '06:00', stops[0]);
+      await form.type('input[formcontrolname="departureTime"]', '05:00', stops[0]);
+      await form.type('input[formcontrolname="arrivalTime"]', '04:00', stops[1]);
+      await form.type('input[formcontrolname="departureTime"]', '03:00', stops[1]);
+
+      expect(form.saveButton().disabled).toBe(true);
+      expect(form.errors(form.section('outbound')!)).toContain(
+        'Durata oltre 48 ore: probabilmente un orario è sbagliato',
+      );
+    });
+
+    it('requires the return to depart after the outbound arrival (same date)', async () => {
+      await form.fillValidOneWay();
+      await form.type('input[formcontrolname="returnDate"]', '10/05/2026');
+      await form.setTime('inbound', 'departureTime', '08:00');
+      await form.setTime('inbound', 'arrivalTime', '09:40');
+
+      expect(form.saveButton().disabled).toBe(true);
+      expect(form.errors(form.section('inbound')!)).toEqual([
+        "Il ritorno deve partire dopo l'arrivo dell'andata",
+      ]);
+
+      await form.setTime('inbound', 'departureTime', '19:00');
+      await form.setTime('inbound', 'arrivalTime', '20:40');
+      expect(form.saveButton().disabled).toBe(false);
+    });
+
+    it('does not save an invalid form on implicit submission (Enter)', async () => {
+      form.dialog().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+
+      expect(save).not.toHaveBeenCalled();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it('saves the airports and legs, disabling Save while saving', async () => {
+      let resolve!: (entry: TripEntry) => void;
+      save.mockReturnValue(new Promise<TripEntry>((r) => (resolve = r)));
+      await form.fillValidOneWay();
+
+      form.saveButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(save).toHaveBeenCalledWith({
+        origin: TEST_AIRPORTS.BRI,
+        destination: TEST_AIRPORTS.PRG,
+        departureDate: '2026-05-10',
+        returnDate: undefined,
+        outbound: testLeg('07:00', '08:40'),
+        inbound: undefined,
+        totalPrice: 300,
+        baggage: 'carry-on',
+        notes: undefined,
+        link: undefined,
+      });
+      expect(form.saveButton().disabled).toBe(true);
+
+      resolve(ENTRY);
+      await fixture.whenStable();
+      expect(dialogRef.close).toHaveBeenCalledWith(ENTRY);
+    });
+  });
+
+  describe('existing round-trip destination', () => {
+    beforeEach(() => setup(ENTRY));
+
+    it('is valid as stored and shows both sections', () => {
+      expect(form.saveButton().disabled).toBe(false);
+      expect(form.section('outbound')).not.toBeNull();
+      expect(form.section('inbound')).not.toBeNull();
+      expect(form.dialog().querySelector('app-airport-field input')).toHaveProperty(
+        'value',
+        'BRI – Bari, Italia',
+      );
+    });
+
+    it('asks before removing an inbound leg with data; "Annulla" keeps it', async () => {
+      await form.type('input[formcontrolname="returnDate"]', '');
+
+      const confirmDialog = document.querySelector<HTMLElement>('app-confirm-dialog')!;
+      expect(confirmDialog.textContent).toContain('Rimuovere il ritorno?');
+      await form.clickButton('Annulla', confirmDialog);
+
+      expect(form.section('inbound')).not.toBeNull();
+      expect(
+        form.dialog().querySelector<HTMLInputElement>('input[formcontrolname="returnDate"]')!.value,
+      ).toBe('17/05/2026');
+      expect(form.saveButton().disabled).toBe(false);
+    });
+
+    it('removes the inbound leg once confirmed, and saves a one-way destination', async () => {
+      save.mockResolvedValue(ENTRY);
+      await form.type('input[formcontrolname="returnDate"]', '');
+      await form.clickButton('Rimuovi', document.querySelector('app-confirm-dialog')!);
+
+      expect(form.section('inbound')).toBeNull();
+      form.saveButton().click();
+      await fixture.whenStable();
+
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ returnDate: undefined, inbound: undefined }),
+      );
+    });
+
+    it('does not bring back the removed inbound data with a new return date', async () => {
+      await form.type('input[formcontrolname="returnDate"]', '');
+      await form.clickButton('Rimuovi', document.querySelector('app-confirm-dialog')!);
+      await form.type('input[formcontrolname="returnDate"]', '18/05/2026');
+
+      const departure = form
+        .section('inbound')!
+        .querySelector<HTMLInputElement>('input[formcontrolname="departureTime"]')!;
+      expect(departure.value).toBe('');
+      expect(form.saveButton().disabled).toBe(true);
+    });
   });
 });

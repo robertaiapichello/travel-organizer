@@ -1,23 +1,15 @@
-<h2 mat-dialog-title>{{ isEdit ? destinationLabels.editTitle : destinationLabels.createTitle }}</h2>
+<h2 mat-dialog-title>{{ title() }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <mat-dialog-content class="fields">
     <div class="row">
-      <mat-form-field>
-        <mat-label>Partenza da</mat-label>
-        <input matInput formControlName="origin" [maxlength]="placeMaxLength" cdkFocusInitial />
-        @if (form.controls.origin.hasError('required')) {
-          <mat-error>L'origine è obbligatoria</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label>Destinazione</mat-label>
-        <input matInput formControlName="destination" [maxlength]="placeMaxLength" />
-        @if (form.controls.destination.hasError('required')) {
-          <mat-error>La destinazione è obbligatoria</mat-error>
-        }
-      </mat-form-field>
+      <app-airport-field [control]="form.controls.origin" label="Partenza da" />
+      <app-airport-field
+        [control]="form.controls.destination"
+        label="Destinazione"
+        [errorStateMatcher]="matchers.destination"
+        [extraError]="form.hasError('sameAirport') ? airportLabels.sameAirport : null"
+      />
     </div>
 
     <div class="row">
@@ -44,9 +36,10 @@
           matInput
           [matDatepicker]="returnPicker"
           [min]="form.controls.departureDate.value"
-          [errorStateMatcher]="returnDateErrorMatcher"
+          [errorStateMatcher]="matchers.returnDate"
           formControlName="returnDate"
           placeholder="gg/mm/aaaa"
+          (dateChange)="onReturnDateCommitted()"
         />
         <mat-datepicker-toggle matIconSuffix [for]="returnPicker" />
         <mat-datepicker #returnPicker />
@@ -59,6 +52,124 @@
         }
       </mat-form-field>
     </div>
+
+    <p class="note">{{ flightLabels.localTimesNote }}</p>
+
+    @for (leg of legs(); track leg.key) {
+      <section
+        class="leg"
+        [formGroupName]="leg.key"
+        [attr.aria-labelledby]="leg.key + '-title'"
+        [attr.data-leg]="leg.key"
+      >
+        <div class="leg-header">
+          <h3 [id]="leg.key + '-title'">{{ leg.title }}</h3>
+          <mat-slide-toggle formControlName="direct">{{ flightLabels.direct }}</mat-slide-toggle>
+        </div>
+
+        <div class="row">
+          <mat-form-field>
+            <mat-label>{{ flightLabels.departureTime }}</mat-label>
+            <input
+              matInput
+              type="time"
+              formControlName="departureTime"
+              [errorStateMatcher]="
+                leg.key === 'inbound' ? matchers.inboundDeparture : matchers.default
+              "
+            />
+            @if (leg.form.controls.departureTime.hasError('required')) {
+              <mat-error>{{ flightLabels.timeRequired }}</mat-error>
+            } @else if (leg.form.controls.departureTime.hasError('time')) {
+              <mat-error>{{ flightLabels.timeInvalid }}</mat-error>
+            } @else if (leg.key === 'inbound' && form.hasError('inboundBeforeOutbound')) {
+              <mat-error>{{ flightLabels.inboundBeforeOutbound }}</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>{{ flightLabels.arrivalTime }}</mat-label>
+            <input
+              matInput
+              type="time"
+              formControlName="arrivalTime"
+              [errorStateMatcher]="
+                leg.key === 'inbound' ? matchers.inboundArrival : matchers.outboundArrival
+              "
+            />
+            @if (leg.info.total !== null) {
+              <mat-hint class="total">
+                {{ flightLabels.totalDuration }}: {{ formatDuration(leg.info.total) }}
+                @if (dayOffsetLabel(leg.info.dayOffset); as offset) {
+                  · arrivo {{ offset }}
+                }
+              </mat-hint>
+            }
+            @if (leg.form.controls.arrivalTime.hasError('required')) {
+              <mat-error>{{ flightLabels.timeRequired }}</mat-error>
+            } @else if (leg.form.controls.arrivalTime.hasError('time')) {
+              <mat-error>{{ flightLabels.timeInvalid }}</mat-error>
+            } @else if (form.hasError(leg.key + 'TooLong')) {
+              <mat-error>{{ flightLabels.tooLong }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        @if (!leg.form.controls.direct.value) {
+          <div class="stopovers" formArrayName="stopovers">
+            @for (stop of leg.form.controls.stopovers.controls; track stop; let i = $index) {
+              <fieldset class="stopover" [formGroupName]="i">
+                <legend>{{ flightLabels.stopover }} {{ i + 1 }}</legend>
+                <div class="stopover-airport">
+                  <app-airport-field
+                    [control]="stop.controls.airport"
+                    [label]="flightLabels.stopoverAirport"
+                  />
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="removeStopover(leg.form, i)"
+                    [attr.aria-label]="removeStopoverLabel(i)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+                <div class="row">
+                  <mat-form-field>
+                    <mat-label>{{ flightLabels.stopoverArrival }}</mat-label>
+                    <input matInput type="time" formControlName="arrivalTime" />
+                    @if (stop.controls.arrivalTime.hasError('required')) {
+                      <mat-error>{{ flightLabels.timeRequired }}</mat-error>
+                    } @else if (stop.controls.arrivalTime.hasError('time')) {
+                      <mat-error>{{ flightLabels.timeInvalid }}</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field>
+                    <mat-label>{{ flightLabels.stopoverDeparture }}</mat-label>
+                    <input matInput type="time" formControlName="departureTime" />
+                    @if (stop.controls.departureTime.hasError('required')) {
+                      <mat-error>{{ flightLabels.timeRequired }}</mat-error>
+                    } @else if (stop.controls.departureTime.hasError('time')) {
+                      <mat-error>{{ flightLabels.timeInvalid }}</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
+                <p class="layover" aria-live="polite">
+                  {{ flightLabels.layover }}:
+                  {{ leg.info.layovers[i] !== null ? formatDuration(leg.info.layovers[i]!) : '—' }}
+                </p>
+              </fieldset>
+            } @empty {
+              <p class="note">{{ flightLabels.noStopoversHint }}</p>
+            }
+            <button mat-stroked-button type="button" (click)="addStopover(leg.form)">
+              <mat-icon>add</mat-icon>
+              {{ flightLabels.addStopover }}
+            </button>
+          </div>
+        }
+      </section>
+    }
 
     <div class="row">
       <mat-form-field>
@@ -89,8 +200,6 @@
         </mat-select>
       </mat-form-field>
     </div>
-
-    <mat-slide-toggle class="toggle" formControlName="direct">Volo diretto</mat-slide-toggle>
 
     <mat-form-field>
       <mat-label>Link</mat-label>
