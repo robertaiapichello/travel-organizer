@@ -13,14 +13,15 @@ import {
   TRIP_STATUS_FILTERS,
   type TripStatusFilter,
 } from '../../../core/models/trip-filters';
+import { countStopovers } from '../../../core/models/trip-rules';
 import { TripStore } from '../../../core/state/trip.store';
 import { storedChoice } from '../../../core/utils/stored-choice';
 import {
   adultsLabel,
-  destinationsLabel,
   TRIP_LIST_LABELS,
   TRIP_STATUS_FILTER_LABELS,
   TRIP_STATUS_LABELS,
+  tripSummaryLabel,
 } from '../../../shared/labels';
 import { TripActions } from '../trip-actions';
 
@@ -49,7 +50,6 @@ export class TripListPage {
 
   protected readonly statusLabels = TRIP_STATUS_LABELS;
   protected readonly adultsLabel = adultsLabel;
-  protected readonly destinationsLabel = destinationsLabel;
   protected readonly labels = TRIP_LIST_LABELS;
   protected readonly statusFilters = TRIP_STATUS_FILTERS;
   protected readonly statusFilterLabels = TRIP_STATUS_FILTER_LABELS;
@@ -67,7 +67,7 @@ export class TripListPage {
     filterTrips(this.store.trips(), this.statusFilter(), this.query()).map((trip) => ({
       trip,
       // Every entry is a "destinazione" in the UI, so the count matches the detail page list.
-      destinations: trip.entries.length,
+      summary: tripSummaryLabel(trip.entries.length, countStopovers(trip)),
     })),
   );
 

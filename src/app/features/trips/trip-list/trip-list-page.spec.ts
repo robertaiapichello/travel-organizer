@@ -3,7 +3,9 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { InMemoryTripRepository } from '../../../core/data/in-memory-trip.repository';
 import { TRIP_REPOSITORY } from '../../../core/data/trip.repository';
-import type { Trip, TripStatus } from '../../../core/models/trip.model';
+import { TEST_AIRPORTS } from '../../../core/airports/test-airports';
+import { testEntryDraft, testLeg } from '../../../core/models/test-entries';
+import type { FlightLeg, Trip, TripEntry, TripStatus } from '../../../core/models/trip.model';
 import { STORAGE_PREFIX } from '../../../core/utils/stored-choice';
 import { TripActions } from '../trip-actions';
 import { TRIP_LIST_STATUS_KEY, TripListPage } from './trip-list-page';
@@ -186,5 +188,56 @@ describe('TripListPage', () => {
     expect(text(el().querySelector('.message'))).toBe(
       'Nessun viaggio ancora. Inizia con “Nuovo viaggio”.',
     );
+  });
+
+  describe('trip summary on the cards', () => {
+    const legWithStops = (count: number): FlightLeg => ({
+      ...testLeg('07:00', '15:00'),
+      direct: false,
+      stopovers: Array.from({ length: count }, () => ({
+        airport: TEST_AIRPORTS.ZRH,
+        arrivalTime: '10:00',
+        departureTime: '11:00',
+      })),
+    });
+    const entry = (id: string, overrides: Partial<TripEntry> = {}): TripEntry => ({
+      ...testEntryDraft(),
+      id,
+      ...overrides,
+    });
+    const subtitle = (name: string) =>
+      text(
+        [...el().querySelectorAll('mat-card')]
+          .find((card) => text(card.querySelector('mat-card-title')) === name)
+          ?.querySelector('mat-card-subtitle'),
+      );
+
+    it('shows destinations and stopovers ("3 destinazioni · 2 scali")', async () => {
+      await render([
+        {
+          ...TRIPS[0],
+          entries: [
+            entry('a', { outbound: legWithStops(1), inbound: legWithStops(1) }),
+            entry('b'),
+            entry('c', { returnDate: undefined, inbound: undefined }),
+          ],
+        },
+      ]);
+      expect(subtitle('Lisbona')).toBe('2 adulti · 3 destinazioni · 2 scali');
+    });
+
+    it('uses the singular "1 scalo"', async () => {
+      await render([{ ...TRIPS[0], entries: [entry('a', { outbound: legWithStops(1) })] }]);
+      expect(subtitle('Lisbona')).toBe('2 adulti · 1 destinazione · 1 scalo');
+    });
+
+    it('hides the stopovers when there are none (direct or unknown stops)', async () => {
+      await render([
+        { ...TRIPS[0], entries: [entry('a'), entry('b', { outbound: legWithStops(0) })] },
+        TRIPS[1],
+      ]);
+      expect(subtitle('Lisbona')).toBe('2 adulti · 2 destinazioni');
+      expect(subtitle('Praga')).toBe('2 adulti · 0 destinazioni');
+    });
   });
 });

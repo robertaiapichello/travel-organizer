@@ -366,6 +366,52 @@ describe('TripDetailPage', () => {
     });
   });
 
+  describe('trip summary in the header', () => {
+    const summary = () => text(el().querySelector('.trip-header .summary'));
+    const stopsLeg = (...codes: ('ZRH' | 'FCO')[]) => ({
+      ...testLeg('07:00', '15:00'),
+      direct: false,
+      stopovers: codes.map((code) => ({
+        airport: TEST_AIRPORTS[code],
+        arrivalTime: '10:00',
+        departureTime: '11:00',
+      })),
+    });
+
+    it('shows "N destinazioni" without stopovers when every leg is direct', async () => {
+      await render();
+      expect(summary()).toBe('4 destinazioni');
+    });
+
+    it('counts the stopovers of the WHOLE trip, also while filtering or grouping', async () => {
+      const withStops: Trip = {
+        ...TRIP,
+        entries: [
+          { ...ENTRIES[0], outbound: stopsLeg('ZRH') },
+          {
+            ...ENTRIES[2],
+            outbound: stopsLeg('FCO'),
+            inbound: { ...stopsLeg('ZRH'), departureTime: '16:00', arrivalTime: '23:00' },
+          },
+          ENTRIES[1],
+          ENTRIES[3],
+        ],
+      };
+      await render(withStops);
+      expect(summary()).toBe('4 destinazioni · 3 scali');
+
+      await search('zurigo'); // matches only some destinations
+      await toggle('grouping', 'Per anno');
+      expect(countText()).not.toBe('');
+      expect(summary()).toBe('4 destinazioni · 3 scali');
+    });
+
+    it('uses the singular "1 scalo"', async () => {
+      await render({ ...TRIP, entries: [{ ...ENTRIES[1], outbound: stopsLeg('ZRH') }] });
+      expect(summary()).toBe('1 destinazione · 1 scalo');
+    });
+  });
+
   it('keeps the "no destinations yet" message, without browse controls, for an empty trip', async () => {
     await render({ ...TRIP, entries: [] });
     expect(el().querySelector('.browse')).toBeNull();

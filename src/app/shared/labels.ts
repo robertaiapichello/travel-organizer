@@ -137,6 +137,15 @@ export function stopoversLabel(count: number): string {
   return count === 1 ? '1 scalo' : `${count} scali`;
 }
 
+/**
+ * "3 destinazioni · 2 scali" / "1 destinazione · 1 scalo": size of a whole trip. The
+ * stopover part is left out when there are none ("3 destinazioni").
+ */
+export function tripSummaryLabel(destinations: number, stopovers: number): string {
+  const label = destinationsLabel(destinations);
+  return stopovers > 0 ? `${label} · ${stopoversLabel(stopovers)}` : label;
+}
+
 /** Controls to browse the destinations of a trip (grouping, filters). */
 export const ENTRY_BROWSE_LABELS = {
   controls: 'Opzioni di visualizzazione',

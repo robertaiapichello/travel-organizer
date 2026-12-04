@@ -19,6 +19,10 @@
           <mat-icon aria-hidden="true">group</mat-icon>
           {{ adultsLabel(trip.adults) }}
         </span>
+        <span>
+          <mat-icon aria-hidden="true">flight</mat-icon>
+          <span class="summary">{{ tripSummary() }}</span>
+        </span>
       </div>
       @if (trip.notes) {
         <p class="notes">{{ trip.notes }}</p>

@@ -69,8 +69,7 @@
             <a [routerLink]="[card.trip.id]" class="title-link">{{ card.trip.name }}</a>
           </mat-card-title>
           <mat-card-subtitle>
-            {{ adultsLabel(card.trip.adults) }} ·
-            {{ destinationsLabel(card.destinations) }}
+            {{ adultsLabel(card.trip.adults) }} · <span class="summary">{{ card.summary }}</span>
           </mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>

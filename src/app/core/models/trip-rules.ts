@@ -7,7 +7,7 @@ import {
   nextOccurrence,
 } from '../utils/zoned-time';
 import type { Airport } from './airport.model';
-import type { FlightLeg, Stopover, TripEntryDraft } from './trip.model';
+import type { FlightLeg, Stopover, Trip, TripEntryDraft } from './trip.model';
 
 /** True when `adults` is a valid number of adults for a trip (integer >= 1). */
 export function isValidAdults(adults: number): boolean {
@@ -138,6 +138,19 @@ export function formatDuration(minutes: number): string {
     return `${rest}min`;
   }
   return rest ? `${hours}h ${rest}min` : `${hours}h`;
+}
+
+/**
+ * Total number of stopovers of a trip: every listed stopover of every leg (outbound
+ * and, when present, inbound) of every destination. A non-direct leg without listed
+ * stopovers ("stops unknown") counts as 0.
+ */
+export function countStopovers(trip: Pick<Trip, 'entries'>): number {
+  return trip.entries.reduce(
+    (total, entry) =>
+      total + entry.outbound.stopovers.length + (entry.inbound?.stopovers.length ?? 0),
+    0,
+  );
 }
 
 /** True when every existing leg of the entry is direct. */

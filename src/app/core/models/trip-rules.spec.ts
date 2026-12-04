@@ -1,8 +1,10 @@
 import { TEST_AIRPORTS } from '../airports/test-airports';
 import type { Airport } from './airport.model';
-import type { FlightLeg } from './trip.model';
+import { testEntryDraft, testLeg } from './test-entries';
+import type { FlightLeg, TripEntry } from './trip.model';
 import {
   arrivalDayOffset,
+  countStopovers,
   formatDuration,
   isFullyDirect,
   isInboundAfterOutbound,
@@ -251,5 +253,60 @@ describe('formatDuration', () => {
     expect(formatDuration(180)).toBe('3h');
     expect(formatDuration(0)).toBe('0min');
     expect(formatDuration(1005)).toBe('16h 45min');
+  });
+});
+
+describe('countStopovers', () => {
+  const stop = (airport: Airport) => ({ airport, arrivalTime: '10:00', departureTime: '11:00' });
+  const withStops = (...airports: Airport[]): FlightLeg => ({
+    direct: false,
+    departureTime: '07:00',
+    arrivalTime: '15:00',
+    stopovers: airports.map(stop),
+  });
+  let nextId = 0;
+  const entry = (overrides: Partial<TripEntry> = {}): TripEntry => ({
+    ...testEntryDraft(),
+    id: `e${++nextId}`,
+    ...overrides,
+  });
+  const oneWay = (outbound: FlightLeg) =>
+    entry({ returnDate: undefined, inbound: undefined, outbound });
+
+  it('is 0 for a trip without destinations', () => {
+    expect(countStopovers({ entries: [] })).toBe(0);
+  });
+
+  it('is 0 for direct legs, one-way or round trip', () => {
+    expect(countStopovers({ entries: [oneWay(testLeg('07:00', '08:40')), entry()] })).toBe(0);
+  });
+
+  it('counts the stopovers of a one-way destination', () => {
+    expect(
+      countStopovers({ entries: [oneWay(withStops(TEST_AIRPORTS.ZRH, TEST_AIRPORTS.FCO))] }),
+    ).toBe(2);
+  });
+
+  it('counts outbound and inbound stopovers of a round trip', () => {
+    const roundTrip = entry({
+      outbound: withStops(TEST_AIRPORTS.ZRH),
+      inbound: withStops(TEST_AIRPORTS.FCO, TEST_AIRPORTS.ZRH),
+    });
+    expect(countStopovers({ entries: [roundTrip] })).toBe(3);
+  });
+
+  it('counts 0 for a non-direct leg with no stopovers listed', () => {
+    const unknownStops = entry({ outbound: withStops(), inbound: withStops() });
+    expect(countStopovers({ entries: [unknownStops] })).toBe(0);
+  });
+
+  it('adds up every destination of the trip', () => {
+    const entries = [
+      oneWay(withStops(TEST_AIRPORTS.ZRH)),
+      entry({ inbound: withStops(TEST_AIRPORTS.FCO) }),
+      entry({ outbound: withStops() }),
+      entry(),
+    ];
+    expect(countStopovers({ entries })).toBe(2);
   });
 });

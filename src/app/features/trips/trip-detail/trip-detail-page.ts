@@ -19,6 +19,7 @@ import {
   searchEntries,
   sortEntries,
 } from '../../../core/models/entry-filters';
+import { countStopovers } from '../../../core/models/trip-rules';
 import type { Trip } from '../../../core/models/trip.model';
 import { TripStore } from '../../../core/state/trip.store';
 import { toIsoDate } from '../../../core/utils/iso-date';
@@ -30,6 +31,7 @@ import {
   entryGroupHeading,
   filteredDestinationsLabel,
   TRIP_STATUS_LABELS,
+  tripSummaryLabel,
 } from '../../../shared/labels';
 import { EntryCard, type PriceMode } from '../entry-card/entry-card';
 import { TripActions } from '../trip-actions';
@@ -106,6 +108,12 @@ export class TripDetailPage {
   protected readonly trip = computed(() => this.store.trips().find((t) => t.id === this.id()));
 
   private readonly allEntries = computed(() => this.trip()?.entries ?? []);
+
+  /** "3 destinazioni · 2 scali": always the WHOLE trip, never the filtered destinations. */
+  protected readonly tripSummary = computed(() => {
+    const trip = this.trip();
+    return trip ? tripSummaryLabel(trip.entries.length, countStopovers(trip)) : '';
+  });
 
   protected readonly rangeActive = computed(() => !!this.from() || !!this.to());
   protected readonly filtersActive = computed(

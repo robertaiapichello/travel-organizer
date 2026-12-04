@@ -4,6 +4,8 @@ import {
   deleteTripMessage,
   destinationsLabel,
   editDestinationLabel,
+  stopoversLabel,
+  tripSummaryLabel,
 } from './labels';
 
 describe('destination labels', () => {
@@ -22,5 +24,19 @@ describe('destination labels', () => {
     expect(deleteTripMessage('Estate')).toBe(
       '"Estate" e tutte le sue destinazioni verranno eliminati definitivamente.',
     );
+  });
+});
+
+describe('trip summary labels', () => {
+  it('uses singular and plural forms of "scalo"', () => {
+    expect(stopoversLabel(1)).toBe('1 scalo');
+    expect(stopoversLabel(2)).toBe('2 scali');
+  });
+
+  it('adds the stopovers to the destinations, and hides them when there are none', () => {
+    expect(tripSummaryLabel(3, 2)).toBe('3 destinazioni · 2 scali');
+    expect(tripSummaryLabel(1, 1)).toBe('1 destinazione · 1 scalo');
+    expect(tripSummaryLabel(3, 0)).toBe('3 destinazioni');
+    expect(tripSummaryLabel(0, 0)).toBe('0 destinazioni');
   });
 });
