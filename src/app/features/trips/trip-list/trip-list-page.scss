@@ -53,3 +53,31 @@
   grid-column: 1 / -1;
   color: var(--mat-sys-on-surface-variant);
 }
+
+// Mobile first: the search takes a full row, the chips wrap below it.
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.search {
+  flex: 1 1 100%;
+
+  @media (min-width: 600px) {
+    flex: 0 1 320px;
+  }
+}
+
+.no-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+
+  p {
+    margin: 0;
+  }
+}

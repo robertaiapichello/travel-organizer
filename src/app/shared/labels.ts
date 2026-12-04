@@ -1,4 +1,5 @@
 import type { BaggageOption, TripStatus } from '../core/models/trip.model';
+import type { TripStatusFilter } from '../core/models/trip-filters';
 
 export const TRIP_STATUS_LABELS: Record<TripStatus, string> = {
   'to-organize': 'Da organizzare',
@@ -188,3 +189,23 @@ export const ENTRY_TABLE_LABELS = {
 export function sortByLabel(column: string): string {
   return `Ordina per ${column}`;
 }
+
+/** Status filter chips of the trip list. */
+export const TRIP_STATUS_FILTER_LABELS: Record<TripStatusFilter, string> = {
+  active: 'Attivi',
+  'to-organize': 'Da organizzare',
+  organized: 'Organizzato',
+  archived: 'Archiviati',
+  all: 'Tutti',
+};
+
+/** Search, filter and empty states of the trip list. */
+export const TRIP_LIST_LABELS = {
+  search: 'Cerca viaggio',
+  searchPlaceholder: 'Nome o note',
+  clearSearch: 'Cancella ricerca',
+  statusFilter: 'Filtra per stato',
+  noTrips: 'Nessun viaggio ancora. Inizia con “Nuovo viaggio”.',
+  noMatches: 'Nessun viaggio corrisponde ai filtri.',
+  showAll: 'Mostra tutti i viaggi',
+} as const;

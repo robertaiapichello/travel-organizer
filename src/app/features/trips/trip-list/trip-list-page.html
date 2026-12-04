@@ -16,6 +16,51 @@
     <button mat-button (click)="store.load()">Riprova</button>
   </p>
 } @else if (store.loaded()) {
+  @if (store.trips().length) {
+    <div class="filters">
+      <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-label>{{ labels.search }}</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          #search
+          type="search"
+          autocomplete="off"
+          [placeholder]="labels.searchPlaceholder"
+          [value]="query()"
+          (input)="query.set(search.value)"
+        />
+        @if (query()) {
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            [attr.aria-label]="labels.clearSearch"
+            (click)="query.set(''); search.focus()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+      <mat-chip-listbox
+        [value]="statusFilter()"
+        (change)="onStatusChange($event)"
+        [attr.aria-label]="labels.statusFilter"
+        hideSingleSelectionIndicator
+      >
+        @for (filter of statusFilters; track filter) {
+          <mat-chip-option
+            [value]="filter"
+            [selectable]="statusFilter() !== filter"
+            [attr.data-filter]="filter"
+          >
+            {{ statusFilterLabels[filter] }}
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </div>
+  }
+
   <section class="grid" aria-label="Elenco viaggi">
     @for (card of cards(); track card.trip.id) {
       <mat-card appearance="outlined" class="trip-card">
@@ -55,7 +100,16 @@
         </mat-card-actions>
       </mat-card>
     } @empty {
-      <p class="message">Nessun viaggio ancora. Inizia con “Nuovo viaggio”.</p>
+      @if (store.trips().length) {
+        <div class="message no-results">
+          <p>{{ labels.noMatches }}</p>
+          <button mat-stroked-button type="button" (click)="showAll()">
+            {{ labels.showAll }}
+          </button>
+        </div>
+      } @else {
+        <p class="message">{{ labels.noTrips }}</p>
+      }
     }
   </section>
 }
