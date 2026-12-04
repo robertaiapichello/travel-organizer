@@ -1,5 +1,5 @@
 import type { Airport } from '../models/airport.model';
-import { countryName } from './airport-format';
+import { airportCity, countryName } from './airport-format';
 
 export const MAX_AIRPORT_OPTIONS = 8;
 
@@ -15,7 +15,9 @@ export interface IndexedAirport {
   airport: Airport;
   iata: string;
   city: string;
-  /** City aliases; they rank like the city. */
+  /** The city as displayed in the options (the airport name when there is no city). */
+  shownCity: string;
+  /** City aliases; they rank like the city, but after a displayed-city match. */
   aliases: string[];
   name: string;
   country: string;
@@ -36,6 +38,7 @@ export function indexAirports(airports: readonly DatasetAirport[]): IndexedAirpo
     airport,
     iata: normalize(airport.iata),
     city: normalize(airport.city),
+    shownCity: normalize(airportCity(airport)),
     aliases: aliases.map(normalize).filter(Boolean),
     name: normalize(airport.name),
     country: normalize(countryName(airport.country)),
@@ -59,6 +62,15 @@ function rank(entry: IndexedAirport, query: string): number {
   return matches ? 2 : -1;
 }
 
+/**
+ * True when the DISPLAYED city contains the query, so the user sees why the airport is
+ * listed. False when it matches only through an alias (e.g. IBR, "Omitama", whose
+ * alias is "Tokyo"), its name or its country.
+ */
+function isShownCityMatch(entry: IndexedAirport, query: string): boolean {
+  return entry.shownCity.includes(query);
+}
+
 /** True when the whole city name or an alias is the query ("roma", not "romagna"). */
 function isFullNameMatch(entry: IndexedAirport, query: string): boolean {
   return entry.city === query || entry.aliases.includes(query);
@@ -67,9 +79,12 @@ function isFullNameMatch(entry: IndexedAirport, query: string): boolean {
 /**
  * Case- and accent-insensitive search on IATA code, city (Italian where known) and its
  * aliases (e.g. the English name), airport name and Italian country name. Exact IATA
- * match first, then city or alias prefix matches, then the rest. Within a group, a
- * whole city or alias match comes first (so "Roma" lists Rome before Forlì, whose
- * alias is "Romagna"), then by city and IATA code. At most `limit` results; none for a blank query.
+ * match first, then city or alias prefix matches, then the rest. Within a group:
+ * airports whose displayed city matches come before those matching only through an
+ * alias (so "Tokyo" lists HND and NRT before IBR, "New York" lists JFK and LGA before
+ * EWR, "Newark"); then a whole city or alias match (so "Roma" lists Rome before Forlì,
+ * whose alias is "Romagna"); then by city and IATA code. At most `limit` results;
+ * none for a blank query.
  */
 export function searchAirports(
   index: readonly IndexedAirport[],
@@ -80,16 +95,22 @@ export function searchAirports(
   if (!q) {
     return [];
   }
-  const hits: { entry: IndexedAirport; rank: number; full: boolean }[] = [];
+  const hits: { entry: IndexedAirport; rank: number; shown: boolean; full: boolean }[] = [];
   for (const entry of index) {
     const r = rank(entry, q);
     if (r >= 0) {
-      hits.push({ entry, rank: r, full: isFullNameMatch(entry, q) });
+      hits.push({
+        entry,
+        rank: r,
+        shown: isShownCityMatch(entry, q),
+        full: isFullNameMatch(entry, q),
+      });
     }
   }
   hits.sort(
     (a, b) =>
       a.rank - b.rank ||
+      Number(b.shown) - Number(a.shown) ||
       Number(b.full) - Number(a.full) ||
       a.entry.city.localeCompare(b.entry.city) ||
       a.entry.iata.localeCompare(b.entry.iata),
