@@ -25,6 +25,12 @@ export const JOURNEY_LABELS = {
   oneWay: 'Solo andata',
 } as const;
 
+/** Per-leg connection tags of a round-trip destination. */
+export const LEG_CONNECTION_LABELS = {
+  outbound: { direct: 'Andata diretta', 'with-stops': 'Andata con scali' },
+  inbound: { direct: 'Ritorno diretto', 'with-stops': 'Ritorno con scali' },
+} as const;
+
 /** Accessible name of the tag group on a destination card. */
 export const DESTINATION_TAGS_LABEL = 'Caratteristiche';
 
@@ -119,4 +125,9 @@ export function removeStopoverLabel(index: number): string {
 /** "+1" / "-1" next to an arrival time on another day; empty on the same day. */
 export function dayOffsetLabel(days: number | null): string {
   return days ? `${days > 0 ? '+' : '−'}${Math.abs(days)}` : '';
+}
+
+/** "1 scalo" / "2 scali". */
+export function stopoversLabel(count: number): string {
+  return count === 1 ? '1 scalo' : `${count} scali`;
 }

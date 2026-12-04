@@ -1,5 +1,5 @@
-import type { BaggageOption, TripEntry } from '../../core/models/trip.model';
-import { BAGGAGE_LABELS, CONNECTION_LABELS } from '../labels';
+import type { BaggageOption, FlightLeg, TripEntry } from '../../core/models/trip.model';
+import { BAGGAGE_LABELS, CONNECTION_LABELS, LEG_CONNECTION_LABELS } from '../labels';
 
 export type ConnectionKind = keyof typeof CONNECTION_LABELS;
 
@@ -35,21 +35,45 @@ const ENTRY_TAG_ICONS: Readonly<Record<EntryTagCategory, string>> = {
 };
 
 export interface EntryTag {
+  /** Unique within a card (a round trip has two connection tags). */
+  key: string;
   category: EntryTagCategory;
   label: string;
   icon: string;
   color: TagColor;
 }
 
-function tag(category: EntryTagCategory, label: string): EntryTag {
-  return { category, label, icon: ENTRY_TAG_ICONS[category], color: ENTRY_TAG_COLORS[category] };
+function tag(key: string, category: EntryTagCategory, label: string): EntryTag {
+  return {
+    key,
+    category,
+    label,
+    icon: ENTRY_TAG_ICONS[category],
+    color: ENTRY_TAG_COLORS[category],
+  };
 }
 
-/** Info tags of a destination card: connection first, then baggage. */
-export function entryTags(entry: Pick<TripEntry, 'baggage'> & { direct: boolean }): EntryTag[] {
-  const connection: ConnectionKind = entry.direct ? 'direct' : 'with-stops';
-  return [
-    tag(connection, CONNECTION_LABELS[connection]),
-    tag(`baggage-${entry.baggage}`, BAGGAGE_LABELS[entry.baggage]),
-  ];
+const connectionOf = (leg: FlightLeg): ConnectionKind => (leg.direct ? 'direct' : 'with-stops');
+
+/**
+ * Info tags of a destination card, baggage last. A one-way destination has one
+ * connection tag ("Diretto" / "Con scali"); a round trip has one per leg ("Andata
+ * diretta", "Ritorno con scali", ...). A leg's tag keeps the fixed colour of its
+ * connection category, so "direct" always looks the same.
+ */
+export function entryTags(entry: Pick<TripEntry, 'outbound' | 'inbound' | 'baggage'>): EntryTag[] {
+  const legs: EntryTag[] = [];
+  if (entry.inbound) {
+    for (const [key, leg] of [
+      ['outbound', entry.outbound],
+      ['inbound', entry.inbound],
+    ] as const) {
+      const connection = connectionOf(leg);
+      legs.push(tag(key, connection, LEG_CONNECTION_LABELS[key][connection]));
+    }
+  } else {
+    const connection = connectionOf(entry.outbound);
+    legs.push(tag('connection', connection, CONNECTION_LABELS[connection]));
+  }
+  return [...legs, tag('baggage', `baggage-${entry.baggage}`, BAGGAGE_LABELS[entry.baggage])];
 }

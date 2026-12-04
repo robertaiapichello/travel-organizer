@@ -1,7 +1,7 @@
 <mat-card appearance="outlined">
   <mat-card-header>
     <mat-card-title class="route">
-      <span>{{ entry().origin.iata }}</span>
+      <span>{{ city(entry().origin) }}</span>
       <mat-icon
         role="img"
         aria-hidden="false"
@@ -9,7 +9,7 @@
         [matTooltip]="journey().label"
         >{{ journey().icon }}</mat-icon
       >
-      <span>{{ entry().destination.iata }}</span>
+      <span>{{ city(entry().destination) }}</span>
     </mat-card-title>
     <mat-card-subtitle>
       {{ entry().departureDate | date: 'dd/MM/yyyy' }}
@@ -26,8 +26,55 @@
       {{ displayedPrice() | currency }}
       <span class="price-hint">{{ priceMode() === 'per-adult' ? 'a persona' : 'totale' }}</span>
     </p>
+    @for (leg of legs(); track leg.key) {
+      <section class="leg" [attr.data-leg]="leg.key" [attr.aria-label]="leg.summary">
+        @if (legs().length > 1) {
+          <h3 class="leg-title">{{ leg.title }}</h3>
+        }
+        <p class="leg-main" aria-hidden="true">
+          <span class="times">
+            {{ leg.departureTime }} → {{ leg.arrivalTime }}
+            @if (leg.dayOffset) {
+              <sup class="day-offset">{{ leg.dayOffset }}</sup>
+            }
+          </span>
+          @if (leg.duration) {
+            <span class="duration">
+              <mat-icon>schedule</mat-icon>
+              {{ leg.duration }}
+            </span>
+          }
+        </p>
+        <p class="airports" aria-hidden="true">
+          {{ leg.from }}
+          <mat-icon>east</mat-icon>
+          {{ leg.to }}
+        </p>
+        @if (leg.stopovers.length) {
+          <mat-expansion-panel class="stopovers">
+            <mat-expansion-panel-header>
+              <mat-panel-title>{{ leg.stopoversTitle }}</mat-panel-title>
+            </mat-expansion-panel-header>
+            <ul>
+              @for (stop of leg.stopovers; track $index) {
+                <li>
+                  <strong>{{ stop.airport }}</strong>
+                  <span>
+                    {{ flightLabels.stopoverArrival }} {{ stop.arrivalTime }} ·
+                    {{ flightLabels.stopoverDeparture }} {{ stop.departureTime }}
+                  </span>
+                  @if (stop.layover) {
+                    <span>{{ flightLabels.layover }} {{ stop.layover }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </mat-expansion-panel>
+        }
+      </section>
+    }
     <mat-chip-set [attr.aria-label]="tagsLabel">
-      @for (tag of tags(); track tag.category) {
+      @for (tag of tags(); track tag.key) {
         <mat-chip class="app-tag" [class]="'app-tag-' + tag.color" [attr.data-tag]="tag.category">
           <mat-icon matChipAvatar aria-hidden="true">{{ tag.icon }}</mat-icon>
           {{ tag.label }}

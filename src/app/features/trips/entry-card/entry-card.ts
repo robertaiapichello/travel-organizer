@@ -3,15 +3,30 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { isFullyDirect, pricePerAdult } from '../../../core/models/trip-rules';
-import type { TripEntry } from '../../../core/models/trip.model';
+import { airportCity, airportLabel } from '../../../core/airports/airport-format';
 import {
+  arrivalDayOffset,
+  formatDuration,
+  legRoutes,
+  type LegRoute,
+  legTotalDuration,
+  pricePerAdult,
+  type ResolvedLeg,
+  resolveLeg,
+  stopoverDuration,
+} from '../../../core/models/trip-rules';
+import type { FlightLeg, TripEntry } from '../../../core/models/trip.model';
+import {
+  dayOffsetLabel,
   deleteDestinationLabel,
   DESTINATION_TAGS_LABEL,
   editDestinationLabel,
+  FLIGHT_LABELS,
   JOURNEY_LABELS,
+  stopoversLabel,
 } from '../../../shared/labels';
 import { entryTags } from '../../../shared/tags/entry-tags';
 
@@ -26,6 +41,7 @@ export type PriceMode = 'total' | 'per-adult';
     MatCardModule,
     MatButtonModule,
     MatChipsModule,
+    MatExpansionModule,
     MatIconModule,
     MatTooltipModule,
   ],
@@ -42,6 +58,8 @@ export class EntryCard {
   readonly remove = output();
 
   protected readonly tagsLabel = DESTINATION_TAGS_LABEL;
+  protected readonly flightLabels = FLIGHT_LABELS;
+  protected readonly city = airportCity;
   protected readonly editLabel = editDestinationLabel;
   protected readonly deleteLabel = deleteDestinationLabel;
 
@@ -52,14 +70,62 @@ export class EntryCard {
       : { icon: 'east', label: JOURNEY_LABELS.oneWay },
   );
 
+  /** Display data of each leg: outbound, then inbound for a round trip. */
+  protected readonly legs = computed(() => {
+    const entry = this.entry();
+    const routes = legRoutes(entry);
+    const legs = [legView('outbound', entry.outbound, routes.outbound)];
+    if (entry.inbound && routes.inbound) {
+      legs.push(legView('inbound', entry.inbound, routes.inbound));
+    }
+    return legs;
+  });
+
   /** Info tags (connection, baggage), each with its fixed colour. */
-  protected readonly tags = computed(() =>
-    entryTags({ direct: isFullyDirect(this.entry()), baggage: this.entry().baggage }),
-  );
+  protected readonly tags = computed(() => entryTags(this.entry()));
 
   protected readonly displayedPrice = computed(() =>
     this.priceMode() === 'per-adult'
       ? pricePerAdult(this.entry().totalPrice, this.adults())
       : this.entry().totalPrice,
   );
+}
+
+function tryResolve(leg: FlightLeg, route: LegRoute): ResolvedLeg | null {
+  try {
+    return resolveLeg(leg, route);
+  } catch {
+    // Stored entries are validated by the store; never break the card on bad data.
+    return null;
+  }
+}
+
+/** What the card shows for one leg. */
+function legView(key: 'outbound' | 'inbound', leg: FlightLeg, route: LegRoute) {
+  const resolved = tryResolve(leg, route);
+  const title = FLIGHT_LABELS[key];
+  const duration = resolved ? formatDuration(legTotalDuration(resolved)) : '';
+  const dayOffset = dayOffsetLabel(resolved ? arrivalDayOffset(resolved) : null);
+  return {
+    key,
+    title,
+    from: route.from.iata,
+    to: route.to.iata,
+    departureTime: leg.departureTime,
+    arrivalTime: leg.arrivalTime,
+    dayOffset,
+    duration,
+    stopoversTitle: stopoversLabel(leg.stopovers.length),
+    stopovers: leg.stopovers.map((stop, i) => ({
+      airport: airportLabel(stop.airport),
+      arrivalTime: stop.arrivalTime,
+      departureTime: stop.departureTime,
+      layover: resolved ? formatDuration(stopoverDuration(resolved.stopovers[i])) : '',
+    })),
+    /** Read by screen readers instead of the visual layout (arrows, icons). */
+    summary:
+      `${title}: ${route.from.iata} ${leg.departureTime}, ${route.to.iata} ${leg.arrivalTime}` +
+      (dayOffset ? ` (${dayOffset})` : '') +
+      (duration ? `, ${FLIGHT_LABELS.totalDuration.toLowerCase()} ${duration}` : ''),
+  };
 }
