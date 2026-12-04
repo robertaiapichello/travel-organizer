@@ -19,6 +19,17 @@ export class TouchedOrDirtyErrorStateMatcher implements ErrorStateMatcher {
 }
 
 /**
+ * Shows a control's errors only once it has been touched (it lost focus) or the form
+ * was submitted, never while the user is still typing. For fields whose value is
+ * expected to be invalid half-way through typing, such as a URL.
+ */
+export class TouchedErrorStateMatcher implements ErrorStateMatcher {
+  isErrorState(control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean {
+    return !!control?.invalid && (control.touched || !!form?.submitted);
+  }
+}
+
+/**
  * Shows a cross-field error, set by a validator on the form ROOT, on one specific
  * field. The field is in error when it is invalid itself, or when the root has
  * `groupError`; it becomes visible once that field or any of the `relatedPaths`

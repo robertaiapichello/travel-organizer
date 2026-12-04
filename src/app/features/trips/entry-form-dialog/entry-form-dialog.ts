@@ -25,6 +25,7 @@ import { AirportField } from '../../../shared/airport-field/airport-field';
 import { confirm } from '../../../shared/confirm-dialog/confirm-dialog';
 import {
   CrossFieldErrorStateMatcher,
+  TouchedErrorStateMatcher,
   TouchedOrDirtyErrorStateMatcher,
 } from '../../../shared/forms/error-state';
 import {
@@ -103,6 +104,8 @@ export class EntryFormDialog {
   /** Cross-field errors, each shown on the field the user has to fix. */
   protected readonly matchers = {
     default: new TouchedOrDirtyErrorStateMatcher(),
+    /** A URL is invalid while being typed: its error waits until the field loses focus. */
+    link: new TouchedErrorStateMatcher(),
     returnDate: new CrossFieldErrorStateMatcher('dateRange', ['departureDate']),
     destination: new CrossFieldErrorStateMatcher('sameAirport', ['origin']),
     outboundArrival: new CrossFieldErrorStateMatcher('outboundTooLong', ['outbound.departureTime']),

@@ -217,6 +217,66 @@ describe('EntryFormDialog', () => {
       expect(form.saveButton().disabled).toBe(false);
     });
 
+    describe('Link field', () => {
+      const LINK_ERROR = 'Inserisci un indirizzo valido (http:// o https://)';
+      const linkInput = () =>
+        form.dialog().querySelector<HTMLInputElement>('input[formcontrolname="link"]')!;
+      const linkErrors = () => form.errors(linkInput().closest('mat-form-field')!);
+
+      /** Types without leaving the field (no blur). */
+      async function typeLink(value: string): Promise<void> {
+        linkInput().value = value;
+        linkInput().dispatchEvent(new Event('input'));
+        await form.settle();
+      }
+
+      async function blurLink(): Promise<void> {
+        linkInput().dispatchEvent(new Event('blur'));
+        await form.settle();
+      }
+
+      it('shows its error only after the field loses focus, Save disabled meanwhile', async () => {
+        await form.fillValidOneWay();
+
+        await typeLink('www.example');
+        expect(linkErrors()).toEqual([]);
+        expect(form.saveButton().disabled).toBe(true);
+
+        await blurLink();
+        expect(linkErrors()).toEqual([LINK_ERROR]);
+        expect(form.saveButton().disabled).toBe(true);
+
+        // Once touched, the error follows the value while typing.
+        await typeLink('https://www.example.com');
+        expect(linkErrors()).toEqual([]);
+        expect(form.saveButton().disabled).toBe(false);
+        await typeLink('ftp://x');
+        expect(linkErrors()).toEqual([LINK_ERROR]);
+        expect(form.saveButton().disabled).toBe(true);
+      });
+
+      it('accepts an empty link', async () => {
+        await form.fillValidOneWay();
+        await typeLink('nope');
+        await typeLink('');
+        await blurLink();
+        expect(linkErrors()).toEqual([]);
+        expect(form.saveButton().disabled).toBe(false);
+      });
+
+      it('keeps showing errors of the other fields while typing (touched or dirty)', async () => {
+        const price = form
+          .dialog()
+          .querySelector<HTMLInputElement>('input[formcontrolname="totalPrice"]')!;
+        price.value = '-1';
+        price.dispatchEvent(new Event('input'));
+        await form.settle();
+        expect(form.errors(price.closest('mat-form-field')!)).toEqual([
+          'Il prezzo non può essere negativo',
+        ]);
+      });
+    });
+
     it('does not save an invalid form on implicit submission (Enter)', async () => {
       form.dialog().querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();

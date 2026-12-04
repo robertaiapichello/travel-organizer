@@ -203,7 +203,14 @@
 
     <mat-form-field>
       <mat-label>Link</mat-label>
-      <input matInput type="url" inputmode="url" formControlName="link" placeholder="https://…" />
+      <input
+        matInput
+        type="url"
+        inputmode="url"
+        formControlName="link"
+        placeholder="https://…"
+        [errorStateMatcher]="matchers.link"
+      />
       @if (form.controls.link.hasError('url')) {
         <mat-error>Inserisci un indirizzo valido (http:// o https://)</mat-error>
       }
