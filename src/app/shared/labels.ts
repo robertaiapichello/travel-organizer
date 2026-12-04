@@ -73,3 +73,14 @@ export function deleteDestinationMessage(origin: string, destination: string): s
 export function deleteTripMessage(tripName: string): string {
   return `"${tripName}" e tutte le sue destinazioni verranno eliminati definitivamente.`;
 }
+
+/** Messages of the airport autocomplete fields. */
+export const AIRPORT_FIELD_LABELS = {
+  required: 'Indica un aeroporto',
+  notSelected: 'Seleziona un aeroporto dalla lista',
+  sameAirport: 'Partenza e destinazione non possono essere lo stesso aeroporto',
+  loading: 'Caricamento aeroporti…',
+  loadError: 'Impossibile caricare gli aeroporti. Riprova.',
+  noResults: 'Nessun aeroporto trovato',
+  placeholder: 'Città, aeroporto o codice (es. BRI)',
+} as const;

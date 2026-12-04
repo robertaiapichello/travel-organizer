@@ -1,6 +1,9 @@
 import { FormControl, FormGroup } from '@angular/forms';
+import { TEST_AIRPORTS } from '../../core/airports/test-airports';
 import {
+  airportSelectedValidator,
   dateRangeValidator,
+  differentAirportsValidator,
   httpUrlValidator,
   integerValidator,
   requiredTrimmed,
@@ -70,5 +73,38 @@ describe('dateRangeValidator', () => {
 
   it('ignores invalid dates', () => {
     expect(group(new Date(Number.NaN), new Date(2026, 4, 9)).errors).toBeNull();
+  });
+});
+
+describe('airportSelectedValidator', () => {
+  it('accepts empty values and picked airports', () => {
+    expect(airportSelectedValidator(new FormControl(null))).toBeNull();
+    expect(airportSelectedValidator(new FormControl(''))).toBeNull();
+    expect(airportSelectedValidator(new FormControl(TEST_AIRPORTS.BRI))).toBeNull();
+  });
+
+  it('rejects typed text', () => {
+    expect(airportSelectedValidator(new FormControl('Bari'))).toEqual({ airport: true });
+    expect(airportSelectedValidator(new FormControl('BRI'))).toEqual({ airport: true });
+  });
+});
+
+describe('differentAirportsValidator', () => {
+  const group = (a: unknown, b: unknown) =>
+    new FormGroup(
+      { a: new FormControl(a), b: new FormControl(b) },
+      { validators: differentAirportsValidator('a', 'b') },
+    );
+
+  it('rejects the same airport twice', () => {
+    expect(group(TEST_AIRPORTS.BRI, { ...TEST_AIRPORTS.BRI }).errors).toEqual({
+      sameAirport: true,
+    });
+  });
+
+  it('accepts different or incomplete values', () => {
+    expect(group(TEST_AIRPORTS.BRI, TEST_AIRPORTS.PRG).errors).toBeNull();
+    expect(group(TEST_AIRPORTS.BRI, 'BRI').errors).toBeNull();
+    expect(group(null, null).errors).toBeNull();
   });
 });

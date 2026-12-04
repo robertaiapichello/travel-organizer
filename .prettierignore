@@ -4,3 +4,5 @@ node_modules
 .angular
 package-lock.json
 public/icons
+public/data
+scripts/data

@@ -1,4 +1,5 @@
 import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import type { Airport } from '../../core/models/airport.model';
 import { toIsoDate } from '../../core/utils/iso-date';
 
 function isEmpty(value: unknown): boolean {
@@ -49,4 +50,32 @@ export function dateRangeValidator(startKey: string, endKey: string): ValidatorF
 
 function isValidDate(value: unknown): value is Date {
   return value instanceof Date && !Number.isNaN(value.getTime());
+}
+
+function isAirport(value: unknown): value is Airport {
+  return typeof value === 'object' && value !== null && typeof (value as Airport).iata === 'string';
+}
+
+/**
+ * For airport autocomplete controls: fails with `{ airport: true }` when the value is
+ * typed text instead of an Airport picked from the list. Empty values are left to
+ * Validators.required.
+ */
+export function airportSelectedValidator(control: AbstractControl): ValidationErrors | null {
+  const value: unknown = control.value;
+  return isEmpty(value) || isAirport(value) ? null : { airport: true };
+}
+
+/**
+ * Group validator: fails with `{ sameAirport: true }` when both controls hold the same
+ * airport (same IATA code).
+ */
+export function differentAirportsValidator(firstKey: string, secondKey: string): ValidatorFn {
+  return (group: AbstractControl): ValidationErrors | null => {
+    const first: unknown = group.get(firstKey)?.value;
+    const second: unknown = group.get(secondKey)?.value;
+    return isAirport(first) && isAirport(second) && first.iata === second.iata
+      ? { sameAirport: true }
+      : null;
+  };
 }

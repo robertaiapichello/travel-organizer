@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.option-label,
+.option-name {
+  display: block;
+}
+
+.option-name {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

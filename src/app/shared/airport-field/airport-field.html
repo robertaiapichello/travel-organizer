@@ -1,0 +1,36 @@
+<mat-form-field>
+  <mat-label>{{ label() }}</mat-label>
+  <input
+    matInput
+    [formControl]="control()"
+    [matAutocomplete]="auto"
+    [errorStateMatcher]="matcher()"
+    [placeholder]="labels.placeholder"
+    (focus)="loadAirports()"
+    autocomplete="off"
+    spellcheck="false"
+  />
+  <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayWith" autoActiveFirstOption>
+    @for (airport of options(); track airport.iata) {
+      <mat-option [value]="airport">
+        <span class="option-label">{{ optionLabel(airport) }}</span>
+        <span class="option-name">{{ airport.name }}</span>
+      </mat-option>
+    }
+    @if (noResults()) {
+      <mat-option disabled>{{ labels.noResults }}</mat-option>
+    }
+  </mat-autocomplete>
+  @if (catalog.error()) {
+    <mat-hint>{{ labels.loadError }}</mat-hint>
+  } @else if (!catalog.index() && query()) {
+    <mat-hint>{{ labels.loading }}</mat-hint>
+  }
+  @if (control().hasError('required')) {
+    <mat-error>{{ labels.required }}</mat-error>
+  } @else if (control().hasError('airport')) {
+    <mat-error>{{ labels.notSelected }}</mat-error>
+  } @else if (extraError()) {
+    <mat-error>{{ extraError() }}</mat-error>
+  }
+</mat-form-field>
