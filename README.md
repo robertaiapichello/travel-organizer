@@ -1,6 +1,29 @@
-# TravelOrganizer
+# Travel Organizer
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+A personal travel notebook, in Italian: collect the trips you are planning, compare their
+possible destinations (flights with stopovers and local times, baggage, total price and price
+per adult, links and notes) and keep them organised by status. It is an installable
+Progressive Web App (PWA) that also works offline, built with Angular 22 and Angular
+Material.
+
+**Live app:** `https://<user>.github.io/travel-organizer/` (replace `<user>` with the GitHub
+account that owns the repository).
+
+> **Your data stays on your device.** Trips are stored in the browser's IndexedDB, separately
+> on each device and browser: there is no account and no sync yet, so a trip saved on the
+> phone does not appear on the computer. Clearing the site data in the browser deletes the
+> trips.
+
+## Install on a phone
+
+- **iPhone / iPad (iOS):** open the live URL in **Safari** → tap **Condividi** (the share
+  icon) → **Aggiungi alla schermata Home** → **Aggiungi**.
+- **Android:** open the live URL in **Chrome** → menu **⋮** → **Installa app** (or accept the
+  install banner) → **Installa**.
+
+The installed app opens full screen as "Viaggi". After the first visit it starts offline
+too. When a new version has been deployed, the app shows "Nuova versione disponibile":
+tap **Aggiorna** to switch to it.
 
 ## Features
 
@@ -13,66 +36,45 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
   ("3 di 8 destinazioni") is shown while a filter is active. Prices can be shown as a total
   or per adult.
 
-## Conventions
+## Run, test and build
 
-Project conventions (stack, naming convention, Italian UI strings in
-`src/app/shared/labels.constants.ts`, English code, commands) are described in
-[CLAUDE.md](CLAUDE.md). `npm run lint` also runs `npm run check:naming`, which fails when a
-file under `src/app` does not follow the naming convention.
-
-## Development server
-
-To start a local development server, run:
+Requirements: Node.js as in [`.nvmrc`](.nvmrc) (Angular 22 needs `^22.22.3 || ^24.15.0`; with
+nvm: `nvm use`) and npm.
 
 ```bash
-ng serve
+npm ci                         # install the exact dependencies of package-lock.json
+npm start                      # dev server on http://localhost:4200 (no service worker)
+npm test -- --watch=false      # unit tests (Vitest), single run; npm test to watch
+npm run lint                   # naming check + ESLint (TypeScript and templates)
+npm run format:check           # Prettier check (npm run format to fix)
+npm run build                  # production build in dist/travel-organizer/browser
+npm run build:pages            # production build for GitHub Pages (see below)
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+To try the production build (service worker included) locally under the same sub-path, run
+`npm run build:pages` and serve `dist/travel-organizer/browser` as `/travel-organizer/`
+with any static server, from `localhost` (service workers need HTTPS or localhost).
 
-## Code scaffolding
+## Deployment
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Every push to `main` (and a manual run from the **Actions** tab, "Run workflow") runs
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
 
-```bash
-ng generate component component-name
-```
+1. **build**: checkout, Node from `.nvmrc` with the npm cache, `npm ci`, `npm run lint`,
+   `npm run format:check`, the unit tests, then `npm run build:pages` (production build with
+   base href `/travel-organizer/`, plus `404.html`). The `dist/travel-organizer/browser`
+   folder is uploaded as the Pages artifact.
+2. **deploy**: publishes the artifact with the official `actions/deploy-pages` action to the
+   `github-pages` environment, with only `pages: write` and `id-token: write` (plus
+   `contents: read`).
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+A failing check stops the deployment. A newer push cancels a build that is still running,
+but a deployment in progress is never cancelled: deployments run one at a time.
 
-```bash
-ng generate --help
-```
+Repository setup (once): **Settings → Pages → Build and deployment → Source: GitHub
+Actions**.
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Deep links on GitHub Pages
+### Deep links and page refresh
 
 GitHub Pages has no server-side rewrite rules, so a deep link such as
 `/travel-organizer/trips/abc` (or a refresh on that page) does not match a file. The build
@@ -91,6 +93,34 @@ therefore ships a `404.html` that is an exact copy of `index.html`
 
 The one visible side effect is the 404 status of the very first request to a deep link,
 which only matters to crawlers; this app is personal and not meant to be indexed.
+
+### Offline and updates (service worker)
+
+The Angular service worker (`ngsw-config.json`) runs in production builds only:
+
+- **app** (prefetch): `index.html`, the JavaScript and CSS bundles, the manifest and the
+  favicon are downloaded when the service worker installs (about 1.1 MB uncompressed), so
+  the whole app starts offline after the first visit.
+- **assets** (lazy): icons and images are cached the first time they are used.
+- **airports** (lazy, update mode prefetch): `data/airports.json` (about 560 KB
+  uncompressed, about 155 KB gzipped) is the largest file of the app and only the
+  destination form needs it. It is therefore **not** downloaded at installation: the first
+  install costs exactly as much as without it. The app fetches it the first time an airport
+  field is focused, the service worker caches that response, and from then on the airport
+  autocomplete also works offline. When a new version of the app changes the file, a device
+  that had it cached downloads the new copy together with the update (instead of losing it
+  until the next online use).
+- **Google Fonts** (lazy): the Roboto and Material Symbols fonts are cached when first
+  loaded.
+
+When the service worker has downloaded a new version, `AppUpdateService` shows the snack
+bar "Nuova versione disponibile"; **Aggiorna** reloads the page into the new version.
+
+The app icons are generated from `scripts/icons/icon.svg` ("any": rounded square) and
+`scripts/icons/icon-maskable.svg` (maskable and the 180×180 Apple touch icon: full bleed,
+the plane inside the safe zone). If you change them, render the PNG sizes listed in
+`public/manifest.webmanifest`, `public/icons/apple-touch-icon.png` and `public/favicon.ico`
+again from the SVGs.
 
 ## Airport data
 
@@ -117,6 +147,9 @@ npm run fetch:airport-cities  # refresh the Wikidata snapshot (network, ~15 min)
 To update the airports, replace `scripts/data/airports.csv` with the latest
 `airportsdata/airports.csv` from that repository and rebuild.
 
-## Additional Resources
+## Conventions
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Project conventions (stack, naming convention, Italian UI strings in
+`src/app/shared/labels.constants.ts`, English code, commands) are described in
+[CLAUDE.md](CLAUDE.md). `npm run lint` also runs `npm run check:naming`, which fails when a
+file under `src/app` does not follow the naming convention.

@@ -49,6 +49,7 @@ and by the angular-eslint `component-class-suffix` / `directive-class-suffix` ru
 ```bash
 npm start                      # dev server on http://localhost:4200
 npm run build                  # production build (prints the initial bundle size)
+npm run build:pages            # GitHub Pages build: base href /travel-organizer/ + 404.html
 npm run lint                   # naming check + ESLint (TS and templates, a11y rules)
 npm run check:naming           # naming check only
 npm run format:check           # Prettier check (npm run format to fix)
