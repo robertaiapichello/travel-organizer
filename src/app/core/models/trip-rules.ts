@@ -1,5 +1,3 @@
-import type { TripEntry } from './trip.model';
-
 /** True when `adults` is a valid number of adults for a trip (integer >= 1). */
 export function isValidAdults(adults: number): boolean {
   return Number.isInteger(adults) && adults >= 1;
@@ -27,9 +25,4 @@ export function pricePerAdult(totalPrice: number, adults: number): number {
     throw new RangeError(`adults must be an integer >= 1, got ${adults}`);
   }
   return roundToCents(totalPrice / adults);
-}
-
-/** Number of distinct destinations of a trip (case and surrounding whitespace ignored). */
-export function countDestinations(entries: readonly Pick<TripEntry, 'destination'>[]): number {
-  return new Set(entries.map((e) => e.destination.trim().toLocaleLowerCase('it'))).size;
 }

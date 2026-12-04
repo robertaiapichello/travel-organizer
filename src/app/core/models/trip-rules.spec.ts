@@ -1,10 +1,4 @@
-import {
-  countDestinations,
-  isValidAdults,
-  isValidDateRange,
-  pricePerAdult,
-  roundToCents,
-} from './trip-rules';
+import { isValidAdults, isValidDateRange, pricePerAdult, roundToCents } from './trip-rules';
 
 describe('pricePerAdult', () => {
   it('returns the total unchanged when adults = 1', () => {
@@ -66,18 +60,5 @@ describe('isValidDateRange', () => {
 
   it('rejects a return before departure', () => {
     expect(isValidDateRange('2026-05-10', '2026-05-09')).toBe(false);
-  });
-});
-
-describe('countDestinations', () => {
-  it('counts distinct destinations ignoring case and spaces', () => {
-    expect(countDestinations([])).toBe(0);
-    expect(
-      countDestinations([
-        { destination: 'Roma' },
-        { destination: ' roma ' },
-        { destination: 'Bari' },
-      ]),
-    ).toBe(2);
   });
 });

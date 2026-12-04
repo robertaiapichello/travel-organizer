@@ -5,6 +5,7 @@ import localeIt from '@angular/common/locales/it';
 import { InMemoryTripRepository } from '../../core/data/in-memory-trip.repository';
 import { TRIP_REPOSITORY } from '../../core/data/trip.repository';
 import { provideItalianDates } from '../../core/i18n/italian-dates';
+import type { Trip, TripEntry, TripEntryDraft } from '../../core/models/trip.model';
 import { TripStore } from '../../core/state/trip.store';
 import { TripActions } from './trip-actions';
 
@@ -22,6 +23,28 @@ async function waitFor<T extends Element>(selector: string): Promise<T> {
   }
   throw new Error(`${selector} not found`);
 }
+
+/** Lets dialogs, snack bars and pending promises settle. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+const snackBarText = () => document.querySelector('.mat-mdc-snack-bar-label')?.textContent ?? null;
+const submitButton = (dialog: string) =>
+  document.querySelector<HTMLButtonElement>(`${dialog} button[type="submit"]`)!;
+
+const ENTRY_DRAFT: TripEntryDraft = {
+  origin: 'Bari',
+  destination: 'Lisbona',
+  departureDate: '2026-05-10',
+  returnDate: '2026-05-17',
+  totalPrice: 300,
+  direct: true,
+  baggage: 'carry-on',
+};
 
 function type(selector: string, value: string): void {
   const input = document.querySelector<HTMLInputElement>(selector)!;
@@ -142,5 +165,117 @@ describe('TripActions (dialog wiring)', () => {
       document.querySelector<HTMLButtonElement>('app-trip-form-dialog button[type="submit"]')!
         .disabled,
     ).toBe(false);
+  });
+
+  describe('snackbar only after a completed save', () => {
+    type Flow = 'createTrip' | 'editTrip' | 'addEntry' | 'editEntry';
+    type StoreMethod = 'createTrip' | 'updateTrip' | 'addEntry' | 'updateEntry';
+
+    const flows: { flow: Flow; dialog: string; storeMethod: StoreMethod }[] = [
+      { flow: 'createTrip', dialog: 'app-trip-form-dialog', storeMethod: 'createTrip' },
+      { flow: 'editTrip', dialog: 'app-trip-form-dialog', storeMethod: 'updateTrip' },
+      { flow: 'addEntry', dialog: 'app-entry-form-dialog', storeMethod: 'addEntry' },
+      { flow: 'editEntry', dialog: 'app-entry-form-dialog', storeMethod: 'updateEntry' },
+    ];
+
+    const closers: Record<string, (dialog: string) => void> = {
+      'the Annulla button': (dialog) =>
+        [...document.querySelectorAll<HTMLButtonElement>(`${dialog} button`)]
+          .find((b) => b.textContent?.trim() === 'Annulla')!
+          .click(),
+      Esc: () =>
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+        ),
+      'a backdrop click': () =>
+        document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click(),
+    };
+
+    async function seed(): Promise<{ trip: Trip; entry: TripEntry }> {
+      const store = TestBed.inject(TripStore);
+      const trip = await store.createTrip({ name: 'Lisbona', status: 'to-organize', adults: 2 });
+      const entry = await store.addEntry(trip.id, ENTRY_DRAFT);
+      return { trip: store.tripById(trip.id)()!, entry };
+    }
+
+    function start(flow: Flow, trip: Trip, entry: TripEntry): Promise<unknown> {
+      const actions = TestBed.inject(TripActions);
+      switch (flow) {
+        case 'createTrip':
+          return actions.createTrip();
+        case 'editTrip':
+          return actions.editTrip(trip);
+        case 'addEntry':
+          return actions.addEntry(trip);
+        case 'editEntry':
+          return actions.editEntry(trip, entry);
+      }
+    }
+
+    for (const { flow, dialog, storeMethod } of flows) {
+      for (const [how, close] of Object.entries(closers)) {
+        it(`${flow}: closing with ${how} saves nothing and shows no snackbar`, async () => {
+          const { trip, entry } = await seed();
+          const spy = vi.spyOn(TestBed.inject(TripStore), storeMethod);
+
+          const pending = start(flow, trip, entry);
+          await waitFor(`${dialog} form`);
+          close(dialog);
+
+          expect(await pending).toBeUndefined();
+          await settle();
+          expect(document.querySelector(dialog)).toBeNull();
+          expect(spy).not.toHaveBeenCalled();
+          expect(snackBarText()).toBeNull();
+        });
+      }
+    }
+
+    it('editTrip: a successful save shows "Viaggio aggiornato"', async () => {
+      const { trip, entry } = await seed();
+
+      const pending = start('editTrip', trip, entry);
+      await waitFor('app-trip-form-dialog form');
+      type('input[formcontrolname="name"]', 'Lisbona 2026');
+      submitButton('app-trip-form-dialog').click();
+
+      expect(await pending).toMatchObject({ name: 'Lisbona 2026' });
+      expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
+        'Viaggio aggiornato',
+      );
+    });
+
+    it('editEntry: a successful save shows "Destinazione aggiornata"', async () => {
+      const { trip, entry } = await seed();
+
+      const pending = start('editEntry', trip, entry);
+      await waitFor('app-entry-form-dialog form');
+      type('input[formcontrolname="totalPrice"]', '320');
+      submitButton('app-entry-form-dialog').click();
+
+      expect(await pending).toMatchObject({ id: entry.id, totalPrice: 320 });
+      expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
+        'Destinazione aggiornata',
+      );
+    });
+
+    it('editEntry: a failed save shows the error and keeps the dialog open', async () => {
+      const { trip, entry } = await seed();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(TestBed.inject(TripStore), 'updateEntry').mockRejectedValue(new Error('boom'));
+
+      let settled = false;
+      void start('editEntry', trip, entry).then(() => (settled = true));
+      await waitFor('app-entry-form-dialog form');
+      submitButton('app-entry-form-dialog').click();
+
+      expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
+        'Operazione non riuscita',
+      );
+      await settle();
+      expect(settled).toBe(false);
+      expect(document.querySelector('app-entry-form-dialog')).not.toBeNull();
+      expect(submitButton('app-entry-form-dialog').disabled).toBe(false);
+    });
   });
 });

@@ -2,7 +2,7 @@ import { inject, Injectable, Injector } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
-import type { Trip, TripEntry } from '../../core/models/trip.model';
+import type { Trip, TripDraft, TripEntry, TripEntryDraft } from '../../core/models/trip.model';
 import { TripStore } from '../../core/state/trip.store';
 import { confirm } from '../../shared/confirm-dialog/confirm-dialog';
 import {
@@ -28,18 +28,21 @@ export class TripActions {
   private readonly snackBar = inject(MatSnackBar);
 
   async createTrip(): Promise<Trip | undefined> {
-    const trip = await this.openTripForm({
-      save: (draft) => this.saveFromDialog(() => this.store.createTrip(draft)),
-    });
-    return this.reportSaved(trip, 'Viaggio creato');
+    const { save, saved } = this.dialogSave(
+      (draft: TripDraft) => this.store.createTrip(draft),
+      'Viaggio creato',
+    );
+    await this.openTripForm({ save });
+    return saved();
   }
 
   async editTrip(trip: Trip): Promise<Trip | undefined> {
-    const saved = await this.openTripForm({
-      trip,
-      save: (draft) => this.saveFromDialog(() => this.store.updateTrip(trip.id, draft)),
-    });
-    return this.reportSaved(saved, 'Viaggio aggiornato');
+    const { save, saved } = this.dialogSave(
+      (draft: TripDraft) => this.store.updateTrip(trip.id, draft),
+      'Viaggio aggiornato',
+    );
+    await this.openTripForm({ trip, save });
+    return saved();
   }
 
   /** Resolves to true when the trip has been deleted. */
@@ -61,18 +64,21 @@ export class TripActions {
   }
 
   async addEntry(trip: Trip): Promise<TripEntry | undefined> {
-    const entry = await this.openEntryForm({
-      save: (draft) => this.saveFromDialog(() => this.store.addEntry(trip.id, draft)),
-    });
-    return this.reportSaved(entry, DESTINATION_LABELS.added);
+    const { save, saved } = this.dialogSave(
+      (draft: TripEntryDraft) => this.store.addEntry(trip.id, draft),
+      DESTINATION_LABELS.added,
+    );
+    await this.openEntryForm({ save });
+    return saved();
   }
 
   async editEntry(trip: Trip, entry: TripEntry): Promise<TripEntry | undefined> {
-    const saved = await this.openEntryForm({
-      entry,
-      save: (draft) => this.saveFromDialog(() => this.store.updateEntry(trip.id, entry.id, draft)),
-    });
-    return this.reportSaved(saved, DESTINATION_LABELS.updated);
+    const { save, saved } = this.dialogSave(
+      (draft: TripEntryDraft) => this.store.updateEntry(trip.id, entry.id, draft),
+      DESTINATION_LABELS.updated,
+    );
+    await this.openEntryForm({ entry, save });
+    return saved();
   }
 
   async removeEntry(trip: Trip, entry: TripEntry): Promise<void> {
@@ -89,46 +95,48 @@ export class TripActions {
     }
   }
 
-  /** Resolves to the saved trip, or undefined if the dialog was cancelled. */
-  private openTripForm(data: TripFormDialogData): Promise<Trip | undefined> {
-    const ref = this.dialog.open<TripFormDialog, TripFormDialogData, Trip>(TripFormDialog, {
+  /** Resolves when the dialog has closed, however it was closed. */
+  private async openTripForm(data: TripFormDialogData): Promise<void> {
+    const ref = this.dialog.open(TripFormDialog, {
       data,
       injector: this.injector,
       width: '560px',
       maxWidth: '95vw',
     });
-    return firstValueFrom(ref.afterClosed());
+    await firstValueFrom(ref.afterClosed());
   }
 
-  /** Resolves to the saved entry, or undefined if the dialog was cancelled. */
-  private openEntryForm(data: EntryFormDialogData): Promise<TripEntry | undefined> {
-    const ref = this.dialog.open<EntryFormDialog, EntryFormDialogData, TripEntry>(EntryFormDialog, {
+  /** Resolves when the dialog has closed, however it was closed. */
+  private async openEntryForm(data: EntryFormDialogData): Promise<void> {
+    const ref = this.dialog.open(EntryFormDialog, {
       data,
       injector: this.injector,
       width: '640px',
       maxWidth: '95vw',
     });
-    return firstValueFrom(ref.afterClosed());
+    await firstValueFrom(ref.afterClosed());
   }
 
   /**
-   * Runs a save started from a form dialog. A failure is reported and rethrown,
-   * so the dialog stays open with the user's input.
+   * Builds the `save` callback of a form dialog. The outcome is decided here, by the
+   * store call, never by how the dialog closes: the success snackbar appears only
+   * after `persist` resolves, and `saved()` is the persisted value, or undefined when
+   * nothing was saved (Annulla, Esc, backdrop click). A failure is reported and
+   * rethrown, so the dialog stays open with the user's input.
    */
-  private async saveFromDialog<T>(operation: () => Promise<T>): Promise<T> {
-    try {
-      return await operation();
-    } catch (e) {
-      this.reportFailure(e);
-      throw e;
-    }
-  }
-
-  private reportSaved<T>(result: T | undefined, successMessage: string): T | undefined {
-    if (result !== undefined) {
+  private dialogSave<D, T>(persist: (draft: D) => Promise<T>, successMessage: string) {
+    let saved: T | undefined;
+    const save = async (draft: D): Promise<T> => {
+      try {
+        saved = await persist(draft);
+      } catch (e) {
+        this.reportFailure(e);
+        throw e;
+      }
       this.snackBar.open(successMessage, undefined, { duration: 2500 });
-    }
-    return result;
+      return saved;
+    };
+    return { save, saved: () => saved };
   }
 
   private async attempt<T>(
