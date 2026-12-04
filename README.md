@@ -13,6 +13,13 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
   ("3 di 8 destinazioni") is shown while a filter is active. Prices can be shown as a total
   or per adult.
 
+## Conventions
+
+Project conventions (stack, naming convention, Italian UI strings in
+`src/app/shared/labels.constants.ts`, English code, commands) are described in
+[CLAUDE.md](CLAUDE.md). `npm run lint` also runs `npm run check:naming`, which fails when a
+file under `src/app` does not follow the naming convention.
+
 ## Development server
 
 To start a local development server, run:
