@@ -1,0 +1,65 @@
+# Builds, checks and deploys the app to GitHub Pages:
+# https://<user>.github.io/travel-organizer/
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default; the deploy job adds what Pages needs.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # A newer push supersedes a build that is still running.
+    concurrency:
+      group: pages-build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # Single source of truth for the Node version (Angular 22: ^22.22.3 || ^24.15.0).
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint (naming check + ESLint)
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Unit tests
+        run: npm test -- --watch=false
+
+      - name: Production build for the /travel-organizer/ sub-path
+        run: npm run build -- --base-href /travel-organizer/
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/travel-organizer/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # One deployment at a time. A running deployment is never cancelled; a newer one
+    # waits for it (and replaces any deployment still pending).
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
