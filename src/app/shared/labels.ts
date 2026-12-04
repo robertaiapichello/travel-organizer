@@ -135,3 +135,56 @@ export function dayOffsetLabel(days: number | null): string {
 export function stopoversLabel(count: number): string {
   return count === 1 ? '1 scalo' : `${count} scali`;
 }
+
+/** Controls to browse the destinations of a trip (view, grouping, filters). */
+export const ENTRY_BROWSE_LABELS = {
+  controls: 'Opzioni di visualizzazione',
+  view: 'Vista',
+  viewCards: 'Box',
+  viewTable: 'Tabella',
+  grouping: 'Raggruppa',
+  groupNone: 'Nessuno',
+  groupMonth: 'Per mese',
+  groupDay: 'Per giorno',
+  search: 'Cerca destinazione',
+  searchPlaceholder: 'Città, aeroporto, note…',
+  clearSearch: 'Cancella ricerca',
+  from: 'Dal',
+  to: 'Al',
+  resetRange: 'Azzera',
+  resetRangeLabel: 'Azzera intervallo di date',
+  invalidDate: 'Data non valida (gg/mm/aaaa)',
+  noResults: 'Nessuna destinazione trovata',
+  resetFilters: 'Azzera filtri',
+} as const;
+
+/** "3 di 8 destinazioni": result count while a filter is active. */
+export function filteredDestinationsLabel(shown: number, total: number): string {
+  return `${shown} di ${destinationsLabel(total)}`;
+}
+
+/** "febbraio 2027 · 3 destinazioni": heading of a group of destinations. */
+export function entryGroupHeading(label: string, count: number): string {
+  return `${label} · ${destinationsLabel(count)}`;
+}
+
+/** Column headers of the destinations table. */
+export const ENTRY_TABLE_LABELS = {
+  table: 'Tabella destinazioni',
+  route: 'Destinazione',
+  departure: 'Partenza',
+  return: 'Ritorno',
+  outboundDuration: 'Durata andata',
+  inboundDuration: 'Durata ritorno',
+  connection: 'Scali',
+  baggage: 'Bagaglio',
+  price: 'Prezzo',
+  actions: 'Azioni',
+  oneWay: 'Solo andata',
+  notAvailable: '—',
+} as const;
+
+/** "Ordina per Prezzo": accessible description of a sortable column header. */
+export function sortByLabel(column: string): string {
+  return `Ordina per ${column}`;
+}

@@ -62,6 +62,63 @@
   }
 }
 
+// Mobile first: every control takes the full width, then they share rows.
+.browse {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.filters,
+.range,
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.search {
+  flex: 1 1 100%;
+}
+
+.date {
+  flex: 1 1 140px;
+}
+
+@media (min-width: 600px) {
+  .search {
+    flex: 2 1 280px;
+  }
+
+  .range {
+    flex: 1 1 380px;
+  }
+}
+
+.count {
+  min-height: 1.5em;
+  margin: 0 0 8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.group + .group {
+  margin-top: 24px;
+}
+
+.group-heading {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-medium);
+}
+
+.no-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
 .entries {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));

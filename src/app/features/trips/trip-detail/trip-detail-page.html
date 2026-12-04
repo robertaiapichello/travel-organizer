@@ -39,34 +39,166 @@
   <section aria-labelledby="entries-title">
     <div class="entries-toolbar">
       <h2 id="entries-title">{{ destinationLabels.sectionTitle }}</h2>
-      <mat-button-toggle-group
-        [value]="priceMode()"
-        (change)="priceMode.set($event.value)"
-        aria-label="Visualizzazione prezzi"
-        hideSingleSelectionIndicator
-      >
-        <mat-button-toggle value="total">Totale</mat-button-toggle>
-        <mat-button-toggle value="per-adult">Per adulto</mat-button-toggle>
-      </mat-button-toggle-group>
       <button mat-flat-button (click)="actions.addEntry(trip)">
         <mat-icon>add</mat-icon>
         {{ destinationLabels.add }}
       </button>
     </div>
 
-    <div class="entries">
-      @for (entry of entries(); track entry.id) {
-        <app-entry-card
-          [entry]="entry"
-          [adults]="trip.adults"
-          [priceMode]="priceMode()"
-          (edit)="actions.editEntry(trip, entry)"
-          (remove)="actions.removeEntry(trip, entry)"
-        />
+    @if (trip.entries.length) {
+      <div class="browse" role="group" [attr.aria-label]="browseLabels.controls">
+        <div class="filters">
+          <mat-form-field class="search" subscriptSizing="dynamic">
+            <mat-label>{{ browseLabels.search }}</mat-label>
+            <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+            <input
+              matInput
+              #search
+              type="search"
+              autocomplete="off"
+              [placeholder]="browseLabels.searchPlaceholder"
+              [value]="query()"
+              (input)="query.set(search.value)"
+            />
+            @if (query()) {
+              <button
+                mat-icon-button
+                matSuffix
+                type="button"
+                [attr.aria-label]="browseLabels.clearSearch"
+                (click)="clearSearch(); search.focus()"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            }
+          </mat-form-field>
+
+          <div class="range">
+            <mat-form-field class="date" subscriptSizing="dynamic">
+              <mat-label>{{ browseLabels.from }}</mat-label>
+              <input
+                matInput
+                [matDatepicker]="fromPicker"
+                [formControl]="fromControl"
+                data-range="from"
+              />
+              <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+              <mat-datepicker #fromPicker />
+              <mat-error>{{ browseLabels.invalidDate }}</mat-error>
+            </mat-form-field>
+            <mat-form-field class="date" subscriptSizing="dynamic">
+              <mat-label>{{ browseLabels.to }}</mat-label>
+              <input
+                matInput
+                [matDatepicker]="toPicker"
+                [formControl]="toControl"
+                data-range="to"
+              />
+              <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+              <mat-datepicker #toPicker />
+              <mat-error>{{ browseLabels.invalidDate }}</mat-error>
+            </mat-form-field>
+            <button
+              mat-button
+              type="button"
+              class="reset-range"
+              [disabled]="!rangeActive()"
+              [attr.aria-label]="browseLabels.resetRangeLabel"
+              (click)="resetRange()"
+            >
+              {{ browseLabels.resetRange }}
+            </button>
+          </div>
+        </div>
+
+        <div class="toggles">
+          <mat-button-toggle-group
+            [value]="view()"
+            (change)="view.set($event.value)"
+            [attr.aria-label]="browseLabels.view"
+            hideSingleSelectionIndicator
+            data-control="view"
+          >
+            <mat-button-toggle value="cards">{{ browseLabels.viewCards }}</mat-button-toggle>
+            <mat-button-toggle value="table">{{ browseLabels.viewTable }}</mat-button-toggle>
+          </mat-button-toggle-group>
+
+          <mat-button-toggle-group
+            [value]="grouping()"
+            (change)="grouping.set($event.value)"
+            [attr.aria-label]="browseLabels.grouping"
+            hideSingleSelectionIndicator
+            data-control="grouping"
+          >
+            <mat-button-toggle value="none">{{ browseLabels.groupNone }}</mat-button-toggle>
+            <mat-button-toggle value="month">{{ browseLabels.groupMonth }}</mat-button-toggle>
+            <mat-button-toggle value="day">{{ browseLabels.groupDay }}</mat-button-toggle>
+          </mat-button-toggle-group>
+
+          <mat-button-toggle-group
+            [value]="priceMode()"
+            (change)="priceMode.set($event.value)"
+            aria-label="Visualizzazione prezzi"
+            hideSingleSelectionIndicator
+            data-control="price"
+          >
+            <mat-button-toggle value="total">Totale</mat-button-toggle>
+            <mat-button-toggle value="per-adult">Per adulto</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+      </div>
+
+      <p class="count" role="status">
+        @if (filtersActive()) {
+          {{ countLabel() }}
+        }
+      </p>
+
+      @for (group of groups(); track group.key) {
+        <section
+          class="group"
+          [attr.data-group]="group.key"
+          [attr.aria-labelledby]="group.heading ? 'group-' + group.key : null"
+        >
+          @if (group.heading) {
+            <h3 class="group-heading" [id]="'group-' + group.key">{{ group.heading }}</h3>
+          }
+          @if (view() === 'table') {
+            <app-entry-table
+              [entries]="group.entries"
+              [adults]="trip.adults"
+              [priceMode]="priceMode()"
+              [sort]="sort()"
+              [label]="group.heading ?? destinationLabels.sectionTitle"
+              (sortChange)="sort.set($event)"
+              (edit)="actions.editEntry(trip, $event)"
+              (remove)="actions.removeEntry(trip, $event)"
+            />
+          } @else {
+            <div class="entries">
+              @for (entry of group.entries; track entry.id) {
+                <app-entry-card
+                  [entry]="entry"
+                  [adults]="trip.adults"
+                  [priceMode]="priceMode()"
+                  (edit)="actions.editEntry(trip, entry)"
+                  (remove)="actions.removeEntry(trip, entry)"
+                />
+              }
+            </div>
+          }
+        </section>
       } @empty {
-        <p class="message">{{ destinationLabels.empty }}</p>
+        <div class="no-results">
+          <p class="message">{{ browseLabels.noResults }}</p>
+          <button mat-stroked-button type="button" (click)="resetFilters()">
+            {{ browseLabels.resetFilters }}
+          </button>
+        </div>
       }
-    </div>
+    } @else {
+      <p class="message">{{ destinationLabels.empty }}</p>
+    }
   </section>
 } @else if (store.loaded()) {
   <p class="message">Viaggio non trovato.</p>
