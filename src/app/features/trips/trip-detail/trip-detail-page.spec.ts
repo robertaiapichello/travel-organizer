@@ -12,7 +12,7 @@ import { testEntryDraft, testLeg } from '../../../core/models/test-entries';
 import type { Trip, TripEntry } from '../../../core/models/trip.model';
 import { STORAGE_PREFIX } from '../../../core/utils/stored-choice';
 import { TripActions } from '../trip-actions';
-import { ENTRY_GROUPING_KEY, ENTRY_VIEW_KEY, TripDetailPage } from './trip-detail-page';
+import { ENTRY_GROUPING_KEY, TripDetailPage } from './trip-detail-page';
 
 registerLocaleData(localeIt);
 
@@ -93,9 +93,9 @@ describe('TripDetailPage', () => {
   const cardPrices = () =>
     [...el().querySelectorAll('app-entry-card .price')].map((p) => text(p).split(' totale')[0]);
 
-  /** Entry ids of the table rows, in order. */
-  const rowIds = () =>
-    [...el().querySelectorAll('tr[data-entry]')].map((row) => row.getAttribute('data-entry'));
+  /** Entry ids of the shown cards, in order (each test entry has a distinct price). */
+  const cardIds = () =>
+    cardPrices().map((price) => ENTRIES.find((e) => price === `${e.totalPrice},00 €`)?.id);
 
   const headings = () => [...el().querySelectorAll('h3.group-heading')].map(text);
   const countText = () => text(el().querySelector('.count'));
@@ -110,6 +110,10 @@ describe('TripDetailPage', () => {
     button.click();
     await settle();
   }
+
+  /** Text of the checked button of a toggle group. */
+  const selectedToggle = (control: string) =>
+    text(el().querySelector(`[data-control="${control}"] .mat-button-toggle-checked`));
 
   async function search(query: string): Promise<void> {
     const input = el().querySelector<HTMLInputElement>('input[type="search"]')!;
@@ -138,154 +142,94 @@ describe('TripDetailPage', () => {
     await settle();
   }
 
-  describe('view switch', () => {
-    it('shows cards by default, chronologically and cheapest first on the same day', async () => {
+  describe('cards', () => {
+    it('shows only cards, chronologically and cheapest first on the same day', async () => {
       await render();
       expect(el().querySelectorAll('app-entry-card')).toHaveLength(4);
-      expect(el().querySelector('app-entry-table')).toBeNull();
+      expect(el().querySelector('table')).toBeNull();
+      expect(el().querySelector('[data-control="view"]')).toBeNull();
       expect(cardPrices()).toEqual(['120,00 €', '300,00 €', '180,00 €', '250,00 €']);
-    });
-
-    it('switches to a table with one row per destination and remembers the choice', async () => {
-      await render();
-      await toggle('view', 'Tabella');
-
-      expect(el().querySelector('app-entry-card')).toBeNull();
-      expect(rowIds()).toEqual(['prague-cheap', 'prague', 'zurich', 'london']);
-      expect(localStorage.getItem(`${STORAGE_PREFIX}${ENTRY_VIEW_KEY}`)).toBe('table');
-    });
-
-    it('starts from the stored view and grouping; ignores unknown stored values', async () => {
-      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_VIEW_KEY}`, 'table');
-      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`, 'month');
-      await render();
-      expect(el().querySelectorAll('app-entry-table')).toHaveLength(2);
-
-      fixture.destroy();
-      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_VIEW_KEY}`, 'grid');
-      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`, 'week');
-      await render();
-      expect(el().querySelectorAll('app-entry-card')).toHaveLength(4);
-      expect(headings()).toEqual([]);
+      expect(cardIds()).toEqual(['prague-cheap', 'prague', 'zurich', 'london']);
     });
   });
 
-  describe('table', () => {
-    it('has column headers, sorts with aria-sort and keeps sorting across groups', async () => {
+  describe('stored preferences', () => {
+    it('starts from the stored grouping', async () => {
+      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`, 'month');
       await render();
-      await toggle('view', 'Tabella');
-      const headers = [...el().querySelectorAll('th[mat-header-cell]')];
-      expect(headers.map(text).slice(0, 8)).toEqual([
-        'Destinazione',
-        'Partenza',
-        'Ritorno',
-        'Durata andata',
-        'Durata ritorno',
-        'Scali',
-        'Bagaglio',
-        'Prezzo',
-      ]);
-      const price = headers[7] as HTMLElement;
-      expect(price.getAttribute('aria-sort')).toBe('none');
-
-      price.click();
-      await settle();
-      expect(price.getAttribute('aria-sort')).toBe('ascending');
-      expect(rowIds()).toEqual(['prague-cheap', 'zurich', 'london', 'prague']);
-
-      price.click();
-      await settle();
-      expect(price.getAttribute('aria-sort')).toBe('descending');
-      expect(rowIds()).toEqual(['prague', 'london', 'zurich', 'prague-cheap']);
-
-      // The sort applies inside each group.
-      await toggle('grouping', 'Per mese');
-      expect(rowIds()).toEqual(['prague', 'zurich', 'prague-cheap', 'london']);
+      expect(headings()).toHaveLength(2);
     });
 
-    it('sorts missing return dates last', async () => {
+    it('ignores values of older versions ("table" view, "day" grouping) and unknown ones', async () => {
+      localStorage.setItem(`${STORAGE_PREFIX}trip-detail.view`, 'table');
+      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`, 'day');
       await render();
-      await toggle('view', 'Tabella');
-      const ret = [...el().querySelectorAll<HTMLElement>('th[mat-header-cell]')][2];
-      ret.click();
-      await settle();
-      ret.click();
-      await settle();
-      expect(rowIds()[0]).toBe('prague');
+      expect(el().querySelectorAll('app-entry-card')).toHaveLength(4);
+      expect(headings()).toEqual([]);
+      expect(selectedToggle('grouping')).toBe('Nessuno');
+
+      fixture.destroy();
+      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`, 'week');
+      await render();
+      expect(headings()).toEqual([]);
     });
 
-    it('shows durations, connections and the price per adult with the toggle', async () => {
-      await render();
-      await toggle('view', 'Tabella');
-      const row = el().querySelector('tr[data-entry="prague"]')!;
-      const cells = [...row.querySelectorAll('td')].map(text);
-
-      expect(cells.slice(0, 8)).toEqual([
-        'Bari → Praga',
-        '12/02/2027 07:00',
-        '15/02/2027 09:30',
-        '1h 40min',
-        '1h 40min',
-        'Andata direttaRitorno diretto', // one block per leg, see below
-        'Bagaglio a mano',
-        '300,00 €',
-      ]);
-      expect([...row.querySelectorAll('.mat-column-connection .line')].map(text)).toEqual([
-        'Andata diretta',
-        'Ritorno diretto',
-      ]);
-      expect(text(el().querySelector('tr[data-entry="london"] td:nth-of-type(3)'))).toBe(
-        'Solo andata',
-      );
-
-      await toggle('price', 'Per adulto');
-      const updated = el().querySelector('tr[data-entry="prague"]')!;
-      expect(text(updated.querySelectorAll('td')[7])).toBe('150,00 €');
-    });
-
-    it('labels the row actions with the destination', async () => {
-      await render();
-      await toggle('view', 'Tabella');
-      const labels = [...el().querySelectorAll('tr[data-entry="zurich"] button')].map((b) =>
-        b.getAttribute('aria-label'),
-      );
-      expect(labels).toEqual(['Modifica destinazione BRI → ZRH', 'Elimina destinazione BRI → ZRH']);
+    it('never throws when storage is unavailable', async () => {
+      const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('SecurityError');
+      });
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      try {
+        await render();
+        expect(el().querySelectorAll('app-entry-card')).toHaveLength(4);
+        await toggle('grouping', 'Per anno');
+        expect(headings()).toEqual(['2027 · 4 destinazioni']);
+      } finally {
+        getItem.mockRestore();
+        setItem.mockRestore();
+      }
     });
   });
 
   describe('grouping', () => {
-    it('groups by month with headings and counts, in both views', async () => {
+    it('offers Nessuno / Per mese / Per anno', async () => {
+      await render();
+      expect(
+        [...el().querySelectorAll('[data-control="grouping"] button')].map((b) => text(b)),
+      ).toEqual(['Nessuno', 'Per mese', 'Per anno']);
+      expect(selectedToggle('grouping')).toBe('Nessuno');
+    });
+
+    it('groups by month with headings and counts', async () => {
       await render();
       await toggle('grouping', 'Per mese');
 
       expect(headings()).toEqual(['febbraio 2027 · 3 destinazioni', 'marzo 2027 · 1 destinazione']);
-      expect(el().querySelector('h3.group-heading')!.tagName).toBe('H3');
       const firstGroup = el().querySelector('section.group')!;
       expect(firstGroup.getAttribute('aria-labelledby')).toBe('group-2027-02');
       expect(firstGroup.querySelectorAll('app-entry-card')).toHaveLength(3);
-
-      await toggle('view', 'Tabella');
-      expect(headings()).toHaveLength(2);
-      expect(
-        [...el().querySelectorAll('app-entry-table table')].map((t) =>
-          t.getAttribute('aria-label'),
-        ),
-      ).toEqual(['febbraio 2027 · 3 destinazioni', 'marzo 2027 · 1 destinazione']);
       expect(localStorage.getItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`)).toBe('month');
     });
 
-    it('groups by day; "Nessuno" removes the headings', async () => {
-      await render();
-      await toggle('grouping', 'Per giorno');
-      expect(headings()).toEqual([
-        'ven 12 feb 2027 · 2 destinazioni',
-        'sab 20 feb 2027 · 1 destinazione',
-        'ven 5 mar 2027 · 1 destinazione',
+    it('groups by year, chronologically; "Nessuno" removes the headings', async () => {
+      const nextYear = entry('next-year', '2028-01-10', { totalPrice: 90 });
+      await render({ ...TRIP, entries: [nextYear, ...ENTRIES] });
+      await toggle('grouping', 'Per anno');
+
+      expect(headings()).toEqual(['2027 · 4 destinazioni', '2028 · 1 destinazione']);
+      const groups = [...el().querySelectorAll('section.group')];
+      expect(groups.map((g) => g.getAttribute('aria-labelledby'))).toEqual([
+        'group-2027',
+        'group-2028',
       ]);
+      expect(cardPrices()).toEqual(['120,00 €', '300,00 €', '180,00 €', '250,00 €', '90,00 €']);
+      expect(localStorage.getItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`)).toBe('year');
 
       await toggle('grouping', 'Nessuno');
       expect(headings()).toEqual([]);
-      expect(el().querySelectorAll('app-entry-card')).toHaveLength(4);
+      expect(el().querySelectorAll('app-entry-card')).toHaveLength(5);
     });
   });
 
@@ -297,43 +241,51 @@ describe('TripDetailPage', () => {
 
     it('searches destinations (accent-insensitive) and shows "N di M destinazioni"', async () => {
       await render();
-      await toggle('view', 'Tabella');
       await search('PRÀGA');
-      expect(rowIds()).toEqual(['prague-cheap', 'prague']);
+      expect(cardIds()).toEqual(['prague-cheap', 'prague']);
       expect(countText()).toBe('2 di 4 destinazioni');
 
       await clickButton('Cancella ricerca');
-      expect(rowIds()).toHaveLength(4);
+      expect(cardIds()).toHaveLength(4);
       expect(countText()).toBe('');
     });
 
-    it('combines search AND date range, then groups', async () => {
+    it('combines search AND date range, then groups by month', async () => {
       await render();
-      await toggle('view', 'Tabella');
       await toggle('grouping', 'Per mese');
 
       await search('praga zurigo londra');
-      expect(rowIds()).toHaveLength(4);
+      expect(cardIds()).toHaveLength(4);
 
       await setRange('from', '13/02/2027');
-      expect(rowIds()).toEqual(['zurich', 'london']);
+      expect(cardIds()).toEqual(['zurich', 'london']);
       expect(headings()).toEqual(['febbraio 2027 · 1 destinazione', 'marzo 2027 · 1 destinazione']);
 
       await setRange('to', '28/02/2027');
-      expect(rowIds()).toEqual(['zurich']);
+      expect(cardIds()).toEqual(['zurich']);
       expect(countText()).toBe('1 di 4 destinazioni');
 
       await clickButton('Azzera intervallo di date');
-      expect(rowIds()).toHaveLength(4);
+      expect(cardIds()).toHaveLength(4);
       expect(countText()).toBe('4 di 4 destinazioni'); // the search is still active
+    });
+
+    it('keeps search and range working when grouped by year', async () => {
+      await render();
+      await toggle('grouping', 'Per anno');
+      await search('praga');
+      expect(headings()).toEqual(['2027 · 2 destinazioni']);
+      await setRange('from', '13/02/2027');
+      expect(el().querySelector('.no-results')).not.toBeNull();
+      expect(headings()).toEqual([]);
+      expect(countText()).toBe('0 di 4 destinazioni');
     });
 
     it('includes both range bounds', async () => {
       await render();
-      await toggle('view', 'Tabella');
       await setRange('from', '12/02/2027');
       await setRange('to', '20/02/2027');
-      expect(rowIds()).toEqual(['prague-cheap', 'prague', 'zurich']);
+      expect(cardIds()).toEqual(['prague-cheap', 'prague', 'zurich']);
     });
 
     it('shows "Nessuna destinazione trovata" and resets search and range', async () => {
@@ -356,10 +308,8 @@ describe('TripDetailPage', () => {
       await render();
       await search('praga');
       await setRange('from', '13/02/2027');
-      expect(Object.keys(localStorage).sort()).toEqual([
-        `${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`,
-        `${STORAGE_PREFIX}${ENTRY_VIEW_KEY}`,
-      ]);
+      // Only the grouping is stored; the former view key is never written.
+      expect(Object.keys(localStorage)).toEqual([`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`]);
     });
 
     it('labels the search, range and toggle controls', async () => {
@@ -370,36 +320,11 @@ describe('TripDetailPage', () => {
         [...el().querySelectorAll('mat-button-toggle-group')].map((g) =>
           g.getAttribute('aria-label'),
         ),
-      ).toEqual(['Vista', 'Raggruppa', 'Visualizzazione prezzi']);
+      ).toEqual(['Raggruppa', 'Visualizzazione prezzi']);
     });
   });
 
   describe('accessibility', () => {
-    it('sorts from the keyboard (Enter on a column header)', async () => {
-      await render();
-      await toggle('view', 'Tabella');
-      const price = [...el().querySelectorAll<HTMLElement>('th[mat-header-cell]')][7];
-
-      // MatSortHeader reads keyCode (13 = Enter).
-      price.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }),
-      );
-      await settle();
-
-      expect(price.getAttribute('aria-sort')).toBe('ascending');
-      expect(rowIds()[0]).toBe('prague-cheap');
-    });
-
-    it('keeps the table scroll region focusable and labelled', async () => {
-      await render();
-      await toggle('view', 'Tabella');
-
-      const region = el().querySelector('.table-scroll')!;
-      expect(region.getAttribute('tabindex')).toBe('0');
-      expect(region.getAttribute('role')).toBe('region');
-      expect(region.getAttribute('aria-label')).toBe('Destinazioni');
-    });
-
     it('keeps a valid heading outline: h2 section, h3 groups, h4 legs inside groups', async () => {
       await render();
       const levels = () =>
@@ -414,6 +339,14 @@ describe('TripDetailPage', () => {
         'H4 Andata',
         'H4 Ritorno',
         'H3 marzo 2027 · 1 destinazione',
+      ]);
+
+      await toggle('grouping', 'Per anno');
+      expect(levels()).toEqual([
+        'H2 Destinazioni',
+        'H3 2027 · 4 destinazioni',
+        'H4 Andata',
+        'H4 Ritorno',
       ]);
     });
 

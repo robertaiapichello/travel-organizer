@@ -9,11 +9,11 @@ import type { TripEntry } from './trip.model';
  * sliced as strings: no Date objects, no time zones.
  */
 
-/** A set of destinations sharing a month ("2027-02") or a day ("2027-02-12"). */
+/** A set of destinations sharing a month ("2027-02") or a year ("2027"). */
 export interface EntryGroup {
-  /** "yyyy-MM" for a month, "yyyy-MM-dd" for a day. */
+  /** "yyyy-MM" for a month, "yyyy" for a year. */
   key: string;
-  /** Italian label: "febbraio 2027" for a month, "ven 12 feb 2027" for a day. */
+  /** Italian label: "febbraio 2027" for a month, "2027" for a year. */
   label: string;
   entries: TripEntry[];
 }
@@ -37,28 +37,14 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('it', {
   year: 'numeric',
   timeZone: 'UTC',
 });
-const DAY_FORMAT = new Intl.DateTimeFormat('it', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-function utcNoon(year: string, month: string, day = '01'): number {
-  return Date.UTC(Number(year), Number(month) - 1, Number(day), 12);
+function utcNoon(year: string, month: string): number {
+  return Date.UTC(Number(year), Number(month) - 1, 1, 12);
 }
 
 /** "2027-02" -> "febbraio 2027". */
 export function monthLabel(monthKey: string): string {
   const [year, month] = monthKey.split('-');
   return MONTH_FORMAT.format(utcNoon(year, month));
-}
-
-/** "2027-02-12" -> "ven 12 feb 2027". */
-export function dayLabel(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-');
-  return DAY_FORMAT.format(utcNoon(year, month, day));
 }
 
 function groupBy(
@@ -85,9 +71,13 @@ export function groupByMonth(entries: readonly TripEntry[]): EntryGroup[] {
   return groupBy(entries, (entry) => entry.departureDate.slice(0, 7), monthLabel);
 }
 
-/** Groups by day of departure, chronologically; entries by price. */
-export function groupByDay(entries: readonly TripEntry[]): EntryGroup[] {
-  return groupBy(entries, (entry) => entry.departureDate, dayLabel);
+/** Groups by year of departure ("2027"), chronologically; entries by date, then price. */
+export function groupByYear(entries: readonly TripEntry[]): EntryGroup[] {
+  return groupBy(
+    entries,
+    (entry) => entry.departureDate.slice(0, 4),
+    (year) => year,
+  );
 }
 
 /** A valid ISO date, or undefined for a missing or malformed bound. */

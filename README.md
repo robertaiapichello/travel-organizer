@@ -2,6 +2,17 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
+## Features
+
+- **Trip list**: search by name or notes and filter by status (archived trips are hidden by
+  default; the status filter is remembered on the device).
+- **Trip page**: the destinations are shown as cards, sorted by departure date and then by
+  price. They can be grouped by month or by year ("Nessuno" / "Per mese" / "Per anno",
+  remembered on the device), searched (city, airport, IATA code, country, notes) and filtered
+  by a departure date range. Search and range are not stored; the result count
+  ("3 di 8 destinazioni") is shown while a filter is active. Prices can be shown as a total
+  or per adult.
+
 ## Development server
 
 To start a local development server, run:

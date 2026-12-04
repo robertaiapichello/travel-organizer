@@ -9,13 +9,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import type { Sort } from '@angular/material/sort';
 import { Router, RouterLink } from '@angular/router';
 import {
   type EntryGroup,
   filterByDateRange,
-  groupByDay,
   groupByMonth,
+  groupByYear,
   queryWords,
   searchEntries,
   sortEntries,
@@ -33,17 +32,20 @@ import {
   TRIP_STATUS_LABELS,
 } from '../../../shared/labels';
 import { EntryCard, type PriceMode } from '../entry-card/entry-card';
-import { EntryTable, NO_SORT } from '../entry-table/entry-table';
 import { TripActions } from '../trip-actions';
 
-export type EntryView = 'cards' | 'table';
-export type EntryGrouping = 'none' | 'month' | 'day';
+export type EntryGrouping = 'none' | 'month' | 'year';
 
-export const ENTRY_VIEWS: readonly EntryView[] = ['cards', 'table'];
-export const ENTRY_GROUPINGS: readonly EntryGrouping[] = ['none', 'month', 'day'];
+/**
+ * Accepted stored groupings. A value written by an older version (e.g. the removed
+ * "day") is not listed, so it falls back to the default 'none'.
+ */
+export const ENTRY_GROUPINGS: readonly EntryGrouping[] = ['none', 'month', 'year'];
 
-/** localStorage keys (see storedChoice) of the per-device browse preferences. */
-export const ENTRY_VIEW_KEY = 'trip-detail.view';
+/**
+ * localStorage key (see storedChoice) of the per-device grouping. The former view-mode
+ * key ("trip-detail.view") is no longer read nor written: cards are the only view.
+ */
 export const ENTRY_GROUPING_KEY = 'trip-detail.grouping';
 
 /** A group as shown: heading (absent without grouping) and its entries. */
@@ -68,7 +70,6 @@ const dateOrNull = (date: Date | null) =>
     MatInputModule,
     MatProgressBarModule,
     EntryCard,
-    EntryTable,
   ],
   templateUrl: './trip-detail-page.html',
   styleUrl: './trip-detail-page.scss',
@@ -88,8 +89,7 @@ export class TripDetailPage {
   protected readonly browseLabels = ENTRY_BROWSE_LABELS;
   protected readonly priceMode = signal<PriceMode>('total');
 
-  /** Per-device preferences. */
-  protected readonly view = storedChoice<EntryView>(ENTRY_VIEW_KEY, ENTRY_VIEWS, 'cards');
+  /** Per-device preference. */
   protected readonly grouping = storedChoice<EntryGrouping>(
     ENTRY_GROUPING_KEY,
     ENTRY_GROUPINGS,
@@ -102,8 +102,6 @@ export class TripDetailPage {
   protected readonly toControl = new FormControl<Date | null>(null);
   private readonly from = toSignal(this.fromControl.valueChanges, { initialValue: null });
   private readonly to = toSignal(this.toControl.valueChanges, { initialValue: null });
-  /** Table sort, shared by the tables of all groups. */
-  protected readonly sort = signal<Sort>(NO_SORT);
 
   protected readonly trip = computed(() => this.store.trips().find((t) => t.id === this.id()));
 
@@ -136,8 +134,8 @@ export class TripDetailPage {
     switch (this.grouping()) {
       case 'month':
         return withHeadings(groupByMonth(entries));
-      case 'day':
-        return withHeadings(groupByDay(entries));
+      case 'year':
+        return withHeadings(groupByYear(entries));
       default:
         return [{ key: 'all', label: '', heading: null, entries: sortEntries(entries) }];
     }

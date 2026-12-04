@@ -1,10 +1,9 @@
 import { TEST_AIRPORTS } from '../airports/test-airports';
 import {
   compareEntries,
-  dayLabel,
   filterByDateRange,
-  groupByDay,
   groupByMonth,
+  groupByYear,
   monthLabel,
   searchEntries,
   sortEntries,
@@ -44,19 +43,16 @@ describe('sortEntries / compareEntries', () => {
   });
 });
 
-describe('labels', () => {
-  it('formats months and days in Italian', () => {
+describe('monthLabel', () => {
+  it('formats months in Italian', () => {
     expect(monthLabel('2027-02')).toBe('febbraio 2027');
     expect(monthLabel('2026-12')).toBe('dicembre 2026');
-    expect(dayLabel('2027-02-12')).toBe('ven 12 feb 2027');
-    expect(dayLabel('2027-01-01')).toBe('ven 1 gen 2027');
   });
 
-  it('does not depend on the time zone (first and last day of a month)', () => {
-    // Formatted in UTC from noon UTC: no local midnight shifting to the day before.
-    expect(dayLabel('2027-03-01')).toBe('lun 1 mar 2027');
-    expect(dayLabel('2027-02-28')).toBe('dom 28 feb 2027');
-    expect(dayLabel('2028-02-29')).toBe('mar 29 feb 2028');
+  it('does not depend on the time zone (first and last month of a year)', () => {
+    // Formatted in UTC from noon UTC: no local midnight shifting to the month before.
+    expect(monthLabel('2027-01')).toBe('gennaio 2027');
+    expect(monthLabel('2027-12')).toBe('dicembre 2027');
   });
 });
 
@@ -92,22 +88,47 @@ describe('groupByMonth', () => {
   });
 });
 
-describe('groupByDay', () => {
-  it('groups by day of departure, chronologically, cheapest first', () => {
-    const feb28 = entry('2027-02-28', 200);
-    const mar1Expensive = entry('2027-03-01', 300);
-    const mar1Cheap = entry('2027-03-01', 100);
+describe('groupByYear', () => {
+  it('returns no groups for no entries', () => {
+    expect(groupByYear([])).toEqual([]);
+  });
 
-    const groups = groupByDay([mar1Expensive, feb28, mar1Cheap]);
+  it('groups by year of departure ("2027"), chronologically', () => {
+    const jan2028 = entry('2028-01-01');
+    const dec2026 = entry('2026-12-31');
+    const mar2027 = entry('2027-03-15');
+    const jan2027 = entry('2027-01-01');
+
+    const groups = groupByYear([jan2028, mar2027, dec2026, jan2027]);
 
     expect(groups.map((g) => [g.key, g.label])).toEqual([
-      ['2027-02-28', 'dom 28 feb 2027'],
-      ['2027-03-01', 'lun 1 mar 2027'],
+      ['2026', '2026'],
+      ['2027', '2027'],
+      ['2028', '2028'],
     ]);
     expect(groups.map((g) => ids(g.entries))).toEqual([
-      [feb28.id],
-      [mar1Cheap.id, mar1Expensive.id],
+      [dec2026.id],
+      [jan2027.id, mar2027.id],
+      [jan2028.id],
     ]);
+  });
+
+  it('sorts the entries of a year by departure date, then by price', () => {
+    const decCheap = entry('2027-12-01', 80);
+    const febExpensive = entry('2027-02-12', 400);
+    const febCheap = entry('2027-02-12', 90);
+    const jan = entry('2027-01-20', 999);
+
+    const [group] = groupByYear([decCheap, febExpensive, jan, febCheap]);
+
+    expect(ids(group.entries)).toEqual([jan.id, febCheap.id, febExpensive.id, decCheap.id]);
+  });
+
+  it('does not mutate its input', () => {
+    const list = [entry('2028-03-01'), entry('2027-01-01')];
+    const before = ids(list);
+    groupByYear(list);
+    expect(ids(list)).toEqual(before);
   });
 });
 

@@ -113,17 +113,6 @@
 
         <div class="toggles">
           <mat-button-toggle-group
-            [value]="view()"
-            (change)="view.set($event.value)"
-            [attr.aria-label]="browseLabels.view"
-            hideSingleSelectionIndicator
-            data-control="view"
-          >
-            <mat-button-toggle value="cards">{{ browseLabels.viewCards }}</mat-button-toggle>
-            <mat-button-toggle value="table">{{ browseLabels.viewTable }}</mat-button-toggle>
-          </mat-button-toggle-group>
-
-          <mat-button-toggle-group
             [value]="grouping()"
             (change)="grouping.set($event.value)"
             [attr.aria-label]="browseLabels.grouping"
@@ -132,7 +121,7 @@
           >
             <mat-button-toggle value="none">{{ browseLabels.groupNone }}</mat-button-toggle>
             <mat-button-toggle value="month">{{ browseLabels.groupMonth }}</mat-button-toggle>
-            <mat-button-toggle value="day">{{ browseLabels.groupDay }}</mat-button-toggle>
+            <mat-button-toggle value="year">{{ browseLabels.groupYear }}</mat-button-toggle>
           </mat-button-toggle-group>
 
           <mat-button-toggle-group
@@ -163,31 +152,18 @@
           @if (group.heading) {
             <h3 class="group-heading" [id]="'group-' + group.key">{{ group.heading }}</h3>
           }
-          @if (view() === 'table') {
-            <app-entry-table
-              [entries]="group.entries"
-              [adults]="trip.adults"
-              [priceMode]="priceMode()"
-              [sort]="sort()"
-              [label]="group.heading ?? destinationLabels.sectionTitle"
-              (sortChange)="sort.set($event)"
-              (edit)="actions.editEntry(trip, $event)"
-              (remove)="actions.removeEntry(trip, $event)"
-            />
-          } @else {
-            <div class="entries">
-              @for (entry of group.entries; track entry.id) {
-                <app-entry-card
-                  [entry]="entry"
-                  [adults]="trip.adults"
-                  [priceMode]="priceMode()"
-                  [headingLevel]="group.heading ? 4 : 3"
-                  (edit)="actions.editEntry(trip, entry)"
-                  (remove)="actions.removeEntry(trip, entry)"
-                />
-              }
-            </div>
-          }
+          <div class="entries">
+            @for (entry of group.entries; track entry.id) {
+              <app-entry-card
+                [entry]="entry"
+                [adults]="trip.adults"
+                [priceMode]="priceMode()"
+                [headingLevel]="group.heading ? 4 : 3"
+                (edit)="actions.editEntry(trip, entry)"
+                (remove)="actions.removeEntry(trip, entry)"
+              />
+            }
+          </div>
         </section>
       } @empty {
         <div class="no-results">
