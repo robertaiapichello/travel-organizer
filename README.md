@@ -57,16 +57,27 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Airport data
 
 The airport autocomplete uses `public/data/airports.json`, built from the
-[airportsdata](https://github.com/mborsetti/airportsdata) CSV (MIT License, see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The app fetches it the first time an
-airport field is focused, so it is not part of the JavaScript bundles.
+[airportsdata](https://github.com/mborsetti/airportsdata) CSV (MIT License), with Italian
+city names from a [Wikidata](https://www.wikidata.org) snapshot (CC0) and a short
+hand-curated list (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The app fetches
+it the first time an airport field is focused, so it is not part of the JavaScript
+bundles.
 
-To update it, replace `scripts/data/airports.csv` with the latest
-`airportsdata/airports.csv` from that repository and run:
+The city is shown in Italian ("FCO – Roma, Italia") when Wikidata's place served by the
+airport is the same city as airportsdata's (joined on the IATA code, checked against the
+ICAO code); the English name stays searchable as an alias. Corrections go in
+`scripts/data/airport-cities-it.csv` (`iata,city_it,aliases,note`; aliases are
+`|`-separated).
+
+All inputs are committed, so the build is offline and deterministic:
 
 ```bash
-npm run build:airports
+npm run build:airports        # rebuild public/data/airports.json
+npm run fetch:airport-cities  # refresh the Wikidata snapshot (network, ~15 min)
 ```
+
+To update the airports, replace `scripts/data/airports.csv` with the latest
+`airportsdata/airports.csv` from that repository and rebuild.
 
 ## Additional Resources
 

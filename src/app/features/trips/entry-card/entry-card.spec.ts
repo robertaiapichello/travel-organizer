@@ -91,7 +91,7 @@ describe('EntryCard', () => {
         'Andata: BRI 07:00, PRG 08:40, durata totale 1h 40min',
       );
       expect(leg(el, 'inbound')).toBeNull();
-      expect([...el.querySelectorAll('.route span')].map(text)).toEqual(['Bari', 'Prague']);
+      expect([...el.querySelectorAll('.route span')].map(text)).toEqual(['Bari', 'Praga']);
     });
 
     it('round trip: the inbound flies the same airports reversed', () => {
@@ -125,7 +125,7 @@ describe('EntryCard', () => {
       expect(text(outbound.querySelector('.duration'))).toBe('schedule 5h 30min');
       expect(text(panel.querySelector('mat-panel-title'))).toBe('1 scalo');
       expect(text(panel.querySelector('li'))).toBe(
-        'FCO – Rome, Italia Arrivo allo scalo 08:05 · Ripartenza 10:00 Sosta 1h 55min',
+        'FCO – Roma, Italia Arrivo allo scalo 08:05 · Ripartenza 10:00 Sosta 1h 55min',
       );
     });
 

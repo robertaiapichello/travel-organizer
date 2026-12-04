@@ -322,7 +322,7 @@ describe('EntryFormDialog', () => {
         expect(
           stopovers('outbound')[0].querySelector<HTMLInputElement>('app-airport-field input')!
             .value,
-        ).toBe('FCO – Rome, Italia');
+        ).toBe('FCO – Roma, Italia');
       });
     }
 

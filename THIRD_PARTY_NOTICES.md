@@ -38,3 +38,19 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Wikidata (Italian city names)
+
+The Italian city names and search aliases in `public/data/airports.json` come from
+`scripts/data/wikidata-airport-cities.csv`, a snapshot of **Wikidata** fetched by
+`npm run fetch:airport-cities` (December 2026):
+
+- Source: https://www.wikidata.org, via the SPARQL endpoint (airport items with an IATA
+  code, P238, their ICAO code, P239, and the "place served", P931) and the
+  `wbgetentities` API (English and Italian labels of those places)
+- License: Wikidata structured data is released under
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain
+  dedication). No attribution is required; it is given here as a courtesy.
+
+`scripts/data/airport-cities-it.csv` is a short hand-curated list of corrections, written
+for this project.

@@ -10,7 +10,8 @@
     "lint": "ng lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:airports": "node scripts/build-airports.mjs"
+    "build:airports": "node scripts/build-airports.mjs",
+    "fetch:airport-cities": "node scripts/fetch-airport-cities.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

@@ -1,0 +1,17 @@
+iata,city_it,aliases,note
+ACE,Lanzarote,Arrecife,dataset: "Lanzarote Island"
+AYT,Antalya,Adalia,Wikidata Italian label is the historical exonym "Adalia"
+BEG,Belgrado,Belgrade,dataset: "Belgrad" (no match with Wikidata "Belgrade")
+BSL,Basilea,Mulhouse|Basel,dataset: "Bale/Mulhouse"
+CFU,Corfù,Kerkyra,dataset: "Kerkyra Island"
+CRL,Charleroi,Bruxelles,dataset city "Brussels" is the served city; the airport is in Charleroi
+DBV,Dubrovnik,,Wikidata Italian label "Ragusa" clashes with Ragusa (Sicily)
+EZE,Buenos Aires,Ezeiza,dataset: suburb "Ezeiza"
+HER,Heraklion,Creta|Iraklio,Wikidata Italian label is the historical exonym "Candia"
+IST,Istanbul,Arnavutköy,dataset: "Arnavutköy, Istanbul"
+LED,San Pietroburgo,Saint Petersburg,dataset: "St. Petersburg"
+LPA,Gran Canaria,Las Palmas,dataset: "Gran Canaria Island"
+RHO,Rodi,Rhodes,dataset: "Rodes Island"
+SVQ,Siviglia,Seville,dataset "Sevilla" does not match Wikidata "Seville"
+YUL,Montréal,Dorval,dataset: suburb "Dorval"
+YYZ,Toronto,Mississauga,dataset: suburb "Mississauga"

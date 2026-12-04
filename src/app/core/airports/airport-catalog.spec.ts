@@ -10,8 +10,27 @@ describe('parseAirportDataset', () => {
       airports: [['Europe/Rome', 'BRI', 'IT', 'Bari', 'Bari Palese']],
     };
     expect(parseAirportDataset(dataset)).toEqual([
-      { iata: 'BRI', name: 'Bari Palese', city: 'Bari', country: 'IT', tz: 'Europe/Rome' },
+      {
+        iata: 'BRI',
+        name: 'Bari Palese',
+        city: 'Bari',
+        country: 'IT',
+        tz: 'Europe/Rome',
+        aliases: [],
+      },
     ]);
+  });
+
+  it('splits the optional "|"-separated aliases field', () => {
+    const dataset = {
+      source: 'test',
+      fields: ['iata', 'name', 'city', 'country', 'tz', 'aliases'],
+      airports: [
+        ['FCO', 'Fiumicino', 'Roma', 'IT', 'Europe/Rome', 'Rome|Rom'],
+        ['BRI', 'Bari Palese', 'Bari', 'IT', 'Europe/Rome', ''],
+      ],
+    };
+    expect(parseAirportDataset(dataset).map((a) => a.aliases)).toEqual([['Rome', 'Rom'], []]);
   });
 
   it('rejects a dataset without the expected fields', () => {
