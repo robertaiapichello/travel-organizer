@@ -1,0 +1,45 @@
+import type { AbstractControl, FormGroupDirective, NgForm } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
+
+function isInteracted(control: AbstractControl | null | undefined): boolean {
+  return !!control && (control.touched || control.dirty);
+}
+
+/**
+ * Shows a control's errors as soon as it is touched or dirty. Material's default
+ * waits for blur or submit, which is too late when Save is disabled while the form
+ * is invalid: the error message is the only visible reason for the disabled button.
+ *
+ * Provide it on a form component: `{ provide: ErrorStateMatcher, useClass: TouchedOrDirtyErrorStateMatcher }`.
+ */
+export class TouchedOrDirtyErrorStateMatcher implements ErrorStateMatcher {
+  isErrorState(control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean {
+    return !!control?.invalid && (isInteracted(control) || !!form?.submitted);
+  }
+}
+
+/**
+ * Shows a cross-field (group) error on one specific field. The field is in error when
+ * it is invalid itself, or when its parent group has `groupError`; it becomes visible
+ * once that field or any of the `relatedKeys` sibling controls has been touched or
+ * edited (so changing the departure date can reveal an error on the return date).
+ */
+export class CrossFieldErrorStateMatcher implements ErrorStateMatcher {
+  constructor(
+    private readonly groupError: string,
+    private readonly relatedKeys: readonly string[] = [],
+  ) {}
+
+  isErrorState(control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean {
+    if (!control) {
+      return false;
+    }
+    const group = control.parent;
+    const invalid = control.invalid || !!group?.hasError(this.groupError);
+    const interacted =
+      isInteracted(control) ||
+      this.relatedKeys.some((key) => isInteracted(group?.get(key))) ||
+      !!form?.submitted;
+    return invalid && interacted;
+  }
+}

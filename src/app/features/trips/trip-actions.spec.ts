@@ -43,7 +43,10 @@ describe('TripActions (dialog wiring)', () => {
     });
   });
 
-  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove()));
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove());
+  });
 
   it('adds an entry through the entry dialog, parsing Italian dates', async () => {
     const store = TestBed.inject(TripStore);
@@ -81,22 +84,25 @@ describe('TripActions (dialog wiring)', () => {
     );
   });
 
-  it('does not submit when the return date precedes departure', async () => {
+  it('keeps Save disabled while the return date precedes departure', async () => {
     const store = TestBed.inject(TripStore);
     const actions = TestBed.inject(TripActions);
     const trip = await store.createTrip({ name: 'X', status: 'to-organize', adults: 1 });
 
     void actions.addEntry(trip);
     await waitFor('app-entry-form-dialog form');
+    const save = document.querySelector<HTMLButtonElement>(
+      'app-entry-form-dialog button[type="submit"]',
+    )!;
+    expect(save.disabled).toBe(true);
 
     type('input[formcontrolname="origin"]', 'Bari');
     type('input[formcontrolname="destination"]', 'Roma');
     type('input[formcontrolname="departureDate"]', '10/05/2026');
     type('input[formcontrolname="returnDate"]', '01/05/2026');
     type('input[formcontrolname="totalPrice"]', '50');
-    document
-      .querySelector<HTMLButtonElement>('app-entry-form-dialog button[type="submit"]')!
-      .click();
+    expect(save.disabled).toBe(true);
+    save.click();
     await new Promise((resolve) => setTimeout(resolve, 50));
     TestBed.tick();
 
@@ -105,5 +111,36 @@ describe('TripActions (dialog wiring)', () => {
       "Il ritorno non può precedere l'andata",
     );
     expect(store.tripById(trip.id)()?.entries).toEqual([]);
+
+    type('input[formcontrolname="returnDate"]', '17/05/2026');
+    expect(save.disabled).toBe(false);
+  });
+
+  it('keeps the dialog open with the input when the save fails', async () => {
+    const store = TestBed.inject(TripStore);
+    const actions = TestBed.inject(TripActions);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(store, 'createTrip').mockRejectedValue(new Error('quota exceeded'));
+
+    let settled = false;
+    void actions.createTrip().then(() => (settled = true));
+    await waitFor('app-trip-form-dialog form');
+    type('input[formcontrolname="name"]', 'Lisbona');
+    document
+      .querySelector<HTMLButtonElement>('app-trip-form-dialog button[type="submit"]')!
+      .click();
+
+    expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
+      'Operazione non riuscita',
+    );
+    TestBed.tick();
+    expect(settled).toBe(false);
+    expect(document.querySelector<HTMLInputElement>('input[formcontrolname="name"]')!.value).toBe(
+      'Lisbona',
+    );
+    expect(
+      document.querySelector<HTMLButtonElement>('app-trip-form-dialog button[type="submit"]')!
+        .disabled,
+    ).toBe(false);
   });
 });
