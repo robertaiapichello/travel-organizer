@@ -20,7 +20,7 @@ import { AIRPORT_FIELD_LABELS } from '../labels.constants';
   />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-class Host {
+class HostComponent {
   readonly control = new FormControl<AirportControlValue>(null, [
     Validators.required,
     airportSelectedValidator,
@@ -34,7 +34,7 @@ class Host {
 }
 
 describe('AirportFieldComponent', () => {
-  let fixture: ComponentFixture<Host>;
+  let fixture: ComponentFixture<HostComponent>;
   let loader: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
@@ -42,7 +42,7 @@ describe('AirportFieldComponent', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: AIRPORT_DATASET_LOADER, useValue: loader }],
     });
-    fixture = TestBed.createComponent(Host);
+    fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
     await fixture.whenStable();
   });

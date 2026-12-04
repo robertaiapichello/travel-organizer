@@ -24,6 +24,9 @@ module.exports = defineConfig([
         },
       ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+      // Naming convention (see CLAUDE.md): XComponent / XDirective classes.
+      '@angular-eslint/component-class-suffix': ['error', { suffixes: ['Component'] }],
+      '@angular-eslint/directive-class-suffix': ['error', { suffixes: ['Directive'] }],
       '@angular-eslint/component-selector': [
         'error',
         {

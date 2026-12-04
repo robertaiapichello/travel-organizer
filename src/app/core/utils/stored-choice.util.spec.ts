@@ -39,10 +39,10 @@ describe('stored choices', () => {
     localStorage.setItem(`${STORAGE_PREFIX}view`, 'table');
 
     @Component({ template: '' })
-    class Host {
+    class HostComponent {
       readonly view = storedChoice('view', VIEWS, 'cards');
     }
-    const fixture = TestBed.createComponent(Host);
+    const fixture = TestBed.createComponent(HostComponent);
     const view = fixture.componentInstance.view;
     expect(view()).toBe('table');
 
