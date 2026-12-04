@@ -115,6 +115,10 @@ export const FLIGHT_LABELS = {
   removeInboundMessage:
     'Senza data di ritorno i dati del volo di ritorno (orari e scali) verranno eliminati.',
   removeInboundConfirm: 'Rimuovi',
+  switchToDirectTitle: 'Passare a volo diretto?',
+  switchToDirectMessage:
+    'Passando a volo diretto verranno eliminati gli scali inseriti. Continuare?',
+  switchToDirectConfirm: 'Continua',
 } as const;
 
 /** "Rimuovi scalo 2" (accessible name of a stopover's remove button). */

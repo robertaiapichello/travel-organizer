@@ -5,7 +5,7 @@
 export class EntryFormHarness {
   constructor(
     /** Lets Angular, the overlay and pending promises settle after each interaction. */
-    private readonly settle: () => Promise<void>,
+    readonly settle: () => Promise<void>,
     /** The dialog's element (in the overlay by default). */
     readonly dialog: () => HTMLElement = () =>
       document.querySelector<HTMLElement>('app-entry-form-dialog')!,

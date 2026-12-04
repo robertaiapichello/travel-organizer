@@ -42,6 +42,7 @@ import {
   type LegKey,
   legHasData,
   legInfo,
+  stopoversHaveData,
   toEntryDraft,
 } from './entry-form';
 
@@ -150,15 +151,35 @@ export class EntryFormDialog {
       }
     });
 
-    // "Diretto" on clears the stopovers of that leg.
+    // "Diretto" on clears the stopovers of that leg, after confirmation if they hold data.
     for (const key of LEG_KEYS) {
       const leg = this.form.controls[key];
       leg.controls.direct.valueChanges.pipe(takeUntilDestroyed()).subscribe((direct) => {
         if (direct) {
-          leg.controls.stopovers.clear();
+          void this.onDirectTurnedOn(leg);
         }
       });
     }
+  }
+
+  /**
+   * The toggle has already switched to "Diretto" when this runs. Stopovers with data are
+   * only cleared once confirmed; on cancel (button, Esc, backdrop) the toggle goes back
+   * to off and the stopover controls are left untouched.
+   */
+  private async onDirectTurnedOn(leg: LegForm): Promise<void> {
+    if (stopoversHaveData(leg)) {
+      const confirmed = await confirm(this.dialog, {
+        title: FLIGHT_LABELS.switchToDirectTitle,
+        message: FLIGHT_LABELS.switchToDirectMessage,
+        confirmLabel: FLIGHT_LABELS.switchToDirectConfirm,
+      });
+      if (!confirmed) {
+        leg.controls.direct.setValue(false);
+        return;
+      }
+    }
+    leg.controls.stopovers.clear();
   }
 
   protected title(): string {

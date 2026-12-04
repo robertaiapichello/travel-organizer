@@ -81,6 +81,13 @@ export function createLegForm(fb: NonNullableFormBuilder, leg?: FlightLeg): LegF
   });
 }
 
+/** True when any stopover row of the leg has an airport (picked or typed) or a time. */
+export function stopoversHaveData(leg: LegForm): boolean {
+  return leg.controls.stopovers
+    .getRawValue()
+    .some((s) => !!s.airport || !!s.arrivalTime || !!s.departureTime);
+}
+
 /** True when the leg form holds anything worth confirming before it is discarded. */
 export function legHasData(leg: LegForm): boolean {
   const { direct, departureTime, arrivalTime, stopovers } = leg.getRawValue();

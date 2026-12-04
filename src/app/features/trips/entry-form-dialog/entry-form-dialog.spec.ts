@@ -10,6 +10,7 @@ import { provideItalianDates } from '../../../core/i18n/italian-dates';
 import { testEntryDraft, testLeg } from '../../../core/models/test-entries';
 import type { TripEntry, TripEntryDraft } from '../../../core/models/trip.model';
 import { EntryFormDialog, type EntryFormDialogData } from './entry-form-dialog';
+import type { EntryForm } from './entry-form';
 import { EntryFormHarness } from './entry-form-harness';
 
 registerLocaleData(localeIt);
@@ -250,6 +251,109 @@ describe('EntryFormDialog', () => {
       resolve(ENTRY);
       await fixture.whenStable();
       expect(dialogRef.close).toHaveBeenCalledWith(ENTRY);
+    });
+  });
+
+  describe('turning "Diretto" on', () => {
+    beforeEach(() => setup());
+
+    const formValue = () =>
+      (fixture.componentInstance as unknown as { form: EntryForm }).form.getRawValue();
+    const toggleChecked = (leg: 'outbound' | 'inbound') =>
+      form.section(leg)!.querySelector('mat-slide-toggle button')!.getAttribute('aria-checked');
+    const stopovers = (leg: 'outbound' | 'inbound') =>
+      form.section(leg)?.querySelectorAll('fieldset.stopover') ?? [];
+    const confirmDialog = () => document.querySelector<HTMLElement>('app-confirm-dialog');
+
+    /** A one-way destination whose outbound leg has one stopover with an airport and a time. */
+    async function withFilledStopover(leg: 'outbound' | 'inbound' = 'outbound'): Promise<void> {
+      await form.fillValidOneWay();
+      if (leg === 'inbound') {
+        await form.type('input[formcontrolname="returnDate"]', '17/05/2026');
+        await form.setTime('inbound', 'departureTime', '09:30');
+        await form.setTime('inbound', 'arrivalTime', '13:10');
+      }
+      await form.toggleDirect(leg);
+      await form.clickButton('Aggiungi scalo', form.section(leg)!);
+      await form.pickAirport('Aeroporto di scalo', 'fiumicino', 'FCO', stopovers(leg)[0]);
+      await form.type('input[formcontrolname="arrivalTime"]', '10:30', stopovers(leg)[0]);
+    }
+
+    it('asks when stopovers hold data, and clears them once confirmed', async () => {
+      await withFilledStopover();
+      await form.toggleDirect('outbound');
+
+      expect(confirmDialog()?.textContent).toContain(
+        'Passando a volo diretto verranno eliminati gli scali inseriti. Continuare?',
+      );
+      await form.clickButton('Continua', confirmDialog()!);
+
+      expect(confirmDialog()).toBeNull();
+      expect(toggleChecked('outbound')).toBe('true');
+      expect(stopovers('outbound')).toHaveLength(0);
+      expect(formValue().outbound).toMatchObject({ direct: true, stopovers: [] });
+    });
+
+    const cancellers: Record<string, () => Promise<void>> = {
+      'the Annulla button': () => form.clickButton('Annulla', confirmDialog()!),
+      Esc: async () => {
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+        );
+      },
+      'a backdrop click': async () =>
+        document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click(),
+    };
+
+    for (const [how, cancel] of Object.entries(cancellers)) {
+      it(`cancelling with ${how} turns the toggle back off and keeps the stopovers`, async () => {
+        await withFilledStopover();
+        const before = formValue();
+
+        await form.toggleDirect('outbound');
+        expect(confirmDialog()).not.toBeNull();
+        await cancel();
+        await form.settle();
+
+        expect(confirmDialog()).toBeNull();
+        expect(toggleChecked('outbound')).toBe('false');
+        expect(formValue()).toEqual(before);
+        expect(stopovers('outbound')).toHaveLength(1);
+        expect(
+          stopovers('outbound')[0].querySelector<HTMLInputElement>('app-airport-field input')!
+            .value,
+        ).toBe('FCO – Rome, Italia');
+      });
+    }
+
+    it('clears empty stopover rows without asking', async () => {
+      await form.fillValidOneWay();
+      await form.toggleDirect('outbound');
+      await form.clickButton('Aggiungi scalo');
+      await form.clickButton('Aggiungi scalo');
+
+      await form.toggleDirect('outbound');
+
+      expect(confirmDialog()).toBeNull();
+      expect(toggleChecked('outbound')).toBe('true');
+      expect(formValue().outbound.stopovers).toEqual([]);
+    });
+
+    it('behaves the same on the return leg', async () => {
+      await withFilledStopover('inbound');
+      const before = formValue();
+
+      await form.toggleDirect('inbound');
+      await form.clickButton('Annulla', confirmDialog()!);
+      expect(toggleChecked('inbound')).toBe('false');
+      expect(formValue()).toEqual(before);
+
+      await form.toggleDirect('inbound');
+      await form.clickButton('Continua', confirmDialog()!);
+      expect(toggleChecked('inbound')).toBe('true');
+      expect(formValue().inbound.stopovers).toEqual([]);
+      // The outbound leg is not affected.
+      expect(formValue().outbound).toEqual(before.outbound);
     });
   });
 
