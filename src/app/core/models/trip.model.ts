@@ -1,3 +1,5 @@
+import type { Airport } from './airport.model';
+
 export type TripStatus = 'to-organize' | 'organized' | 'archived';
 
 export type BaggageOption = 'none' | 'carry-on' | 'checked' | 'both';
@@ -5,6 +7,36 @@ export type BaggageOption = 'none' | 'carry-on' | 'checked' | 'both';
 export const TRIP_STATUSES: readonly TripStatus[] = ['to-organize', 'organized', 'archived'];
 
 export const BAGGAGE_OPTIONS: readonly BaggageOption[] = ['none', 'carry-on', 'checked', 'both'];
+
+/**
+ * A stop between two flights of a leg. Times are "HH:mm", local time at the stopover
+ * airport; each is the first occurrence after the previous time of the leg.
+ */
+export interface Stopover {
+  airport: Airport;
+  arrivalTime: string;
+  departureTime: string;
+}
+
+/**
+ * One direction of a destination's journey. The outbound leg flies origin ->
+ * destination on the entry's departureDate, the inbound leg destination -> origin on
+ * its returnDate.
+ *
+ * Times are "HH:mm", local time at the respective airport: departureTime at the
+ * leg's departure airport, arrivalTime at its arrival airport. Each time is the first
+ * occurrence of that wall-clock time strictly after the previous time of the leg
+ * (see resolveLeg in trip-rules), which covers overnight flights and time-zone
+ * changes without extra dates. Known limitation: a single flight segment or layover
+ * longer than 24 h cannot be expressed.
+ */
+export interface FlightLeg {
+  /** When true, `stopovers` is always empty. False with no stopovers means "stops unknown". */
+  direct: boolean;
+  departureTime: string;
+  arrivalTime: string;
+  stopovers: Stopover[];
+}
 
 export interface TripEntry {
   id: string;

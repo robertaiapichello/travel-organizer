@@ -1,4 +1,20 @@
-import { isValidAdults, isValidDateRange, pricePerAdult, roundToCents } from './trip-rules';
+import { TEST_AIRPORTS } from '../airports/test-airports';
+import type { Airport } from './airport.model';
+import type { FlightLeg } from './trip.model';
+import {
+  arrivalDayOffset,
+  formatDuration,
+  isFullyDirect,
+  isInboundAfterOutbound,
+  isValidAdults,
+  isValidDateRange,
+  legRoutes,
+  legTotalDuration,
+  pricePerAdult,
+  resolveLeg,
+  roundToCents,
+  stopoverDuration,
+} from './trip-rules';
 
 describe('pricePerAdult', () => {
   it('returns the total unchanged when adults = 1', () => {
@@ -60,5 +76,180 @@ describe('isValidDateRange', () => {
 
   it('rejects a return before departure', () => {
     expect(isValidDateRange('2026-05-10', '2026-05-09')).toBe(false);
+  });
+});
+
+const { BRI, FCO, PRG, JFK, DXB, BKK } = TEST_AIRPORTS;
+const utc = (iso: string) => Date.parse(iso);
+
+function leg(
+  departureTime: string,
+  arrivalTime: string,
+  stopovers: FlightLeg['stopovers'] = [],
+): FlightLeg {
+  return { direct: stopovers.length === 0, departureTime, arrivalTime, stopovers };
+}
+
+const route = (date: string, from: Airport, to: Airport) => ({ date, from, to });
+
+describe('resolveLeg and durations', () => {
+  it('same-zone flight', () => {
+    const resolved = resolveLeg(leg('07:00', '08:05'), route('2026-05-10', BRI, FCO));
+
+    expect(resolved.departure).toBe(utc('2026-05-10T05:00:00Z'));
+    expect(resolved.arrival).toBe(utc('2026-05-10T06:05:00Z'));
+    expect(legTotalDuration(resolved)).toBe(65);
+    expect(arrivalDayOffset(resolved)).toBe(0);
+  });
+
+  it('overnight flight arriving the next day (+1)', () => {
+    const resolved = resolveLeg(leg('23:30', '00:35'), route('2026-05-10', FCO, BRI));
+
+    expect(legTotalDuration(resolved)).toBe(65);
+    expect(arrivalDayOffset(resolved)).toBe(1);
+  });
+
+  it('flight between different zones (BRI -> JFK)', () => {
+    // 10:00 in Bari (UTC+2) -> 14:30 in New York (UTC-4): 10h 30min in the air.
+    const resolved = resolveLeg(leg('10:00', '14:30'), route('2026-05-10', BRI, JFK));
+
+    expect(resolved.departure).toBe(utc('2026-05-10T08:00:00Z'));
+    expect(resolved.arrival).toBe(utc('2026-05-10T18:30:00Z'));
+    expect(legTotalDuration(resolved)).toBe(630);
+    expect(arrivalDayOffset(resolved)).toBe(0);
+  });
+
+  it('stopover that crosses midnight, layover included in the total', () => {
+    // BRI 14:00 (UTC+2) -> DXB 21:40 (UTC+4) ... DXB 02:30 -> BKK 11:45 (UTC+7).
+    const resolved = resolveLeg(
+      leg('14:00', '11:45', [{ airport: DXB, arrivalTime: '21:40', departureTime: '02:30' }]),
+      route('2026-05-10', BRI, BKK),
+    );
+
+    expect(resolved.stopovers[0].arrival).toBe(utc('2026-05-10T17:40:00Z'));
+    expect(resolved.stopovers[0].departure).toBe(utc('2026-05-10T22:30:00Z'));
+    expect(stopoverDuration(resolved.stopovers[0])).toBe(290); // 4h 50min
+    expect(resolved.arrival).toBe(utc('2026-05-11T04:45:00Z'));
+    expect(legTotalDuration(resolved)).toBe(1005); // 16h 45min
+    expect(arrivalDayOffset(resolved)).toBe(1);
+  });
+
+  it('several stopovers in different zones', () => {
+    // BRI 06:00 (04:00Z) -> FCO 07:05 / 09:00 -> PRG 11:00 / 16:00 -> DXB 18:40 (14:40Z).
+    const resolved = resolveLeg(
+      leg('06:00', '18:40', [
+        { airport: FCO, arrivalTime: '07:05', departureTime: '09:00' },
+        { airport: PRG, arrivalTime: '11:00', departureTime: '16:00' },
+      ]),
+      route('2026-05-10', BRI, DXB),
+    );
+
+    expect(resolved.stopovers.map(stopoverDuration)).toEqual([115, 300]);
+    expect(legTotalDuration(resolved)).toBe(640);
+  });
+
+  it('DST transition day: spring forward shortens the clock difference', () => {
+    // Europe/Rome, 2026-03-29: 01:30 CET -> 03:30 CEST is only one hour.
+    const resolved = resolveLeg(leg('01:30', '03:30'), route('2026-03-29', FCO, BRI));
+    expect(legTotalDuration(resolved)).toBe(60);
+    expect(arrivalDayOffset(resolved)).toBe(0);
+  });
+
+  it('DST transition day: fall back, arrival at a repeated time takes its first occurrence', () => {
+    // Europe/Rome, 2026-10-25: 01:30 CEST (23:30Z) -> 02:15 CEST (00:15Z).
+    const resolved = resolveLeg(leg('01:30', '02:15'), route('2026-10-25', FCO, BRI));
+    expect(legTotalDuration(resolved)).toBe(45);
+  });
+
+  it('inbound leg in a different zone from the outbound', () => {
+    const entry = {
+      origin: BRI,
+      destination: JFK,
+      departureDate: '2026-05-10',
+      returnDate: '2026-05-17',
+    };
+    const routes = legRoutes(entry);
+    expect(routes.inbound).toEqual(route('2026-05-17', JFK, BRI));
+
+    // 17:00 in New York (21:00Z) -> 08:30 next day in Bari (06:30Z).
+    const inbound = resolveLeg(leg('17:00', '08:30'), routes.inbound!);
+    expect(inbound.departure).toBe(utc('2026-05-17T21:00:00Z'));
+    expect(legTotalDuration(inbound)).toBe(570);
+    expect(arrivalDayOffset(inbound)).toBe(1);
+  });
+
+  it('negative day offset when crossing the date line westwards', () => {
+    const tokyo: Airport = { ...BRI, iata: 'HND', tz: 'Asia/Tokyo' };
+    const honolulu: Airport = { ...BRI, iata: 'HNL', tz: 'Pacific/Honolulu' };
+    // 01:00 on 10 May in Tokyo (16:00Z on 9 May) -> 13:00 in Honolulu (23:00Z), still 9 May there.
+    const resolved = resolveLeg(leg('01:00', '13:00'), route('2026-05-10', tokyo, honolulu));
+    expect(legTotalDuration(resolved)).toBe(420);
+    expect(arrivalDayOffset(resolved)).toBe(-1);
+  });
+
+  it('rejects invalid times', () => {
+    expect(() => resolveLeg(leg('7:00', '08:00'), route('2026-05-10', BRI, FCO))).toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe('legRoutes', () => {
+  it('has no inbound route for a one-way entry', () => {
+    expect(legRoutes({ origin: BRI, destination: PRG, departureDate: '2026-05-10' })).toEqual({
+      outbound: route('2026-05-10', BRI, PRG),
+    });
+  });
+});
+
+describe('isInboundAfterOutbound (cross-leg rule)', () => {
+  const routes = legRoutes({
+    origin: BRI,
+    destination: FCO,
+    departureDate: '2026-05-10',
+    returnDate: '2026-05-10',
+  });
+  const outbound = resolveLeg(leg('07:00', '08:05'), routes.outbound);
+
+  it('with both legs on the same date, requires the return to depart after the arrival', () => {
+    const before = resolveLeg(leg('08:00', '09:05'), routes.inbound!);
+    const same = resolveLeg(leg('08:05', '09:10'), routes.inbound!);
+    const after = resolveLeg(leg('19:00', '20:05'), routes.inbound!);
+
+    expect(isInboundAfterOutbound(outbound, before)).toBe(false);
+    expect(isInboundAfterOutbound(outbound, same)).toBe(false);
+    expect(isInboundAfterOutbound(outbound, after)).toBe(true);
+  });
+
+  it('accounts for an overnight outbound arriving the next day', () => {
+    const overnight = resolveLeg(leg('23:30', '00:35'), routes.outbound);
+    const sameDayReturn = resolveLeg(leg('23:00', '23:59'), routes.inbound!);
+    expect(isInboundAfterOutbound(overnight, sameDayReturn)).toBe(false);
+  });
+});
+
+describe('isFullyDirect', () => {
+  const direct = leg('07:00', '08:05');
+  const withStops: FlightLeg = { ...direct, direct: false };
+
+  it('is true when every existing leg is direct', () => {
+    expect(isFullyDirect({ outbound: direct })).toBe(true);
+    expect(isFullyDirect({ outbound: direct, inbound: direct })).toBe(true);
+  });
+
+  it('is false when any leg has (possibly unknown) stops', () => {
+    expect(isFullyDirect({ outbound: withStops })).toBe(false);
+    expect(isFullyDirect({ outbound: direct, inbound: withStops })).toBe(false);
+    expect(isFullyDirect({ outbound: withStops, inbound: direct })).toBe(false);
+  });
+});
+
+describe('formatDuration', () => {
+  it('formats hours and minutes', () => {
+    expect(formatDuration(135)).toBe('2h 15min');
+    expect(formatDuration(45)).toBe('45min');
+    expect(formatDuration(180)).toBe('3h');
+    expect(formatDuration(0)).toBe('0min');
+    expect(formatDuration(1005)).toBe('16h 45min');
   });
 });
