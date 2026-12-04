@@ -16,7 +16,12 @@ import {
 } from '../../../core/models/trip.model';
 import { TouchedOrDirtyErrorStateMatcher } from '../../../shared/forms/error-state';
 import { integerValidator, requiredTrimmed } from '../../../shared/forms/validators';
-import { TRIP_STATUS_LABELS } from '../../../shared/labels';
+import {
+  COMMON_LABELS,
+  TRIP_FORM_LABELS,
+  TRIP_LABELS,
+  TRIP_STATUS_LABELS,
+} from '../../../shared/labels';
 
 export interface TripFormDialogData {
   /** Trip to edit; omit to create a new one. */
@@ -54,6 +59,9 @@ export class TripFormDialog {
   protected readonly isEdit = !!this.data.trip;
   protected readonly statuses = TRIP_STATUSES;
   protected readonly statusLabels = TRIP_STATUS_LABELS;
+  protected readonly labels = TRIP_FORM_LABELS;
+  protected readonly tripLabels = TRIP_LABELS;
+  protected readonly common = COMMON_LABELS;
   protected readonly nameMaxLength = TRIP_NAME_MAX_LENGTH;
 
   protected readonly form = this.fb.group({

@@ -30,9 +30,12 @@ import {
 } from '../../../shared/forms/error-state';
 import {
   AIRPORT_FIELD_LABELS,
+  arrivalOffsetLabel,
   BAGGAGE_LABELS,
+  COMMON_LABELS,
   dayOffsetLabel,
   DESTINATION_LABELS,
+  ENTRY_FORM_LABELS,
   FLIGHT_LABELS,
   removeStopoverLabel,
 } from '../../../shared/labels';
@@ -95,6 +98,9 @@ export class EntryFormDialog {
   protected readonly destinationLabels = DESTINATION_LABELS;
   protected readonly flightLabels = FLIGHT_LABELS;
   protected readonly airportLabels = AIRPORT_FIELD_LABELS;
+  protected readonly labels = ENTRY_FORM_LABELS;
+  protected readonly common = COMMON_LABELS;
+  protected readonly arrivalOffsetLabel = arrivalOffsetLabel;
   protected readonly formatDuration = formatDuration;
   protected readonly dayOffsetLabel = dayOffsetLabel;
   protected readonly removeStopoverLabel = removeStopoverLabel;

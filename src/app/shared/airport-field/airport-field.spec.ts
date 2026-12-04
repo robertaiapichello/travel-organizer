@@ -7,6 +7,7 @@ import { TouchedOrDirtyErrorStateMatcher } from '../forms/error-state';
 import { airportSelectedValidator } from '../forms/validators';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { AirportField, type AirportControlValue } from './airport-field';
+import { AIRPORT_FIELD_LABELS } from '../labels';
 
 @Component({
   imports: [AirportField],
@@ -93,7 +94,7 @@ describe('AirportField', () => {
     await typeQuery('Bari');
 
     expect(fixture.componentInstance.control.hasError('airport')).toBe(true);
-    expect(errors()).toEqual(['Seleziona un aeroporto dalla lista']);
+    expect(errors()).toEqual([AIRPORT_FIELD_LABELS.notSelected]);
 
     options()[0].click();
     await fixture.whenStable();
@@ -110,7 +111,7 @@ describe('AirportField', () => {
     control.markAsTouched();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(errors()).toEqual(['Indica un aeroporto']);
+    expect(errors()).toEqual([AIRPORT_FIELD_LABELS.required]);
 
     control.setValue(TEST_AIRPORTS.BRI);
     fixture.componentInstance.extra.set('Stesso aeroporto');

@@ -7,6 +7,7 @@ import {
   NativeDateAdapter,
   type MatDateFormats,
 } from '@angular/material/core';
+import { DATEPICKER_LABELS } from '../../shared/labels';
 
 const DAY_MONTH_YEAR = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\s*$/;
 
@@ -47,17 +48,17 @@ export const ITALIAN_DATE_FORMATS: MatDateFormats = {
 
 @Injectable()
 export class ItalianDatepickerIntl extends MatDatepickerIntl {
-  override calendarLabel = 'Calendario';
-  override openCalendarLabel = 'Apri calendario';
-  override closeCalendarLabel = 'Chiudi calendario';
-  override prevMonthLabel = 'Mese precedente';
-  override nextMonthLabel = 'Mese successivo';
-  override prevYearLabel = 'Anno precedente';
-  override nextYearLabel = 'Anno successivo';
-  override prevMultiYearLabel = '24 anni precedenti';
-  override nextMultiYearLabel = '24 anni successivi';
-  override switchToMonthViewLabel = 'Scegli data';
-  override switchToMultiYearViewLabel = 'Scegli mese e anno';
+  override calendarLabel = DATEPICKER_LABELS.calendar;
+  override openCalendarLabel = DATEPICKER_LABELS.openCalendar;
+  override closeCalendarLabel = DATEPICKER_LABELS.closeCalendar;
+  override prevMonthLabel = DATEPICKER_LABELS.prevMonth;
+  override nextMonthLabel = DATEPICKER_LABELS.nextMonth;
+  override prevYearLabel = DATEPICKER_LABELS.prevYear;
+  override nextYearLabel = DATEPICKER_LABELS.nextYear;
+  override prevMultiYearLabel = DATEPICKER_LABELS.prevMultiYear;
+  override nextMultiYearLabel = DATEPICKER_LABELS.nextMultiYear;
+  override switchToMonthViewLabel = DATEPICKER_LABELS.switchToMonthView;
+  override switchToMultiYearViewLabel = DATEPICKER_LABELS.switchToMultiYearView;
 }
 
 export function provideItalianDates(): Provider[] {

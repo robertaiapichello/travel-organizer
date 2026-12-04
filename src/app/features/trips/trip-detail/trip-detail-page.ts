@@ -26,10 +26,13 @@ import { toIsoDate } from '../../../core/utils/iso-date';
 import { storedChoice } from '../../../core/utils/stored-choice';
 import {
   adultsLabel,
+  COMMON_LABELS,
   DESTINATION_LABELS,
   ENTRY_BROWSE_LABELS,
   entryGroupHeading,
   filteredDestinationsLabel,
+  PRICE_MODE_LABELS,
+  TRIP_DETAIL_LABELS,
   TRIP_STATUS_LABELS,
   tripSummaryLabel,
 } from '../../../shared/labels';
@@ -89,6 +92,9 @@ export class TripDetailPage {
   protected readonly adultsLabel = adultsLabel;
   protected readonly destinationLabels = DESTINATION_LABELS;
   protected readonly browseLabels = ENTRY_BROWSE_LABELS;
+  protected readonly pageLabels = TRIP_DETAIL_LABELS;
+  protected readonly priceLabels = PRICE_MODE_LABELS;
+  protected readonly common = COMMON_LABELS;
   protected readonly priceMode = signal<PriceMode>('total');
 
   /** Per-device preference. */

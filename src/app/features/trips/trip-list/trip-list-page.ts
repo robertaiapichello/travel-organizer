@@ -18,6 +18,9 @@ import { TripStore } from '../../../core/state/trip.store';
 import { storedChoice } from '../../../core/utils/stored-choice';
 import {
   adultsLabel,
+  COMMON_LABELS,
+  deleteTripLabel,
+  editTripLabel,
   TRIP_LIST_LABELS,
   TRIP_STATUS_FILTER_LABELS,
   TRIP_STATUS_LABELS,
@@ -51,6 +54,9 @@ export class TripListPage {
   protected readonly statusLabels = TRIP_STATUS_LABELS;
   protected readonly adultsLabel = adultsLabel;
   protected readonly labels = TRIP_LIST_LABELS;
+  protected readonly common = COMMON_LABELS;
+  protected readonly editTripLabel = editTripLabel;
+  protected readonly deleteTripLabel = deleteTripLabel;
   protected readonly statusFilters = TRIP_STATUS_FILTERS;
   protected readonly statusFilterLabels = TRIP_STATUS_FILTER_LABELS;
 

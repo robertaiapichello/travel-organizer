@@ -1,19 +1,19 @@
 <header class="page-header">
-  <h1>I miei viaggi</h1>
+  <h1>{{ labels.title }}</h1>
   <button mat-flat-button (click)="actions.createTrip()">
     <mat-icon>add</mat-icon>
-    Nuovo viaggio
+    {{ labels.newTrip }}
   </button>
 </header>
 
 @if (store.loading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Caricamento viaggi" />
+  <mat-progress-bar mode="indeterminate" [attr.aria-label]="labels.loading" />
 }
 
 @if (store.error() && !store.loaded()) {
   <p class="message" role="alert">
-    Impossibile caricare i viaggi.
-    <button mat-button (click)="store.load()">Riprova</button>
+    {{ labels.loadError }}
+    <button mat-button (click)="store.load()">{{ common.retry }}</button>
   </p>
 } @else if (store.loaded()) {
   @if (store.trips().length) {
@@ -61,7 +61,7 @@
     </div>
   }
 
-  <section class="grid" aria-label="Elenco viaggi">
+  <section class="grid" [attr.aria-label]="labels.list">
     @for (card of cards(); track card.trip.id) {
       <mat-card appearance="outlined" class="trip-card">
         <mat-card-header>
@@ -73,7 +73,7 @@
           </mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
-          <mat-chip-set aria-label="Stato">
+          <mat-chip-set [attr.aria-label]="common.status">
             <mat-chip>{{ statusLabels[card.trip.status] }}</mat-chip>
           </mat-chip-set>
           @if (card.trip.notes) {
@@ -84,18 +84,18 @@
           <button
             mat-icon-button
             (click)="actions.editTrip(card.trip)"
-            [attr.aria-label]="'Modifica ' + card.trip.name"
+            [attr.aria-label]="editTripLabel(card.trip.name)"
           >
             <mat-icon>edit</mat-icon>
           </button>
           <button
             mat-icon-button
             (click)="actions.deleteTrip(card.trip)"
-            [attr.aria-label]="'Elimina ' + card.trip.name"
+            [attr.aria-label]="deleteTripLabel(card.trip.name)"
           >
             <mat-icon>delete</mat-icon>
           </button>
-          <a mat-button [routerLink]="[card.trip.id]">Apri</a>
+          <a mat-button [routerLink]="[card.trip.id]">{{ labels.open }}</a>
         </mat-card-actions>
       </mat-card>
     } @empty {

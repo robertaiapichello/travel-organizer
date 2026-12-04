@@ -1,43 +1,198 @@
 import type { BaggageOption, TripStatus } from '../core/models/trip.model';
 import type { TripStatusFilter } from '../core/models/trip-filters';
 
+/*
+ * Every user-visible Italian string of the app, grouped by feature area. Code and
+ * comments stay in English; templates and components read their wording from here.
+ */
+
+// ---------------------------------------------------------------------------------------
+// App shell and shared wording
+// ---------------------------------------------------------------------------------------
+
+/** Brand and browser tab titles. */
+export const APP_LABELS = {
+  brand: 'Travel Organizer',
+  tripListTitle: 'Viaggi · Travel Organizer',
+  tripDetailTitle: 'Dettaglio viaggio · Travel Organizer',
+} as const;
+
+/** Generic actions and messages shared by several screens. */
+export const COMMON_LABELS = {
+  edit: 'Modifica',
+  delete: 'Elimina',
+  cancel: 'Annulla',
+  save: 'Salva',
+  confirm: 'Conferma',
+  retry: 'Riprova',
+  close: 'Chiudi',
+  status: 'Stato',
+  notes: 'Note',
+  operationFailed: 'Operazione non riuscita. Riprova.',
+  datePlaceholder: 'gg/mm/aaaa',
+  invalidDate: 'Data non valida (gg/mm/aaaa)',
+  /** Shown in place of a value that cannot be computed yet. */
+  notAvailable: '—',
+} as const;
+
+/** Accessible labels of the Material datepicker (calendar navigation). */
+export const DATEPICKER_LABELS = {
+  calendar: 'Calendario',
+  openCalendar: 'Apri calendario',
+  closeCalendar: 'Chiudi calendario',
+  prevMonth: 'Mese precedente',
+  nextMonth: 'Mese successivo',
+  prevYear: 'Anno precedente',
+  nextYear: 'Anno successivo',
+  prevMultiYear: '24 anni precedenti',
+  nextMultiYear: '24 anni successivi',
+  switchToMonthView: 'Scegli data',
+  switchToMultiYearView: 'Scegli mese e anno',
+} as const;
+
+// ---------------------------------------------------------------------------------------
+// Trips
+// ---------------------------------------------------------------------------------------
+
 export const TRIP_STATUS_LABELS: Record<TripStatus, string> = {
   'to-organize': 'Da organizzare',
   organized: 'Organizzato',
   archived: 'Archiviato',
 };
 
-export const BAGGAGE_LABELS: Record<BaggageOption, string> = {
-  none: 'Nessun bagaglio',
-  'carry-on': 'Bagaglio a mano',
-  checked: 'Bagaglio da stiva',
-  both: 'Bagaglio a mano e da stiva',
-};
-
-/** Flight connection of a destination, shown as a tag on its card. */
-export const CONNECTION_LABELS = {
-  direct: 'Diretto',
-  'with-stops': 'Con scali',
-} as const;
-
-/** Journey type of a destination, used as accessible label and tooltip of the route arrow. */
-export const JOURNEY_LABELS = {
-  roundTrip: 'Andata e ritorno',
-  oneWay: 'Solo andata',
-} as const;
-
-/** Per-leg connection tags of a round-trip destination. */
-export const LEG_CONNECTION_LABELS = {
-  outbound: { direct: 'Andata diretta', 'with-stops': 'Andata con scali' },
-  inbound: { direct: 'Ritorno diretto', 'with-stops': 'Ritorno con scali' },
-} as const;
-
-/** Accessible name of the tag group on a destination card. */
-export const DESTINATION_TAGS_LABEL = 'Caratteristiche';
-
 export function adultsLabel(adults: number): string {
   return adults === 1 ? '1 adulto' : `${adults} adulti`;
 }
+
+/** Create, edit and delete a trip: dialog titles, confirmations and snack bars. */
+export const TRIP_LABELS = {
+  createTitle: 'Nuovo viaggio',
+  editTitle: 'Modifica viaggio',
+  created: 'Viaggio creato',
+  updated: 'Viaggio aggiornato',
+  deleted: 'Viaggio eliminato',
+  deleteConfirmTitle: 'Eliminare il viaggio?',
+} as const;
+
+/** Body of the confirmation dialog shown before deleting a trip. */
+export function deleteTripMessage(tripName: string): string {
+  return `"${tripName}" e tutte le sue destinazioni verranno eliminati definitivamente.`;
+}
+
+/** Fields and validation messages of the trip form. */
+export const TRIP_FORM_LABELS = {
+  name: 'Nome',
+  nameRequired: 'Il nome è obbligatorio',
+  status: COMMON_LABELS.status,
+  adults: 'Adulti',
+  adultsRequired: 'Indica il numero di adulti',
+  adultsMin: 'Almeno 1 adulto',
+  adultsInteger: 'Deve essere un numero intero',
+  notes: COMMON_LABELS.notes,
+} as const;
+
+/**
+ * "3 destinazioni · 2 scali" / "1 destinazione · 1 scalo": size of a whole trip. The
+ * stopover part is left out when there are none ("3 destinazioni").
+ */
+export function tripSummaryLabel(destinations: number, stopovers: number): string {
+  const label = destinationsLabel(destinations);
+  return stopovers > 0 ? `${label} · ${stopoversLabel(stopovers)}` : label;
+}
+
+// ---------------------------------------------------------------------------------------
+// Trip list page
+// ---------------------------------------------------------------------------------------
+
+/** Trip list page: header, search, filter, cards and empty states. */
+export const TRIP_LIST_LABELS = {
+  title: 'I miei viaggi',
+  newTrip: TRIP_LABELS.createTitle,
+  loading: 'Caricamento viaggi',
+  loadError: 'Impossibile caricare i viaggi.',
+  list: 'Elenco viaggi',
+  open: 'Apri',
+  search: 'Cerca viaggio',
+  searchPlaceholder: 'Nome o note',
+  clearSearch: 'Cancella ricerca',
+  statusFilter: 'Filtra per stato',
+  noTrips: 'Nessun viaggio ancora. Inizia con “Nuovo viaggio”.',
+  noMatches: 'Nessun viaggio corrisponde ai filtri.',
+  showAll: 'Mostra tutti i viaggi',
+} as const;
+
+/** Status filter chips of the trip list. */
+export const TRIP_STATUS_FILTER_LABELS: Record<TripStatusFilter, string> = {
+  active: 'Attivi',
+  'to-organize': 'Da organizzare',
+  organized: 'Organizzato',
+  archived: 'Archiviati',
+  all: 'Tutti',
+};
+
+/** "Modifica Estate": accessible name of the edit button of a trip card. */
+export function editTripLabel(tripName: string): string {
+  return `${COMMON_LABELS.edit} ${tripName}`;
+}
+
+/** "Elimina Estate": accessible name of the delete button of a trip card. */
+export function deleteTripLabel(tripName: string): string {
+  return `${COMMON_LABELS.delete} ${tripName}`;
+}
+
+// ---------------------------------------------------------------------------------------
+// Trip page
+// ---------------------------------------------------------------------------------------
+
+/** Header, loading and error states of the trip page. */
+export const TRIP_DETAIL_LABELS = {
+  back: 'Tutti i viaggi',
+  loading: 'Caricamento viaggio',
+  notFound: 'Viaggio non trovato.',
+  loadError: 'Impossibile caricare il viaggio.',
+} as const;
+
+/** "Totale / Per adulto" price toggle of the trip page and the price hint of a card. */
+export const PRICE_MODE_LABELS = {
+  toggle: 'Visualizzazione prezzi',
+  total: 'Totale',
+  perAdult: 'Per adulto',
+  totalHint: 'totale',
+  perAdultHint: 'a persona',
+} as const;
+
+/** Controls to browse the destinations of a trip (grouping, filters). */
+export const ENTRY_BROWSE_LABELS = {
+  controls: 'Opzioni di visualizzazione',
+  grouping: 'Raggruppa',
+  groupNone: 'Nessuno',
+  groupMonth: 'Per mese',
+  groupYear: 'Per anno',
+  search: 'Cerca destinazione',
+  searchPlaceholder: 'Città, aeroporto, note…',
+  clearSearch: 'Cancella ricerca',
+  from: 'Dal',
+  to: 'Al',
+  resetRange: 'Azzera',
+  resetRangeLabel: 'Azzera intervallo di date',
+  invalidDate: COMMON_LABELS.invalidDate,
+  noResults: 'Nessuna destinazione trovata',
+  resetFilters: 'Azzera filtri',
+} as const;
+
+/** "3 di 8 destinazioni": result count while a filter is active. */
+export function filteredDestinationsLabel(shown: number, total: number): string {
+  return `${shown} di ${destinationsLabel(total)}`;
+}
+
+/** "febbraio 2027 · 3 destinazioni" / "2027 · 1 destinazione": heading of a group of destinations. */
+export function entryGroupHeading(label: string, count: number): string {
+  return `${label} · ${destinationsLabel(count)}`;
+}
+
+// ---------------------------------------------------------------------------------------
+// Destinations (TripEntry in the data model)
+// ---------------------------------------------------------------------------------------
 
 /**
  * UI wording for the items a trip contains (TripEntry in the data model).
@@ -76,21 +231,63 @@ export function deleteDestinationMessage(origin: string, destination: string): s
   return `${origin} → ${destination} verrà eliminata definitivamente.`;
 }
 
-/** Body of the confirmation dialog shown before deleting a trip. */
-export function deleteTripMessage(tripName: string): string {
-  return `"${tripName}" e tutte le sue destinazioni verranno eliminati definitivamente.`;
-}
-
-/** Messages of the airport autocomplete fields. */
-export const AIRPORT_FIELD_LABELS = {
-  required: 'Indica un aeroporto',
-  notSelected: 'Seleziona un aeroporto dalla lista',
-  sameAirport: 'Partenza e destinazione non possono essere lo stesso aeroporto',
-  loading: 'Caricamento aeroporti…',
-  loadError: 'Impossibile caricare gli aeroporti. Riprova.',
-  noResults: 'Nessun aeroporto trovato',
-  placeholder: 'Città, aeroporto o codice (es. BRI)',
+/** Texts of a destination card. */
+export const ENTRY_CARD_LABELS = {
+  /** After the departure date of a destination without return date. */
+  oneWaySuffix: '· solo andata',
+  openLink: 'Apri link',
 } as const;
+
+/** Accessible name of the tag group on a destination card. */
+export const DESTINATION_TAGS_LABEL = 'Caratteristiche';
+
+/** Journey type of a destination, used as accessible label and tooltip of the route arrow. */
+export const JOURNEY_LABELS = {
+  roundTrip: 'Andata e ritorno',
+  oneWay: 'Solo andata',
+} as const;
+
+/** Flight connection of a destination, shown as a tag on its card. */
+export const CONNECTION_LABELS = {
+  direct: 'Diretto',
+  'with-stops': 'Con scali',
+} as const;
+
+/** Per-leg connection tags of a round-trip destination. */
+export const LEG_CONNECTION_LABELS = {
+  outbound: { direct: 'Andata diretta', 'with-stops': 'Andata con scali' },
+  inbound: { direct: 'Ritorno diretto', 'with-stops': 'Ritorno con scali' },
+} as const;
+
+export const BAGGAGE_LABELS: Record<BaggageOption, string> = {
+  none: 'Nessun bagaglio',
+  'carry-on': 'Bagaglio a mano',
+  checked: 'Bagaglio da stiva',
+  both: 'Bagaglio a mano e da stiva',
+};
+
+/** Fields and validation messages of the destination form (legs: see FLIGHT_LABELS). */
+export const ENTRY_FORM_LABELS = {
+  origin: 'Partenza da',
+  destination: 'Destinazione',
+  departureDate: 'Data di andata',
+  departureDateRequired: 'La data di andata è obbligatoria',
+  returnDate: 'Data di ritorno (facoltativa)',
+  returnBeforeDeparture: "Il ritorno non può precedere l'andata",
+  totalPrice: 'Prezzo totale',
+  totalPriceHint: 'Totale per tutti gli adulti del viaggio',
+  priceRequired: 'Il prezzo è obbligatorio',
+  priceNegative: 'Il prezzo non può essere negativo',
+  baggage: 'Bagaglio',
+  link: 'Link',
+  linkPlaceholder: 'https://…',
+  linkInvalid: 'Inserisci un indirizzo valido (http:// o https://)',
+  notes: COMMON_LABELS.notes,
+} as const;
+
+// ---------------------------------------------------------------------------------------
+// Flight legs and stopovers
+// ---------------------------------------------------------------------------------------
 
 /** Wording of the flight legs in the destination form and card. */
 export const FLIGHT_LABELS = {
@@ -132,65 +329,27 @@ export function dayOffsetLabel(days: number | null): string {
   return days ? `${days > 0 ? '+' : '−'}${Math.abs(days)}` : '';
 }
 
+/** "arrivo +1": arrival on another day, next to a leg's total duration in the form. */
+export function arrivalOffsetLabel(offset: string): string {
+  return `arrivo ${offset}`;
+}
+
 /** "1 scalo" / "2 scali". */
 export function stopoversLabel(count: number): string {
   return count === 1 ? '1 scalo' : `${count} scali`;
 }
 
-/**
- * "3 destinazioni · 2 scali" / "1 destinazione · 1 scalo": size of a whole trip. The
- * stopover part is left out when there are none ("3 destinazioni").
- */
-export function tripSummaryLabel(destinations: number, stopovers: number): string {
-  const label = destinationsLabel(destinations);
-  return stopovers > 0 ? `${label} · ${stopoversLabel(stopovers)}` : label;
-}
+// ---------------------------------------------------------------------------------------
+// Airports
+// ---------------------------------------------------------------------------------------
 
-/** Controls to browse the destinations of a trip (grouping, filters). */
-export const ENTRY_BROWSE_LABELS = {
-  controls: 'Opzioni di visualizzazione',
-  grouping: 'Raggruppa',
-  groupNone: 'Nessuno',
-  groupMonth: 'Per mese',
-  groupYear: 'Per anno',
-  search: 'Cerca destinazione',
-  searchPlaceholder: 'Città, aeroporto, note…',
-  clearSearch: 'Cancella ricerca',
-  from: 'Dal',
-  to: 'Al',
-  resetRange: 'Azzera',
-  resetRangeLabel: 'Azzera intervallo di date',
-  invalidDate: 'Data non valida (gg/mm/aaaa)',
-  noResults: 'Nessuna destinazione trovata',
-  resetFilters: 'Azzera filtri',
-} as const;
-
-/** "3 di 8 destinazioni": result count while a filter is active. */
-export function filteredDestinationsLabel(shown: number, total: number): string {
-  return `${shown} di ${destinationsLabel(total)}`;
-}
-
-/** "febbraio 2027 · 3 destinazioni" / "2027 · 1 destinazione": heading of a group of destinations. */
-export function entryGroupHeading(label: string, count: number): string {
-  return `${label} · ${destinationsLabel(count)}`;
-}
-
-/** Status filter chips of the trip list. */
-export const TRIP_STATUS_FILTER_LABELS: Record<TripStatusFilter, string> = {
-  active: 'Attivi',
-  'to-organize': 'Da organizzare',
-  organized: 'Organizzato',
-  archived: 'Archiviati',
-  all: 'Tutti',
-};
-
-/** Search, filter and empty states of the trip list. */
-export const TRIP_LIST_LABELS = {
-  search: 'Cerca viaggio',
-  searchPlaceholder: 'Nome o note',
-  clearSearch: 'Cancella ricerca',
-  statusFilter: 'Filtra per stato',
-  noTrips: 'Nessun viaggio ancora. Inizia con “Nuovo viaggio”.',
-  noMatches: 'Nessun viaggio corrisponde ai filtri.',
-  showAll: 'Mostra tutti i viaggi',
+/** Messages of the airport autocomplete fields. */
+export const AIRPORT_FIELD_LABELS = {
+  required: 'Indica un aeroporto',
+  notSelected: 'Seleziona un aeroporto dalla lista',
+  sameAirport: 'Partenza e destinazione non possono essere lo stesso aeroporto',
+  loading: 'Caricamento aeroporti…',
+  loadError: 'Impossibile caricare gli aeroporti. Riprova.',
+  noResults: 'Nessun aeroporto trovato',
+  placeholder: 'Città, aeroporto o codice (es. BRI)',
 } as const;

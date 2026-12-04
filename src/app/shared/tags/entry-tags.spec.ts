@@ -1,6 +1,7 @@
 import { testLeg } from '../../core/models/test-entries';
 import { BAGGAGE_OPTIONS, type FlightLeg } from '../../core/models/trip.model';
 import { ENTRY_TAG_COLORS, entryTags } from './entry-tags';
+import { BAGGAGE_LABELS, CONNECTION_LABELS } from '../labels';
 
 const direct = testLeg('07:00', '08:40');
 const withStops: FlightLeg = { ...direct, direct: false };
@@ -8,18 +9,24 @@ const withStops: FlightLeg = { ...direct, direct: false };
 describe('entryTags', () => {
   it('one-way: the connection tag, then the baggage tag', () => {
     expect(entryTags({ outbound: direct, baggage: 'checked' })).toEqual([
-      { key: 'connection', category: 'direct', label: 'Diretto', icon: 'flight', color: 'primary' },
+      {
+        key: 'connection',
+        category: 'direct',
+        label: CONNECTION_LABELS.direct,
+        icon: 'flight',
+        color: 'primary',
+      },
       {
         key: 'baggage',
         category: 'baggage-checked',
-        label: 'Bagaglio da stiva',
+        label: BAGGAGE_LABELS.checked,
         icon: 'luggage',
         color: 'violet',
       },
     ]);
     expect(entryTags({ outbound: withStops, baggage: 'none' }).map((t) => t.label)).toEqual([
-      'Con scali',
-      'Nessun bagaglio',
+      CONNECTION_LABELS['with-stops'],
+      BAGGAGE_LABELS.none,
     ]);
   });
 
@@ -28,11 +35,11 @@ describe('entryTags', () => {
     expect(tags.map((t) => [t.label, t.category, t.color])).toEqual([
       ['Andata diretta', 'direct', 'primary'],
       ['Ritorno con scali', 'with-stops', 'orange'],
-      ['Nessun bagaglio', 'baggage-none', 'neutral'],
+      [BAGGAGE_LABELS.none, 'baggage-none', 'neutral'],
     ]);
     expect(
       entryTags({ outbound: withStops, inbound: direct, baggage: 'none' }).map((t) => t.label),
-    ).toEqual(['Andata con scali', 'Ritorno diretto', 'Nessun bagaglio']);
+    ).toEqual(['Andata con scali', 'Ritorno diretto', BAGGAGE_LABELS.none]);
     expect(new Set(tags.map((t) => t.key)).size).toBe(tags.length);
   });
 

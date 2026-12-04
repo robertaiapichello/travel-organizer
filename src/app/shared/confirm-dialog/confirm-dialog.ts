@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
+import { COMMON_LABELS } from '../labels';
 
 export interface ConfirmDialogData {
   title: string;
@@ -17,15 +18,16 @@ export interface ConfirmDialogData {
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>{{ data.message }}</mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button [mat-dialog-close]="false">Annulla</button>
+      <button mat-button [mat-dialog-close]="false">{{ labels.cancel }}</button>
       <button mat-flat-button [mat-dialog-close]="true" cdkFocusInitial>
-        {{ data.confirmLabel ?? 'Conferma' }}
+        {{ data.confirmLabel ?? labels.confirm }}
       </button>
     </mat-dialog-actions>
   `,
 })
 export class ConfirmDialog {
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  protected readonly labels = COMMON_LABELS;
 }
 
 /** Opens a confirmation dialog and resolves to true only if the user confirms. */

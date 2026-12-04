@@ -20,12 +20,15 @@ import {
 } from '../../../core/models/trip-rules';
 import type { FlightLeg, TripEntry } from '../../../core/models/trip.model';
 import {
+  COMMON_LABELS,
   dayOffsetLabel,
   deleteDestinationLabel,
   DESTINATION_TAGS_LABEL,
   editDestinationLabel,
+  ENTRY_CARD_LABELS,
   FLIGHT_LABELS,
   JOURNEY_LABELS,
+  PRICE_MODE_LABELS,
   stopoversLabel,
 } from '../../../shared/labels';
 import { entryTags } from '../../../shared/tags/entry-tags';
@@ -61,6 +64,9 @@ export class EntryCard {
 
   protected readonly tagsLabel = DESTINATION_TAGS_LABEL;
   protected readonly flightLabels = FLIGHT_LABELS;
+  protected readonly cardLabels = ENTRY_CARD_LABELS;
+  protected readonly priceLabels = PRICE_MODE_LABELS;
+  protected readonly common = COMMON_LABELS;
   protected readonly city = airportCity;
   protected readonly editLabel = editDestinationLabel;
   protected readonly deleteLabel = deleteDestinationLabel;

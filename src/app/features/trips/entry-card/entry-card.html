@@ -16,7 +16,7 @@
       @if (entry().returnDate) {
         – {{ entry().returnDate | date: 'dd/MM/yyyy' }}
       } @else {
-        · solo andata
+        {{ cardLabels.oneWaySuffix }}
       }
     </mat-card-subtitle>
   </mat-card-header>
@@ -24,7 +24,9 @@
   <mat-card-content>
     <p class="price">
       {{ displayedPrice() | currency }}
-      <span class="price-hint">{{ priceMode() === 'per-adult' ? 'a persona' : 'totale' }}</span>
+      <span class="price-hint">{{
+        priceMode() === 'per-adult' ? priceLabels.perAdultHint : priceLabels.totalHint
+      }}</span>
     </p>
     @for (leg of legs(); track leg.key) {
       <section class="leg" [attr.data-leg]="leg.key" [attr.aria-label]="leg.summary">
@@ -91,7 +93,7 @@
     @if (entry().link) {
       <a class="link" [href]="entry().link" target="_blank" rel="noopener noreferrer">
         <mat-icon aria-hidden="true">open_in_new</mat-icon>
-        Apri link
+        {{ cardLabels.openLink }}
       </a>
     }
   </mat-card-content>
@@ -103,7 +105,7 @@
       [attr.aria-label]="editLabel(entry().origin.iata, entry().destination.iata)"
     >
       <mat-icon>edit</mat-icon>
-      Modifica
+      {{ common.edit }}
     </button>
     <button
       mat-button
@@ -111,7 +113,7 @@
       [attr.aria-label]="deleteLabel(entry().origin.iata, entry().destination.iata)"
     >
       <mat-icon>delete</mat-icon>
-      Elimina
+      {{ common.delete }}
     </button>
   </mat-card-actions>
 </mat-card>

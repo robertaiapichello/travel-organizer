@@ -1,4 +1,7 @@
 import {
+  arrivalOffsetLabel,
+  deleteTripLabel,
+  editTripLabel,
   deleteDestinationLabel,
   deleteDestinationMessage,
   deleteTripMessage,
@@ -38,5 +41,16 @@ describe('trip summary labels', () => {
     expect(tripSummaryLabel(1, 1)).toBe('1 destinazione · 1 scalo');
     expect(tripSummaryLabel(3, 0)).toBe('3 destinazioni');
     expect(tripSummaryLabel(0, 0)).toBe('0 destinazioni');
+  });
+});
+
+describe('trip card and form labels', () => {
+  it('names the trip in the card buttons', () => {
+    expect(editTripLabel('Estate')).toBe('Modifica Estate');
+    expect(deleteTripLabel('Estate')).toBe('Elimina Estate');
+  });
+
+  it('formats the arrival offset of a leg', () => {
+    expect(arrivalOffsetLabel('+1')).toBe('arrivo +1');
   });
 });

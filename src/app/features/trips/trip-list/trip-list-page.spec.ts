@@ -9,6 +9,7 @@ import type { FlightLeg, Trip, TripEntry, TripStatus } from '../../../core/model
 import { STORAGE_PREFIX } from '../../../core/utils/stored-choice';
 import { TripActions } from '../trip-actions';
 import { TRIP_LIST_STATUS_KEY, TripListPage } from './trip-list-page';
+import { TRIP_LIST_LABELS, TRIP_STATUS_FILTER_LABELS } from '../../../shared/labels';
 
 function trip(name: string, status: TripStatus, updatedAt: string, notes?: string): Trip {
   return {
@@ -85,7 +86,7 @@ describe('TripListPage', () => {
   it('hides archived trips by default ("Attivi")', async () => {
     await render();
     expect(names()).toEqual(['Lisbona', 'Praga']);
-    expect(selectedChips().map(text)).toEqual(['Attivi']);
+    expect(selectedChips().map(text)).toEqual([TRIP_STATUS_FILTER_LABELS.active]);
   });
 
   it('filters by status and remembers the choice', async () => {
@@ -108,7 +109,7 @@ describe('TripListPage', () => {
   it('keeps the current filter when its chip is clicked again', async () => {
     await render();
     await pickStatus('active');
-    expect(selectedChips().map(text)).toEqual(['Attivi']);
+    expect(selectedChips().map(text)).toEqual([TRIP_STATUS_FILTER_LABELS.active]);
     expect(names()).toEqual(['Lisbona', 'Praga']);
   });
 
@@ -126,16 +127,16 @@ describe('TripListPage', () => {
 
   it('labels the search field and the status filter', async () => {
     await render();
-    expect(text(el().querySelector('.filters mat-label'))).toBe('Cerca viaggio');
+    expect(text(el().querySelector('.filters mat-label'))).toBe(TRIP_LIST_LABELS.search);
     expect(el().querySelector('mat-chip-listbox')!.getAttribute('aria-label')).toBe(
-      'Filtra per stato',
+      TRIP_LIST_LABELS.statusFilter,
     );
     expect([...el().querySelectorAll('mat-chip-option')].map(text)).toEqual([
-      'Attivi',
-      'Da organizzare',
-      'Organizzato',
-      'Archiviati',
-      'Tutti',
+      TRIP_STATUS_FILTER_LABELS.active,
+      TRIP_STATUS_FILTER_LABELS['to-organize'],
+      TRIP_STATUS_FILTER_LABELS.organized,
+      TRIP_STATUS_FILTER_LABELS.archived,
+      TRIP_STATUS_FILTER_LABELS.all,
     ]);
   });
 
@@ -167,7 +168,7 @@ describe('TripListPage', () => {
     await search('nowhere');
 
     expect(names()).toEqual([]);
-    expect(text(el().querySelector('.no-results p'))).toBe('Nessun viaggio corrisponde ai filtri.');
+    expect(text(el().querySelector('.no-results p'))).toBe(TRIP_LIST_LABELS.noMatches);
 
     el().querySelector<HTMLButtonElement>('.no-results button')!.click();
     await settle();
@@ -185,9 +186,7 @@ describe('TripListPage', () => {
     await render([]);
     expect(el().querySelector('.filters')).toBeNull();
     expect(el().querySelector('.no-results')).toBeNull();
-    expect(text(el().querySelector('.message'))).toBe(
-      'Nessun viaggio ancora. Inizia con “Nuovo viaggio”.',
-    );
+    expect(text(el().querySelector('.message'))).toBe(TRIP_LIST_LABELS.noTrips);
   });
 
   describe('trip summary on the cards', () => {

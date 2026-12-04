@@ -6,6 +6,7 @@ import { TEST_AIRPORTS } from '../../../core/airports/test-airports';
 import { testEntryDraft, testLeg } from '../../../core/models/test-entries';
 import type { TripEntry } from '../../../core/models/trip.model';
 import { EntryCard } from './entry-card';
+import { FLIGHT_LABELS, JOURNEY_LABELS } from '../../../shared/labels';
 
 registerLocaleData(localeIt);
 
@@ -97,8 +98,8 @@ describe('EntryCard', () => {
     it('round trip: the inbound flies the same airports reversed', () => {
       const el = render(ENTRY);
 
-      expect(text(leg(el, 'outbound')!.querySelector('.leg-title'))).toBe('Andata');
-      expect(text(leg(el, 'inbound')!.querySelector('.leg-title'))).toBe('Ritorno');
+      expect(text(leg(el, 'outbound')!.querySelector('.leg-title'))).toBe(FLIGHT_LABELS.outbound);
+      expect(text(leg(el, 'inbound')!.querySelector('.leg-title'))).toBe(FLIGHT_LABELS.inbound);
       expect(text(leg(el, 'inbound')!.querySelector('.airports'))).toBe('PRG east BRI');
       expect(text(leg(el, 'inbound')!.querySelector('.times'))).toBe('09:30 → 11:10');
     });
@@ -163,14 +164,14 @@ describe('EntryCard', () => {
       expect(icon.textContent?.trim()).toBe('swap_horiz');
       expect(icon.getAttribute('role')).toBe('img');
       expect(icon.getAttribute('aria-hidden')).toBe('false');
-      expect(icon.getAttribute('aria-label')).toBe('Andata e ritorno');
+      expect(icon.getAttribute('aria-label')).toBe(JOURNEY_LABELS.roundTrip);
     });
 
     it('is a single arrow labelled "Solo andata" for a one-way destination', () => {
       const icon = arrow(render(ONE_WAY));
 
       expect(icon.textContent?.trim()).toBe('east');
-      expect(icon.getAttribute('aria-label')).toBe('Solo andata');
+      expect(icon.getAttribute('aria-label')).toBe(JOURNEY_LABELS.oneWay);
     });
 
     it('shows the label as a tooltip', async () => {
@@ -181,7 +182,9 @@ describe('EntryCard', () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      expect(document.querySelector('.mat-mdc-tooltip')?.textContent).toContain('Solo andata');
+      expect(document.querySelector('.mat-mdc-tooltip')?.textContent).toContain(
+        JOURNEY_LABELS.oneWay,
+      );
     });
   });
 });

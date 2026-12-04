@@ -1,3 +1,4 @@
+import { ENTRY_FORM_LABELS } from '../../../shared/labels';
 /**
  * Test helper that drives the destination dialog through its DOM, like a user.
  * Used by unit tests only (never imported by application code).
@@ -93,8 +94,8 @@ export class EntryFormHarness {
 
   /** Fills a valid one-way BRI -> PRG destination on 10/05/2026, 07:00 -> 08:40, 300 €. */
   async fillValidOneWay(): Promise<void> {
-    await this.pickAirport('Partenza da', 'bari', 'BRI');
-    await this.pickAirport('Destinazione', 'prague', 'PRG');
+    await this.pickAirport(ENTRY_FORM_LABELS.origin, 'bari', 'BRI');
+    await this.pickAirport(ENTRY_FORM_LABELS.destination, 'prague', 'PRG');
     await this.type('input[formcontrolname="departureDate"]', '10/05/2026');
     await this.setTime('outbound', 'departureTime', '07:00');
     await this.setTime('outbound', 'arrivalTime', '08:40');

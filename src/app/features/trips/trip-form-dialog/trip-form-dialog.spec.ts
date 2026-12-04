@@ -2,6 +2,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { Trip, TripDraft } from '../../../core/models/trip.model';
 import { TripFormDialog, type TripFormDialogData } from './trip-form-dialog';
+import { TRIP_FORM_LABELS } from '../../../shared/labels';
 
 const TRIP: Trip = {
   id: 't1',
@@ -60,7 +61,7 @@ describe('TripFormDialog', () => {
     const requiredLabels = [...el().querySelectorAll('mat-form-field')]
       .filter((field) => field.querySelector('.mat-mdc-form-field-required-marker'))
       .map((field) => field.querySelector('mat-label')?.textContent?.trim());
-    expect(requiredLabels).toEqual(['Nome', 'Adulti']);
+    expect(requiredLabels).toEqual([TRIP_FORM_LABELS.name, TRIP_FORM_LABELS.adults]);
   });
 
   it('shows errors only once a field is edited, explaining the disabled button', () => {
@@ -69,15 +70,15 @@ describe('TripFormDialog', () => {
 
     type('name', 'x');
     type('name', '');
-    expect(errors()).toEqual(['Il nome è obbligatorio']);
+    expect(errors()).toEqual([TRIP_FORM_LABELS.nameRequired]);
 
     type('name', 'Lisbona');
     type('adults', '1.5');
     expect(saveButton().disabled).toBe(true);
-    expect(errors()).toEqual(['Deve essere un numero intero']);
+    expect(errors()).toEqual([TRIP_FORM_LABELS.adultsInteger]);
 
     type('adults', '0');
-    expect(errors()).toEqual(['Almeno 1 adulto']);
+    expect(errors()).toEqual([TRIP_FORM_LABELS.adultsMin]);
   });
 
   it('enables Save for a valid existing trip', () => {
@@ -92,7 +93,7 @@ describe('TripFormDialog', () => {
 
     expect(save).not.toHaveBeenCalled();
     expect(dialogRef.close).not.toHaveBeenCalled();
-    expect(errors()).toEqual(['Il nome è obbligatorio']);
+    expect(errors()).toEqual([TRIP_FORM_LABELS.nameRequired]);
   });
 
   it('disables Save while saving and closes with the saved trip', async () => {

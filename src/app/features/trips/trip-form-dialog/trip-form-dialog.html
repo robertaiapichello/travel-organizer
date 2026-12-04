@@ -1,18 +1,18 @@
-<h2 mat-dialog-title>{{ isEdit ? 'Modifica viaggio' : 'Nuovo viaggio' }}</h2>
+<h2 mat-dialog-title>{{ isEdit ? tripLabels.editTitle : tripLabels.createTitle }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <mat-dialog-content class="fields">
     <mat-form-field>
-      <mat-label>Nome</mat-label>
+      <mat-label>{{ labels.name }}</mat-label>
       <input matInput formControlName="name" [maxlength]="nameMaxLength" cdkFocusInitial />
       @if (form.controls.name.hasError('required')) {
-        <mat-error>Il nome è obbligatorio</mat-error>
+        <mat-error>{{ labels.nameRequired }}</mat-error>
       }
     </mat-form-field>
 
     <div class="row">
       <mat-form-field>
-        <mat-label>Stato</mat-label>
+        <mat-label>{{ labels.status }}</mat-label>
         <mat-select formControlName="status">
           @for (status of statuses; track status) {
             <mat-option [value]="status">{{ statusLabels[status] }}</mat-option>
@@ -21,7 +21,7 @@
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Adulti</mat-label>
+        <mat-label>{{ labels.adults }}</mat-label>
         <input
           matInput
           type="number"
@@ -31,26 +31,26 @@
           formControlName="adults"
         />
         @if (form.controls.adults.hasError('required')) {
-          <mat-error>Indica il numero di adulti</mat-error>
+          <mat-error>{{ labels.adultsRequired }}</mat-error>
         } @else if (form.controls.adults.hasError('min')) {
-          <mat-error>Almeno 1 adulto</mat-error>
+          <mat-error>{{ labels.adultsMin }}</mat-error>
         } @else if (form.controls.adults.hasError('integer')) {
-          <mat-error>Deve essere un numero intero</mat-error>
+          <mat-error>{{ labels.adultsInteger }}</mat-error>
         }
       </mat-form-field>
     </div>
 
     <mat-form-field>
-      <mat-label>Note</mat-label>
+      <mat-label>{{ labels.notes }}</mat-label>
       <textarea matInput formControlName="notes" rows="3"></textarea>
     </mat-form-field>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
     <button mat-button type="button" [mat-dialog-close]="undefined" [disabled]="saving()">
-      Annulla
+      {{ common.cancel }}
     </button>
     <!-- Disabled while invalid: browsers then also skip implicit submission on Enter. -->
-    <button mat-flat-button type="submit" [disabled]="saveDisabled()">Salva</button>
+    <button mat-flat-button type="submit" [disabled]="saveDisabled()">{{ common.save }}</button>
   </mat-dialog-actions>
 </form>

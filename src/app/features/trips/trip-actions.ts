@@ -6,9 +6,11 @@ import type { Trip, TripDraft, TripEntry, TripEntryDraft } from '../../core/mode
 import { TripStore } from '../../core/state/trip.store';
 import { confirm } from '../../shared/confirm-dialog/confirm-dialog';
 import {
+  COMMON_LABELS,
   DESTINATION_LABELS,
   deleteDestinationMessage,
   deleteTripMessage,
+  TRIP_LABELS,
 } from '../../shared/labels';
 import { EntryFormDialog, type EntryFormDialogData } from './entry-form-dialog/entry-form-dialog';
 import { TripFormDialog, type TripFormDialogData } from './trip-form-dialog/trip-form-dialog';
@@ -30,7 +32,7 @@ export class TripActions {
   async createTrip(): Promise<Trip | undefined> {
     const { save, saved } = this.dialogSave(
       (draft: TripDraft) => this.store.createTrip(draft),
-      'Viaggio creato',
+      TRIP_LABELS.created,
     );
     await this.openTripForm({ save });
     return saved();
@@ -39,7 +41,7 @@ export class TripActions {
   async editTrip(trip: Trip): Promise<Trip | undefined> {
     const { save, saved } = this.dialogSave(
       (draft: TripDraft) => this.store.updateTrip(trip.id, draft),
-      'Viaggio aggiornato',
+      TRIP_LABELS.updated,
     );
     await this.openTripForm({ trip, save });
     return saved();
@@ -48,9 +50,9 @@ export class TripActions {
   /** Resolves to true when the trip has been deleted. */
   async deleteTrip(trip: Trip): Promise<boolean> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Eliminare il viaggio?',
+      title: TRIP_LABELS.deleteConfirmTitle,
       message: deleteTripMessage(trip.name),
-      confirmLabel: 'Elimina',
+      confirmLabel: COMMON_LABELS.delete,
     });
     if (!confirmed) {
       return false;
@@ -58,7 +60,7 @@ export class TripActions {
     return (
       (await this.attempt(
         () => this.store.deleteTrip(trip.id).then(() => true),
-        'Viaggio eliminato',
+        TRIP_LABELS.deleted,
       )) ?? false
     );
   }
@@ -85,7 +87,7 @@ export class TripActions {
     const confirmed = await confirm(this.dialog, {
       title: DESTINATION_LABELS.deleteConfirmTitle,
       message: deleteDestinationMessage(entry.origin.iata, entry.destination.iata),
-      confirmLabel: 'Elimina',
+      confirmLabel: COMMON_LABELS.delete,
     });
     if (confirmed) {
       await this.attempt(
@@ -155,6 +157,6 @@ export class TripActions {
 
   private reportFailure(error: unknown): void {
     console.error(error);
-    this.snackBar.open('Operazione non riuscita. Riprova.', 'Chiudi', { duration: 5000 });
+    this.snackBar.open(COMMON_LABELS.operationFailed, COMMON_LABELS.close, { duration: 5000 });
   }
 }

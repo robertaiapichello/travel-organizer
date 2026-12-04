@@ -12,6 +12,12 @@ import type { Trip, TripEntry, TripEntryDraft } from '../../core/models/trip.mod
 import { TripStore } from '../../core/state/trip.store';
 import { EntryFormHarness } from './entry-form-dialog/entry-form-harness';
 import { TripActions } from './trip-actions';
+import {
+  COMMON_LABELS,
+  DESTINATION_LABELS,
+  ENTRY_FORM_LABELS,
+  TRIP_LABELS,
+} from '../../shared/labels';
 
 registerLocaleData(localeIt);
 
@@ -76,7 +82,9 @@ describe('TripActions (dialog wiring)', () => {
 
     const pending = actions.addEntry(trip);
     await waitFor('app-entry-form-dialog form');
-    expect(form.dialog().querySelector('h2')?.textContent).toContain('Nuova destinazione');
+    expect(form.dialog().querySelector('h2')?.textContent).toContain(
+      DESTINATION_LABELS.createTitle,
+    );
 
     await form.fillValidOneWay();
     await form.type('input[formcontrolname="returnDate"]', '17/05/2026');
@@ -89,7 +97,7 @@ describe('TripActions (dialog wiring)', () => {
     expect(entry?.inbound).toEqual(testLeg('09:30', '11:10'));
     expect(store.tripById(trip.id)()?.entries).toEqual([entry]);
     expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
-      'Destinazione aggiunta',
+      DESTINATION_LABELS.added,
     );
   });
 
@@ -110,7 +118,7 @@ describe('TripActions (dialog wiring)', () => {
     await settle();
 
     expect(form.dialog()).not.toBeNull();
-    expect(form.errors()).toContain("Il ritorno non può precedere l'andata");
+    expect(form.errors()).toContain(ENTRY_FORM_LABELS.returnBeforeDeparture);
     expect(store.tripById(trip.id)()?.entries).toEqual([]);
   });
 
@@ -156,7 +164,7 @@ describe('TripActions (dialog wiring)', () => {
     const closers: Record<string, (dialog: string) => void> = {
       'the Annulla button': (dialog) =>
         [...document.querySelectorAll<HTMLButtonElement>(`${dialog} button`)]
-          .find((b) => b.textContent?.trim() === 'Annulla')!
+          .find((b) => b.textContent?.trim() === COMMON_LABELS.cancel)!
           .click(),
       Esc: () =>
         document.body.dispatchEvent(
@@ -216,7 +224,7 @@ describe('TripActions (dialog wiring)', () => {
 
       expect(await pending).toMatchObject({ name: 'Lisbona 2026' });
       expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
-        'Viaggio aggiornato',
+        TRIP_LABELS.updated,
       );
     });
 
@@ -230,7 +238,7 @@ describe('TripActions (dialog wiring)', () => {
 
       expect(await pending).toMatchObject({ id: entry.id, totalPrice: 320 });
       expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
-        'Destinazione aggiornata',
+        DESTINATION_LABELS.updated,
       );
     });
 

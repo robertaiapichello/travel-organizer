@@ -3,10 +3,10 @@
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <mat-dialog-content class="fields">
     <div class="row">
-      <app-airport-field [control]="form.controls.origin" label="Partenza da" />
+      <app-airport-field [control]="form.controls.origin" [label]="labels.origin" />
       <app-airport-field
         [control]="form.controls.destination"
-        label="Destinazione"
+        [label]="labels.destination"
         [errorStateMatcher]="matchers.destination"
         [extraError]="form.hasError('sameAirport') ? airportLabels.sameAirport : null"
       />
@@ -14,41 +14,41 @@
 
     <div class="row">
       <mat-form-field>
-        <mat-label>Data di andata</mat-label>
+        <mat-label>{{ labels.departureDate }}</mat-label>
         <input
           matInput
           [matDatepicker]="departurePicker"
           formControlName="departureDate"
-          placeholder="gg/mm/aaaa"
+          [placeholder]="common.datePlaceholder"
         />
         <mat-datepicker-toggle matIconSuffix [for]="departurePicker" />
         <mat-datepicker #departurePicker />
         @if (form.controls.departureDate.hasError('matDatepickerParse')) {
-          <mat-error>Data non valida (gg/mm/aaaa)</mat-error>
+          <mat-error>{{ common.invalidDate }}</mat-error>
         } @else if (form.controls.departureDate.hasError('required')) {
-          <mat-error>La data di andata è obbligatoria</mat-error>
+          <mat-error>{{ labels.departureDateRequired }}</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Data di ritorno (facoltativa)</mat-label>
+        <mat-label>{{ labels.returnDate }}</mat-label>
         <input
           matInput
           [matDatepicker]="returnPicker"
           [min]="form.controls.departureDate.value"
           [errorStateMatcher]="matchers.returnDate"
           formControlName="returnDate"
-          placeholder="gg/mm/aaaa"
+          [placeholder]="common.datePlaceholder"
           (dateChange)="onReturnDateCommitted()"
         />
         <mat-datepicker-toggle matIconSuffix [for]="returnPicker" />
         <mat-datepicker #returnPicker />
         @if (form.controls.returnDate.hasError('matDatepickerParse')) {
-          <mat-error>Data non valida (gg/mm/aaaa)</mat-error>
+          <mat-error>{{ common.invalidDate }}</mat-error>
         } @else if (
           form.hasError('dateRange') || form.controls.returnDate.hasError('matDatepickerMin')
         ) {
-          <mat-error>Il ritorno non può precedere l'andata</mat-error>
+          <mat-error>{{ labels.returnBeforeDeparture }}</mat-error>
         }
       </mat-form-field>
     </div>
@@ -101,7 +101,7 @@
               <mat-hint class="total">
                 {{ flightLabels.totalDuration }}: {{ formatDuration(leg.info.total) }}
                 @if (dayOffsetLabel(leg.info.dayOffset); as offset) {
-                  · arrivo {{ offset }}
+                  · {{ arrivalOffsetLabel(offset) }}
                 }
               </mat-hint>
             }
@@ -156,7 +156,11 @@
                 </div>
                 <p class="layover" aria-live="polite">
                   {{ flightLabels.layover }}:
-                  {{ leg.info.layovers[i] !== null ? formatDuration(leg.info.layovers[i]!) : '—' }}
+                  {{
+                    leg.info.layovers[i] !== null
+                      ? formatDuration(leg.info.layovers[i]!)
+                      : common.notAvailable
+                  }}
                 </p>
               </fieldset>
             } @empty {
@@ -173,7 +177,7 @@
 
     <div class="row">
       <mat-form-field>
-        <mat-label>Prezzo totale</mat-label>
+        <mat-label>{{ labels.totalPrice }}</mat-label>
         <input
           matInput
           type="number"
@@ -183,16 +187,16 @@
           formControlName="totalPrice"
         />
         <span matTextSuffix>&nbsp;€</span>
-        <mat-hint>Totale per tutti gli adulti del viaggio</mat-hint>
+        <mat-hint>{{ labels.totalPriceHint }}</mat-hint>
         @if (form.controls.totalPrice.hasError('required')) {
-          <mat-error>Il prezzo è obbligatorio</mat-error>
+          <mat-error>{{ labels.priceRequired }}</mat-error>
         } @else if (form.controls.totalPrice.hasError('min')) {
-          <mat-error>Il prezzo non può essere negativo</mat-error>
+          <mat-error>{{ labels.priceNegative }}</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Bagaglio</mat-label>
+        <mat-label>{{ labels.baggage }}</mat-label>
         <mat-select formControlName="baggage">
           @for (option of baggageOptions; track option) {
             <mat-option [value]="option">{{ baggageLabels[option] }}</mat-option>
@@ -202,31 +206,31 @@
     </div>
 
     <mat-form-field>
-      <mat-label>Link</mat-label>
+      <mat-label>{{ labels.link }}</mat-label>
       <input
         matInput
         type="url"
         inputmode="url"
         formControlName="link"
-        placeholder="https://…"
+        [placeholder]="labels.linkPlaceholder"
         [errorStateMatcher]="matchers.link"
       />
       @if (form.controls.link.hasError('url')) {
-        <mat-error>Inserisci un indirizzo valido (http:// o https://)</mat-error>
+        <mat-error>{{ labels.linkInvalid }}</mat-error>
       }
     </mat-form-field>
 
     <mat-form-field>
-      <mat-label>Note</mat-label>
+      <mat-label>{{ labels.notes }}</mat-label>
       <textarea matInput formControlName="notes" rows="3"></textarea>
     </mat-form-field>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
     <button mat-button type="button" [mat-dialog-close]="undefined" [disabled]="saving()">
-      Annulla
+      {{ common.cancel }}
     </button>
     <!-- Disabled while invalid: browsers then also skip implicit submission on Enter. -->
-    <button mat-flat-button type="submit" [disabled]="saveDisabled()">Salva</button>
+    <button mat-flat-button type="submit" [disabled]="saveDisabled()">{{ common.save }}</button>
   </mat-dialog-actions>
 </form>
