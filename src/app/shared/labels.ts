@@ -19,6 +19,12 @@ export const CONNECTION_LABELS = {
   'with-stops': 'Con scali',
 } as const;
 
+/** Journey type of a destination, used as accessible label and tooltip of the route arrow. */
+export const JOURNEY_LABELS = {
+  roundTrip: 'Andata e ritorno',
+  oneWay: 'Solo andata',
+} as const;
+
 /** Accessible name of the tag group on a destination card. */
 export const DESTINATION_TAGS_LABEL = 'Caratteristiche';
 

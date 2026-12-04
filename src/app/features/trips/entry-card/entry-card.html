@@ -2,7 +2,13 @@
   <mat-card-header>
     <mat-card-title class="route">
       <span>{{ entry().origin }}</span>
-      <mat-icon aria-label="verso">arrow_forward</mat-icon>
+      <mat-icon
+        role="img"
+        aria-hidden="false"
+        [attr.aria-label]="journey().label"
+        [matTooltip]="journey().label"
+        >{{ journey().icon }}</mat-icon
+      >
       <span>{{ entry().destination }}</span>
     </mat-card-title>
     <mat-card-subtitle>

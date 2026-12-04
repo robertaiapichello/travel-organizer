@@ -21,6 +21,8 @@ const ENTRY: TripEntry = {
 describe('EntryCard', () => {
   let fixture: ComponentFixture<EntryCard>;
 
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove()));
+
   function render(entry: TripEntry): HTMLElement {
     TestBed.configureTestingModule({
       imports: [EntryCard],
@@ -68,5 +70,36 @@ describe('EntryCard', () => {
       'Modifica destinazione Bari → Lisbona',
       'Elimina destinazione Bari → Lisbona',
     ]);
+  });
+
+  describe('route arrow', () => {
+    const arrow = (el: HTMLElement) => el.querySelector<HTMLElement>('.route mat-icon')!;
+
+    it('is a double arrow labelled "Andata e ritorno" when there is a return date', () => {
+      const icon = arrow(render(ENTRY));
+
+      expect(icon.textContent?.trim()).toBe('swap_horiz');
+      expect(icon.getAttribute('role')).toBe('img');
+      expect(icon.getAttribute('aria-hidden')).toBe('false');
+      expect(icon.getAttribute('aria-label')).toBe('Andata e ritorno');
+    });
+
+    it('is a single arrow labelled "Solo andata" for a one-way destination', () => {
+      const icon = arrow(render({ ...ENTRY, returnDate: undefined }));
+
+      expect(icon.textContent?.trim()).toBe('east');
+      expect(icon.getAttribute('aria-label')).toBe('Solo andata');
+    });
+
+    it('shows the label as a tooltip', async () => {
+      const icon = arrow(render({ ...ENTRY, returnDate: undefined }));
+
+      icon.dispatchEvent(new MouseEvent('mouseenter'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(document.querySelector('.mat-mdc-tooltip')?.textContent).toContain('Solo andata');
+    });
   });
 });
