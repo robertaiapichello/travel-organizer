@@ -1,0 +1,113 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Modifica tratta' : 'Nuova tratta' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content class="fields">
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Partenza da</mat-label>
+        <input matInput formControlName="origin" [maxlength]="placeMaxLength" cdkFocusInitial />
+        @if (form.controls.origin.hasError('required')) {
+          <mat-error>L'origine è obbligatoria</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Destinazione</mat-label>
+        <input matInput formControlName="destination" [maxlength]="placeMaxLength" />
+        @if (form.controls.destination.hasError('required')) {
+          <mat-error>La destinazione è obbligatoria</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Data di andata</mat-label>
+        <input
+          matInput
+          [matDatepicker]="departurePicker"
+          formControlName="departureDate"
+          placeholder="gg/mm/aaaa"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="departurePicker" />
+        <mat-datepicker #departurePicker />
+        @if (form.controls.departureDate.hasError('matDatepickerParse')) {
+          <mat-error>Data non valida (gg/mm/aaaa)</mat-error>
+        } @else if (form.controls.departureDate.hasError('required')) {
+          <mat-error>La data di andata è obbligatoria</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Data di ritorno (facoltativa)</mat-label>
+        <input
+          matInput
+          [matDatepicker]="returnPicker"
+          [min]="form.controls.departureDate.value"
+          [errorStateMatcher]="returnDateErrorMatcher"
+          formControlName="returnDate"
+          placeholder="gg/mm/aaaa"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="returnPicker" />
+        <mat-datepicker #returnPicker />
+        @if (form.controls.returnDate.hasError('matDatepickerParse')) {
+          <mat-error>Data non valida (gg/mm/aaaa)</mat-error>
+        } @else if (
+          form.hasError('dateRange') || form.controls.returnDate.hasError('matDatepickerMin')
+        ) {
+          <mat-error>Il ritorno non può precedere l'andata</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Prezzo totale</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="decimal"
+          min="0"
+          step="0.01"
+          formControlName="totalPrice"
+        />
+        <span matTextSuffix>&nbsp;€</span>
+        <mat-hint>Totale per tutti gli adulti del viaggio</mat-hint>
+        @if (form.controls.totalPrice.hasError('required')) {
+          <mat-error>Il prezzo è obbligatorio</mat-error>
+        } @else if (form.controls.totalPrice.hasError('min')) {
+          <mat-error>Il prezzo non può essere negativo</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Bagaglio</mat-label>
+        <mat-select formControlName="baggage">
+          @for (option of baggageOptions; track option) {
+            <mat-option [value]="option">{{ baggageLabels[option] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <mat-slide-toggle class="toggle" formControlName="direct">Volo diretto</mat-slide-toggle>
+
+    <mat-form-field>
+      <mat-label>Link</mat-label>
+      <input matInput type="url" inputmode="url" formControlName="link" placeholder="https://…" />
+      @if (form.controls.link.hasError('url')) {
+        <mat-error>Inserisci un indirizzo valido (http:// o https://)</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Note</mat-label>
+      <textarea matInput formControlName="notes" rows="3"></textarea>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annulla</button>
+    <button mat-flat-button type="submit">Salva</button>
+  </mat-dialog-actions>
+</form>

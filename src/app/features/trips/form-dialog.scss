@@ -1,0 +1,30 @@
+// Shared layout for the trip and entry form dialogs (mobile first).
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0 16px;
+
+  > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  @media (min-width: 600px) {
+    flex-direction: row;
+  }
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.toggle {
+  margin: 4px 0 20px;
+}

@@ -1,0 +1,78 @@
+<a mat-button routerLink="/trips" class="back">
+  <mat-icon>arrow_back</mat-icon>
+  Tutti i viaggi
+</a>
+
+@if (store.loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Caricamento viaggio" />
+}
+
+@if (trip(); as trip) {
+  <header class="trip-header">
+    <div class="heading">
+      <h1>{{ trip.name }}</h1>
+      <div class="meta">
+        <mat-chip-set aria-label="Stato">
+          <mat-chip>{{ statusLabels[trip.status] }}</mat-chip>
+        </mat-chip-set>
+        <span>
+          <mat-icon aria-hidden="true">group</mat-icon>
+          {{ adultsLabel(trip.adults) }}
+        </span>
+      </div>
+      @if (trip.notes) {
+        <p class="notes">{{ trip.notes }}</p>
+      }
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button (click)="actions.editTrip(trip)">
+        <mat-icon>edit</mat-icon>
+        Modifica
+      </button>
+      <button mat-stroked-button (click)="deleteTrip(trip)">
+        <mat-icon>delete</mat-icon>
+        Elimina
+      </button>
+    </div>
+  </header>
+
+  <section aria-labelledby="entries-title">
+    <div class="entries-toolbar">
+      <h2 id="entries-title">Tratte</h2>
+      <mat-button-toggle-group
+        [value]="priceMode()"
+        (change)="priceMode.set($event.value)"
+        aria-label="Visualizzazione prezzi"
+        hideSingleSelectionIndicator
+      >
+        <mat-button-toggle value="total">Totale</mat-button-toggle>
+        <mat-button-toggle value="per-adult">Per adulto</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button mat-flat-button (click)="actions.addEntry(trip)">
+        <mat-icon>add</mat-icon>
+        Aggiungi tratta
+      </button>
+    </div>
+
+    <div class="entries">
+      @for (entry of entries(); track entry.id) {
+        <app-entry-card
+          [entry]="entry"
+          [adults]="trip.adults"
+          [priceMode]="priceMode()"
+          (edit)="actions.editEntry(trip, entry)"
+          (remove)="actions.removeEntry(trip, entry)"
+        />
+      } @empty {
+        <p class="message">Nessuna tratta. Aggiungi la prima con “Aggiungi tratta”.</p>
+      }
+    </div>
+  </section>
+} @else if (store.loaded()) {
+  <p class="message">Viaggio non trovato.</p>
+} @else if (store.error()) {
+  <p class="message" role="alert">
+    Impossibile caricare il viaggio.
+    <button mat-button (click)="store.load()">Riprova</button>
+  </p>
+}

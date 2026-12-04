@@ -1,0 +1,56 @@
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-card-title class="route">
+      <span>{{ entry().origin }}</span>
+      <mat-icon aria-label="verso">arrow_forward</mat-icon>
+      <span>{{ entry().destination }}</span>
+    </mat-card-title>
+    <mat-card-subtitle>
+      {{ entry().departureDate | date: 'dd/MM/yyyy' }}
+      @if (entry().returnDate) {
+        – {{ entry().returnDate | date: 'dd/MM/yyyy' }}
+      } @else {
+        · solo andata
+      }
+    </mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    <p class="price">
+      {{ displayedPrice() | currency }}
+      <span class="price-hint">{{ priceMode() === 'per-adult' ? 'a persona' : 'totale' }}</span>
+    </p>
+    <ul class="facts">
+      <li>
+        <mat-icon aria-hidden="true">{{
+          entry().direct ? 'flight' : 'connecting_airports'
+        }}</mat-icon>
+        {{ entry().direct ? 'Diretto' : 'Con scali' }}
+      </li>
+      <li>
+        <mat-icon aria-hidden="true">luggage</mat-icon>
+        {{ baggageLabels[entry().baggage] }}
+      </li>
+    </ul>
+    @if (entry().notes) {
+      <p class="notes">{{ entry().notes }}</p>
+    }
+    @if (entry().link) {
+      <a class="link" [href]="entry().link" target="_blank" rel="noopener noreferrer">
+        <mat-icon aria-hidden="true">open_in_new</mat-icon>
+        Apri link
+      </a>
+    }
+  </mat-card-content>
+
+  <mat-card-actions align="end">
+    <button mat-button (click)="edit.emit()">
+      <mat-icon>edit</mat-icon>
+      Modifica
+    </button>
+    <button mat-button (click)="remove.emit()">
+      <mat-icon>delete</mat-icon>
+      Elimina
+    </button>
+  </mat-card-actions>
+</mat-card>
