@@ -3,8 +3,10 @@ import localeIt from '@angular/common/locales/it';
 import {
   type ApplicationConfig,
   DEFAULT_CURRENCY_CODE,
+  inject,
   isDevMode,
   LOCALE_ID,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
@@ -13,6 +15,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { LocalTripRepository } from './core/data/local-trip.repository';
 import { TRIP_REPOSITORY } from './core/data/trip.repository';
+import { AppUpdateService } from './core/pwa/app-update.service';
 
 registerLocaleData(localeIt);
 
@@ -30,5 +33,7 @@ export const appConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
+    // "Nuova versione disponibile" snack bar when the service worker has a new version.
+    provideAppInitializer(() => inject(AppUpdateService).start()),
   ],
 };

@@ -1,0 +1,8 @@
+<!-- App icon, "maskable" purpose and apple-touch-icon: full bleed, the plane stays
+     well inside the central safe zone (circle of 40% radius). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#005cbb"/>
+  <g transform="translate(256 256) rotate(45) scale(2.9) translate(-50 -50)">
+    <path fill="#ffffff" d="M50 6C54 6 56 10 56 16L56 38 92 60 92 69 56 58 56 80 66 88 66 94 50 89 34 94 34 88 44 80 44 58 8 69 8 60 44 38 44 16C44 10 46 6 50 6Z"/>
+  </g>
+</svg>

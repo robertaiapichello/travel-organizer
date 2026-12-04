@@ -17,6 +17,12 @@ export const APP_LABELS = {
   tripDetailTitle: 'Dettaglio viaggio · Travel Organizer',
 } as const;
 
+/** New app version downloaded by the service worker (snack bar). */
+export const APP_UPDATE_LABELS = {
+  available: 'Nuova versione disponibile',
+  reload: 'Aggiorna',
+} as const;
+
 /** Generic actions and messages shared by several screens. */
 export const COMMON_LABELS = {
   edit: 'Modifica',
