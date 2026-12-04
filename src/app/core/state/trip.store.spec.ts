@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { InMemoryTripRepository } from '../data/in-memory-trip.repository';
 import { TRIP_REPOSITORY, type TripRepository } from '../data/trip.repository';
-import { pricePerAdult } from '../models/trip-rules';
-import { TEST_AIRPORTS } from '../airports/test-airports';
-import { testEntryDraft, testLeg } from '../models/test-entries';
+import { pricePerAdult } from '../models/trip-rules.util';
+import { TEST_AIRPORTS } from '../airports/test-airports.fixture';
+import { testEntryDraft, testLeg } from '../models/test-entries.fixture';
 import type { Trip, TripEntryDraft } from '../models/trip.model';
 import { TripStore } from './trip.store';
 

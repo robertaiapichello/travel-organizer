@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal, type Signal } from '@angular/core';
 import { TRIP_REPOSITORY } from '../data/trip.repository';
-import { entryLegsProblem, isValidAdults, isValidDateRange } from '../models/trip-rules';
+import { entryLegsProblem, isValidAdults, isValidDateRange } from '../models/trip-rules.util';
 import type { Trip, TripDraft, TripEntry, TripEntryDraft } from '../models/trip.model';
 
 /** Application state for trips. Persists every change through TRIP_REPOSITORY before updating state. */

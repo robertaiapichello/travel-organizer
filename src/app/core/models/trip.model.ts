@@ -26,7 +26,7 @@ export interface Stopover {
  * Times are "HH:mm", local time at the respective airport: departureTime at the
  * leg's departure airport, arrivalTime at its arrival airport. Each time is the first
  * occurrence of that wall-clock time strictly after the previous time of the leg
- * (see resolveLeg in trip-rules), which covers overnight flights and time-zone
+ * (see resolveLeg in trip-rules.util), which covers overnight flights and time-zone
  * changes without extra dates. Known limitation: a single flight segment or layover
  * longer than 24 h cannot be expressed.
  */

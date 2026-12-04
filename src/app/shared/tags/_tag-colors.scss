@@ -1,4 +1,4 @@
-// Fixed tag colours. The category -> colour mapping lives in entry-tags.ts
+// Fixed tag colours. The category -> colour mapping lives in entry-tags.util.ts
 // (ENTRY_TAG_COLORS); this file defines the value of each colour once, as CSS
 // custom properties, and applies them to <mat-chip class="app-tag app-tag-<colour>">.
 //
@@ -10,7 +10,7 @@
 // primary 7.26 / 7.26, neutral 7.22 / 9.51, orange 13.33 / 7.27,
 // cyan 15.08 / 7.26, violet 13.28 / 7.23, rose 13.25 / 7.22.
 // Re-check these when the palette or the theme's primary colour changes.
-// The keys MUST match the TagColor type in entry-tags.ts.
+// The keys MUST match the TagColor type in entry-tags.util.ts.
 @use 'sass:map';
 @use '@angular/material' as mat;
 

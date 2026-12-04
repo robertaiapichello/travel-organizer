@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Trip } from '../models/trip.model';
-import { migrateTripToV2 } from './trip-migrations';
+import { migrateTripToV2 } from './trip-migrations.util';
 import type { TripRepository } from './trip.repository';
 
 const DB_NAME = 'travel-organizer';
