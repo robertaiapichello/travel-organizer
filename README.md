@@ -36,6 +36,21 @@ tap **Aggiorna** to switch to it.
   ("3 di 8 destinazioni") is shown while a filter is active. Prices can be shown as a total
   or per adult.
 
+## Firebase configuration
+
+The web app configuration of the Firebase project lives in
+[`src/app/core/firebase/firebase.config.ts`](src/app/core/firebase/firebase.config.ts). The
+committed file holds placeholders (`REPLACE_WITH_YOUR_...`): replace them with the values from
+**Firebase console → Project settings → General → Your apps → SDK setup and configuration →
+Config**. With the placeholders the app builds, the tests pass and the app starts, but signing
+in fails.
+
+> **The Firebase web config is public by design.** `apiKey`, `projectId`, `appId` and the
+> other values only identify the Firebase project; every visitor's browser downloads them
+> anyway. They are not secrets and committing them is fine. Security comes from Firebase
+> Authentication and the Firestore security rules (`firestore.rules`), which decide who can
+> read and write the data.
+
 ## Run, test and build
 
 Requirements: Node.js as in [`.nvmrc`](.nvmrc) (Angular 22 needs `^22.22.3 || ^24.15.0`; with
