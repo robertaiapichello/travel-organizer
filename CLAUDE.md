@@ -5,10 +5,43 @@
 - Angular 22, standalone components only (no NgModules), signals for state, `OnPush`
   change detection everywhere (enforced by ESLint).
 - Angular Material (M3) for the UI, Reactive Forms for forms.
-- Trips are stored in the browser's IndexedDB (`idb`) behind the `TripRepository`
-  interface (`TRIP_REPOSITORY` token); `TripStore` holds the state as signals.
+- Firebase modular JS SDK used directly (no `@angular/fire`), through thin providers:
+  Firebase Authentication (email/password) and Cloud Firestore. See "Firebase" below.
+- Trips are stored behind the `TripRepository` interface (`TRIP_REPOSITORY` token),
+  implemented by `FirestoreTripRepository`; `TripStore` holds the state as signals.
 - Unit tests with Vitest (`@angular/build:unit-test`, jsdom).
 - PWA via `@angular/service-worker`.
+
+## Firebase
+
+- **Config**: `src/app/core/firebase/firebase.config.ts` (web config, public by design).
+  Placeholders are committed; the owner fills in the real values. `FIREBASE_APP`,
+  `AUTH_SDK` and `TRIP_DOCUMENT_STORE` have no default factory: only `app.config.ts`
+  binds the real SDK, so unit tests can never initialise Firebase. Tests use
+  `FakeAuthSdk` / `provideFakeAuth()` (`core/auth/fake-auth-sdk.fixture.ts`),
+  `InMemoryTripRepository`, or a fake `TripDocumentStore`.
+- **Auth**: `AuthService` (signals `user`, `status` 'loading' | 'signedIn' |
+  'signedOut', `uid`) over the `AUTH_SDK` port (`firebase-auth.config.ts`). No sign-up
+  UI. Every route except `/login` sits under `authGuard`; `/login` has `guestGuard`.
+  Firebase error codes are mapped to Italian in `auth-errors.util.ts`, never revealing
+  whether an account exists. `SessionService` resets `TripStore` and opens `/login` on
+  sign-out.
+- **Repository**: one Firestore document per trip at `users/{uid}/trips/{tripId}`,
+  destinations embedded, dates as ISO strings (never Timestamps). Map with
+  `tripToFirestore` / `tripFromFirestore` (strips `undefined`, which Firestore rejects).
+  Trips over `TRIP_DOCUMENT_MAX_BYTES` are refused with a `UserFacingError`. The SDK is
+  touched only in `firestore-trip-document-store.util.ts`, loaded with a dynamic import
+  after login: never import `firebase/firestore` statically elsewhere.
+- **Offline / freshness**: persistent multi-tab local cache; writes wait for the server
+  at most 2 s. No realtime listeners: last write wins per trip; `ForegroundRefreshService`
+  reloads on `visibilitychange`, at most every 30 s.
+- **Security rules**: `firestore.rules` at the repo root, published from the console.
+  Keep the `REPLACE_WITH_YOUR_UID` placeholder in the repo.
+- **No secrets in the repo**: the web config is not a secret, but service-account keys,
+  `.env` files and the owner's UID never get committed.
+- **Bundle budget**: the initial bundle must stay under 500 kB. Firebase Auth is in
+  it; keep Firestore, the trip store and Material overlays (menus, dialogs, snack bars)
+  out of it (lazy routes, `@defer`, dynamic imports).
 
 ## Language
 
