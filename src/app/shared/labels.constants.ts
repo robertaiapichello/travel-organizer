@@ -15,6 +15,7 @@ export const APP_LABELS = {
   brand: 'Travel Organizer',
   tripListTitle: 'Viaggi · Travel Organizer',
   tripDetailTitle: 'Dettaglio viaggio · Travel Organizer',
+  loginTitle: 'Accedi · Travel Organizer',
 } as const;
 
 /** New app version downloaded by the service worker (snack bar). */
@@ -54,6 +55,46 @@ export const DATEPICKER_LABELS = {
   nextMultiYear: '24 anni successivi',
   switchToMonthView: 'Scegli data',
   switchToMultiYearView: 'Scegli mese e anno',
+} as const;
+
+// ---------------------------------------------------------------------------------------
+// Authentication
+// ---------------------------------------------------------------------------------------
+
+/** Account menu of the toolbar and the loading state while the session is restored. */
+export const AUTH_LABELS = {
+  /** Accessible name of the progress bar shown while the saved session is restored. */
+  checkingSession: "Verifica dell'accesso in corso",
+  accountMenu: 'Account',
+  logout: 'Esci',
+  logoutFailed: 'Uscita non riuscita. Riprova.',
+} as const;
+
+/** "Account: anna@example.com": accessible name of the account menu button. */
+export function accountMenuLabel(email: string | null): string {
+  return email ? `${AUTH_LABELS.accountMenu}: ${email}` : AUTH_LABELS.accountMenu;
+}
+
+/** Login page: form, password reset and error messages (never tell whether an email exists). */
+export const LOGIN_LABELS = {
+  title: 'Accedi',
+  email: 'Email',
+  emailRequired: "L'email è obbligatoria",
+  emailInvalid: 'Inserisci un indirizzo email valido',
+  password: 'Password',
+  passwordRequired: 'La password è obbligatoria',
+  showPassword: 'Mostra password',
+  hidePassword: 'Nascondi password',
+  submit: 'Accedi',
+  forgotPassword: 'Password dimenticata?',
+  resetNeedsEmail: 'Inserisci la tua email qui sopra, poi scegli “Password dimenticata?”.',
+  resetSent:
+    "Se l'indirizzo corrisponde a un account, riceverai a breve un'email con il link per reimpostare la password.",
+  resetFailed: "Invio dell'email non riuscito. Riprova.",
+  wrongCredentials: 'Email o password non corretti.',
+  tooManyAttempts: 'Troppi tentativi. Attendi qualche minuto e riprova.',
+  networkError: 'Connessione assente. Controlla la rete e riprova.',
+  genericError: 'Accesso non riuscito. Riprova.',
 } as const;
 
 // ---------------------------------------------------------------------------------------

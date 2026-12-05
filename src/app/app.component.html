@@ -1,6 +1,20 @@
 <mat-toolbar class="toolbar">
   <a routerLink="/trips" class="brand">{{ labels.brand }}</a>
+  @if (auth.user(); as user) {
+    <!-- Deferred: the menu and overlay code are only needed once signed in. -->
+    @defer {
+      <app-account-menu [email]="user.email" />
+    }
+  }
 </mat-toolbar>
+
+@if (auth.status() === 'loading') {
+  <!-- Restoring the saved session: nothing is routed yet (authGuard waits), so no login flash.
+       A CSS bar instead of mat-progress-bar keeps the initial bundle small. -->
+  <div class="session-progress" role="progressbar" [attr.aria-label]="authLabels.checkingSession">
+    <div class="session-progress-bar"></div>
+  </div>
+}
 
 <main class="content">
   <router-outlet />

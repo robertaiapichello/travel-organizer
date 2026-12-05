@@ -1,4 +1,5 @@
 import {
+  accountMenuLabel,
   arrivalOffsetLabel,
   deleteTripLabel,
   editTripLabel,
@@ -52,5 +53,12 @@ describe('trip card and form labels', () => {
 
   it('formats the arrival offset of a leg', () => {
     expect(arrivalOffsetLabel('+1')).toBe('arrivo +1');
+  });
+});
+
+describe('account labels', () => {
+  it('names the signed-in email on the account menu button', () => {
+    expect(accountMenuLabel('anna@example.com')).toBe('Account: anna@example.com');
+    expect(accountMenuLabel(null)).toBe('Account');
   });
 });

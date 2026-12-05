@@ -1,0 +1,5 @@
+// The email item is disabled because it is information, not an action: keep it readable.
+// (Declared in this template, so the encapsulated selector also matches in the overlay.)
+.account-email.mat-mdc-menu-item[disabled] {
+  opacity: 1;
+}

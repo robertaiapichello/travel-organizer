@@ -14,9 +14,46 @@
 }
 
 .brand {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: inherit;
   text-decoration: none;
   font: var(--mat-sys-title-large);
+}
+
+// Indeterminate progress bar shown while the saved session is restored.
+.session-progress {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  background-color: var(--mat-sys-primary-container);
+}
+
+.session-progress-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background-color: var(--mat-sys-primary);
+  animation: session-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes session-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-progress-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
 }
 
 .content {

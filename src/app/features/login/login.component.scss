@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.login {
+  max-width: 420px;
+  margin: 32px auto 0;
+}
+
+h1 {
+  margin: 8px 0 24px;
+  font: var(--mat-sys-headline-small);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.message {
+  margin: 0 0 12px;
+  font: var(--mat-sys-body-medium);
+
+  &.error {
+    color: var(--mat-sys-error);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.forgot {
+  margin-inline-start: -12px;
+}

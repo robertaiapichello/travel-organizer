@@ -1,0 +1,72 @@
+<mat-card class="login" appearance="outlined">
+  <mat-card-content>
+    <h1>{{ labels.title }}</h1>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ labels.email }}</mat-label>
+        <input
+          matInput
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          inputmode="email"
+          [errorStateMatcher]="emailErrorMatcher"
+        />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>{{ labels.emailRequired }}</mat-error>
+        } @else if (form.controls.email.hasError('email')) {
+          <mat-error>{{ labels.emailInvalid }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ labels.password }}</mat-label>
+        <input
+          matInput
+          [type]="passwordVisible() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          [attr.aria-label]="passwordVisible() ? labels.hidePassword : labels.showPassword"
+          [attr.aria-pressed]="passwordVisible()"
+          (click)="togglePasswordVisibility()"
+        >
+          <mat-icon aria-hidden="true">{{
+            passwordVisible() ? 'visibility_off' : 'visibility'
+          }}</mat-icon>
+        </button>
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>{{ labels.passwordRequired }}</mat-error>
+        }
+      </mat-form-field>
+
+      @if (error(); as message) {
+        <p class="message error" role="alert">{{ message }}</p>
+      }
+      @if (notice(); as message) {
+        <p class="message" role="status">{{ message }}</p>
+      }
+
+      <div class="actions">
+        <button
+          mat-button
+          type="button"
+          class="forgot"
+          [disabled]="sendingReset()"
+          (click)="sendPasswordReset()"
+        >
+          {{ labels.forgotPassword }}
+        </button>
+        <!-- Disabled while invalid: browsers then also skip implicit submission on Enter. -->
+        <button mat-flat-button type="submit" [disabled]="submitDisabled()">
+          {{ labels.submit }}
+        </button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>
