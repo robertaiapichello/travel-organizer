@@ -3,6 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import type { Trip, TripDraft, TripEntry, TripEntryDraft } from '../../core/models/trip.model';
+import { UserFacingError } from '../../core/models/user-facing-error.model';
 import { TripStore } from '../../core/state/trip.store';
 import { confirm } from '../../shared/confirm-dialog/confirm-dialog.component';
 import {
@@ -163,6 +164,8 @@ export class TripActionsService {
 
   private reportFailure(error: unknown): void {
     console.error(error);
-    this.snackBar.open(COMMON_LABELS.operationFailed, COMMON_LABELS.close, { duration: 5000 });
+    const message =
+      error instanceof UserFacingError ? error.message : COMMON_LABELS.operationFailed;
+    this.snackBar.open(message, COMMON_LABELS.close, { duration: 5000 });
   }
 }

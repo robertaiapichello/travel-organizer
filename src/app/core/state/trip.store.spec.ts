@@ -43,14 +43,114 @@ describe('TripStore', () => {
 
     it('exposes the error when the repository fails', async () => {
       const repository = new InMemoryTripRepository();
-      vi.spyOn(repository, 'getAll').mockRejectedValue(new Error('IndexedDB non disponibile'));
+      vi.spyOn(repository, 'getAll').mockRejectedValue(new Error('repository unavailable'));
       const { store } = setup(repository);
 
       await store.load();
 
-      expect(store.error()).toBe('IndexedDB non disponibile');
+      expect(store.error()).toBe('repository unavailable');
       expect(store.loading()).toBe(false);
       expect(store.loaded()).toBe(false);
+    });
+  });
+
+  describe('refresh and reset', () => {
+    const existing: Trip = {
+      id: 't1',
+      name: 'Esistente',
+      status: 'organized',
+      adults: 2,
+      entries: [],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    it('records when the trips were last read', async () => {
+      vi.useFakeTimers({ now: new Date('2026-03-01T10:00:00.000Z'), toFake: ['Date'] });
+      const { store } = setup(new InMemoryTripRepository([existing]));
+      expect(store.syncedAt()).toBeNull();
+
+      await store.load();
+
+      expect(store.syncedAt()).toBe(Date.parse('2026-03-01T10:00:00.000Z'));
+    });
+
+    it('reloads in the background, without a loading state, picking up other devices', async () => {
+      const repository = new InMemoryTripRepository([existing]);
+      const { store } = setup(repository);
+      await store.load();
+      await repository.save({ ...existing, id: 't2', name: 'Da un altro dispositivo' });
+
+      const pending = store.refresh();
+      expect(store.loading()).toBe(false);
+      await pending;
+
+      expect(
+        store
+          .trips()
+          .map((t) => t.id)
+          .sort(),
+      ).toEqual(['t1', 't2']);
+    });
+
+    it('does nothing before the first load', async () => {
+      const repository = new InMemoryTripRepository([existing]);
+      const getAll = vi.spyOn(repository, 'getAll');
+      const { store } = setup(repository);
+
+      await store.refresh();
+
+      expect(getAll).not.toHaveBeenCalled();
+      expect(store.loaded()).toBe(false);
+    });
+
+    it('keeps the trips shown when a background reload fails', async () => {
+      const repository = new InMemoryTripRepository([existing]);
+      const { store } = setup(repository);
+      await store.load();
+      vi.spyOn(repository, 'getAll').mockRejectedValue(new Error('offline'));
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      await store.refresh();
+
+      expect(store.trips()).toEqual([existing]);
+      expect(store.error()).toBeNull();
+    });
+
+    it('drops a background reload that a change has overtaken', async () => {
+      const repository = new InMemoryTripRepository([existing]);
+      const { store } = setup(repository);
+      await store.load();
+      let release!: (trips: Trip[]) => void;
+      vi.spyOn(repository, 'getAll').mockReturnValueOnce(
+        new Promise<Trip[]>((resolve) => (release = resolve)),
+      );
+
+      const refresh = store.refresh();
+      const created = await store.createTrip({ name: 'Nuovo', status: 'to-organize', adults: 1 });
+      release([existing]);
+      await refresh;
+
+      expect(store.tripById(created.id)()).toBeDefined();
+    });
+
+    it('forgets every trip on reset, also those of a load still running', async () => {
+      const repository = new InMemoryTripRepository([existing]);
+      const { store } = setup(repository);
+      await store.load();
+      expect(store.trips()).toHaveLength(1);
+
+      store.reset();
+      expect(store.trips()).toEqual([]);
+      expect(store.loaded()).toBe(false);
+      expect(store.syncedAt()).toBeNull();
+
+      const pending = store.load();
+      store.reset();
+      await pending;
+      expect(store.trips()).toEqual([]);
+      expect(store.loaded()).toBe(false);
+      expect(store.loading()).toBe(false);
     });
   });
 

@@ -9,6 +9,7 @@ import { AIRPORT_DATASET_LOADER } from '../../core/airports/airport-catalog.serv
 import { testAirportDataset } from '../../core/airports/test-airports.fixture';
 import { testEntryDraft, testLeg } from '../../core/models/test-entries.fixture';
 import type { Trip, TripEntry, TripEntryDraft } from '../../core/models/trip.model';
+import { UserFacingError } from '../../core/models/user-facing-error.model';
 import { TripStore } from '../../core/state/trip.store';
 import { EntryFormHarness } from './entry-form-dialog/entry-form.harness';
 import { TripActionsService } from './trip-actions.service';
@@ -259,6 +260,22 @@ describe('TripActionsService (dialog wiring)', () => {
       expect(settled).toBe(false);
       expect(document.querySelector('app-entry-form-dialog')).not.toBeNull();
       expect(submitButton('app-entry-form-dialog').disabled).toBe(false);
+    });
+
+    it('editEntry: a failure meant for the user shows its own message', async () => {
+      const { trip, entry } = await seed();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(TestBed.inject(TripStore), 'updateEntry').mockRejectedValue(
+        new UserFacingError(TRIP_LABELS.tooLarge),
+      );
+
+      void start('editEntry', trip, entry);
+      await waitFor('app-entry-form-dialog form');
+      submitButton('app-entry-form-dialog').click();
+
+      expect((await waitFor('.mat-mdc-snack-bar-label')).textContent).toContain(
+        TRIP_LABELS.tooLarge,
+      );
     });
   });
 });

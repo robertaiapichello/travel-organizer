@@ -16,8 +16,7 @@ import { routes } from './app.routes';
 import { provideFirebaseAuth } from './core/auth/firebase-auth.config';
 import { SessionService } from './core/auth/session.service';
 import { provideFirebaseApp } from './core/firebase/firebase-app.config';
-import { LocalTripRepository } from './core/data/local-trip.repository';
-import { TRIP_REPOSITORY } from './core/data/trip.repository';
+import { provideFirestoreTripRepository } from './core/data/firestore-trip.config';
 import { AppUpdateService } from './core/pwa/app-update.service';
 
 registerLocaleData(localeIt);
@@ -32,10 +31,10 @@ export const appConfig: ApplicationConfig = {
     { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
     provideFirebaseApp(),
     provideFirebaseAuth(),
-    // Back to the login page when the user signs out (here or in another tab).
+    // Trips cleared and back to the login page when the user signs out (here or in another tab).
     provideAppInitializer(() => inject(SessionService).start()),
-    // Swap this provider (e.g. for a Firestore implementation) to change persistence.
-    { provide: TRIP_REPOSITORY, useClass: LocalTripRepository },
+    // Trips in Firestore (lazy-loaded SDK); swap this to change persistence.
+    provideFirestoreTripRepository(),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

@@ -12,6 +12,11 @@ export class TripStore {
   private readonly _loading = signal(false);
   private readonly _loaded = signal(false);
   private readonly _error = signal<string | null>(null);
+  private readonly _syncedAt = signal<number | null>(null);
+  /** Bumped by reset(): a load that started before it must not publish its result. */
+  private session = 0;
+  /** Bumped by every change: a refresh that started before it must not overwrite it. */
+  private changes = 0;
 
   /** All trips, most recently updated first. */
   readonly trips: Signal<Trip[]> = computed(() =>
@@ -21,6 +26,8 @@ export class TripStore {
   /** True once load() has completed successfully at least once. */
   readonly loaded = this._loaded.asReadonly();
   readonly error = this._error.asReadonly();
+  /** When the trips were last read from the repository (epoch ms), null before. */
+  readonly syncedAt = this._syncedAt.asReadonly();
 
   /** Reactive lookup of a single trip. */
   tripById(id: string): Signal<Trip | undefined> {
@@ -28,16 +35,54 @@ export class TripStore {
   }
 
   async load(): Promise<void> {
+    const session = this.session;
     this._loading.set(true);
     this._error.set(null);
     try {
-      this._trips.set(await this.repository.getAll());
-      this._loaded.set(true);
+      const trips = await this.repository.getAll();
+      if (session === this.session) {
+        this.publish(trips);
+      }
     } catch (e) {
-      this._error.set(errorMessage(e));
+      if (session === this.session) {
+        this._error.set(errorMessage(e));
+      }
     } finally {
-      this._loading.set(false);
+      if (session === this.session) {
+        this._loading.set(false);
+      }
     }
+  }
+
+  /**
+   * Reloads the trips in the background (e.g. when the app returns to the foreground):
+   * no loading state, and a failure keeps the trips already shown. Does nothing before
+   * the first successful load or while a load is running. If the trips change while it
+   * runs, its (older) result is dropped.
+   */
+  async refresh(): Promise<void> {
+    if (!this._loaded() || this._loading()) {
+      return;
+    }
+    const { session, changes } = this;
+    try {
+      const trips = await this.repository.getAll();
+      if (session === this.session && changes === this.changes) {
+        this.publish(trips);
+      }
+    } catch (e) {
+      console.warn('Background refresh of the trips failed', e);
+    }
+  }
+
+  /** Forgets every trip (on sign-out): the next page load reads them again. */
+  reset(): void {
+    this.session++;
+    this._trips.set([]);
+    this._loading.set(false);
+    this._loaded.set(false);
+    this._error.set(null);
+    this._syncedAt.set(null);
   }
 
   async createTrip(draft: TripDraft): Promise<Trip> {
@@ -51,6 +96,7 @@ export class TripStore {
       updatedAt: now,
     };
     await this.persist(trip);
+    this.changes++;
     this._trips.update((trips) => [...trips, trip]);
     return trip;
   }
@@ -68,6 +114,7 @@ export class TripStore {
 
   async deleteTrip(id: string): Promise<void> {
     await this.run(() => this.repository.delete(id));
+    this.changes++;
     this._trips.update((trips) => trips.filter((trip) => trip.id !== id));
   }
 
@@ -119,8 +166,15 @@ export class TripStore {
       updatedAt: timestamp(),
     };
     await this.persist(next);
+    this.changes++;
     this._trips.update((trips) => trips.map((trip) => (trip.id === id ? next : trip)));
     return next;
+  }
+
+  private publish(trips: Trip[]): void {
+    this._trips.set(trips);
+    this._loaded.set(true);
+    this._syncedAt.set(Date.now());
   }
 
   private persist(trip: Trip): Promise<void> {

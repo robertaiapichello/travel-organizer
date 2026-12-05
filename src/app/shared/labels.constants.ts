@@ -119,6 +119,8 @@ export const TRIP_LABELS = {
   updated: 'Viaggio aggiornato',
   deleted: 'Viaggio eliminato',
   deleteConfirmTitle: 'Eliminare il viaggio?',
+  tooLarge:
+    'Il viaggio è troppo grande per essere salvato. Elimina qualche destinazione o accorcia le note.',
 } as const;
 
 /** Body of the confirmation dialog shown before deleting a trip. */

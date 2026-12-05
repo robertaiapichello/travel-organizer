@@ -2,8 +2,9 @@ import { InjectionToken } from '@angular/core';
 import type { Trip } from '../models/trip.model';
 
 /**
- * Persistence port for trips. Implementations (IndexedDB today, Firestore later)
- * are swapped by changing only the provider bound to TRIP_REPOSITORY.
+ * Persistence port for trips. FirestoreTripRepository in the app (see
+ * provideFirestoreTripRepository), InMemoryTripRepository in tests: swapped by changing
+ * only the provider bound to TRIP_REPOSITORY.
  */
 export interface TripRepository {
   getAll(): Promise<Trip[]>;
