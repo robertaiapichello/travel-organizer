@@ -51,6 +51,25 @@ in fails.
 > Authentication and the Firestore security rules (`firestore.rules`), which decide who can
 > read and write the data.
 
+## Security rules
+
+[`firestore.rules`](firestore.rules) protects the data: only a signed-in user whose UID equals
+both the `{userId}` of the path **and** your own UID can read or write
+`users/{userId}/trips/{tripId}`; every other read and write is denied. The committed file
+contains the placeholder `REPLACE_WITH_YOUR_UID`, which matches no account: your real UID is
+pasted only into the console, never committed.
+
+To publish the rules from the console:
+
+1. Firebase console → **Authentication → Users**: copy the **User UID** of your account.
+2. **Firestore Database → Rules**: replace the whole editor content with `firestore.rules`.
+3. In the editor (not in the repository), replace `REPLACE_WITH_YOUR_UID` with your UID.
+4. Optional: **Rules Playground** → simulate a `get` of `/users/<your UID>/trips/test` while
+   authenticated with your UID (allowed) and with another UID or unauthenticated (denied).
+5. **Publish**. Rules take effect within about a minute.
+
+Publish them again, the same way, whenever `firestore.rules` changes.
+
 ## Run, test and build
 
 Requirements: Node.js as in [`.nvmrc`](.nvmrc) (Angular 22 needs `^22.22.3 || ^24.15.0`; with

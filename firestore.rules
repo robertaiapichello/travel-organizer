@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Cloud Firestore security rules of Travel Organizer (single-user app).
+//
+// Only one account may read and write, and only its own trips:
+//   users/{userId}/trips/{tripId}  when signed in AND uid == userId AND uid == the owner.
+// Everything else is denied.
+//
+// Publishing (see README, "Security rules"): copy this file into Firebase console →
+// Firestore Database → Rules, replace REPLACE_WITH_YOUR_UID there with the User UID of
+// your account (Authentication → Users) and click Publish. Do not commit your real UID:
+// this file keeps the placeholder, which matches no account, so it denies everything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.uid == 'REPLACE_WITH_YOUR_UID';
+    }
+
+    match /users/{userId}/trips/{tripId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Any other path: denied. (Firestore denies by default; stated for clarity.)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
