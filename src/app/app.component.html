@@ -1,5 +1,18 @@
 <mat-toolbar class="toolbar">
-  <a routerLink="/trips" class="brand">{{ labels.brand }}</a>
+  <a routerLink="/trips" class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">{{ labels.brand }}</span>
+  </a>
+  <button
+    type="button"
+    class="theme-toggle"
+    data-action="theme"
+    [attr.aria-label]="themeLabel()"
+    [title]="themeLabel()"
+    (click)="theme.cycle()"
+  >
+    <mat-icon aria-hidden="true">{{ themeIcon() }}</mat-icon>
+  </button>
   @if (auth.user(); as user) {
     <!-- Deferred: the menu and overlay code are only needed once signed in. -->
     @defer {

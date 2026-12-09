@@ -1,0 +1,159 @@
+// Semantic colour tokens of the app: the ONLY place with raw colour values (besides
+// theme.constants.ts, index.html and the manifest, which repeat the page background
+// for the browser chrome; a unit test keeps them in sync).
+//
+// Brand colours: green #06392C, lavender #CDB9FF, lime #E6FF3A; every neutral is
+// derived from them (warm paper and off-white tinted towards green). Each token has a
+// light and a dark value, emitted as `--app-<name>: light-dark(<light>, <dark>)`: the
+// html element's color-scheme (auto, or forced by data-theme) picks the value.
+//
+// Rules (also in CLAUDE.md, "Styling rules"):
+// - components use `var(--app-*)` (or the Material `--mat-sys-*` tokens fed from
+//   them), never raw colours;
+// - lime (accent) is only a FILL in the light theme, with green text on top: as text
+//   or border on paper it has a 1.06:1 contrast. `accent-ink` is the token for
+//   "accent-coloured text" (lime in dark, green in light);
+// - `theme-tokens.util.spec.ts` checks the WCAG contrast of every text/background
+//   pair below (4.5:1), and of controls/borders (3:1): run it after any change.
+//
+// Every entry is `name: (light: #rrggbb, dark: #rrggbb)` (lowercase 6-digit hex): the
+// contrast test parses this format.
+@use 'sass:map';
+
+$tokens: (
+  // Page background, cards and panels, overlays (menus, dialogs), hover/pressed fills.
+  bg: (
+    light: #faf8f3,
+    dark: #06392c,
+  ),
+  surface: (
+    light: #ffffff,
+    dark: #0b4636,
+  ),
+  surface-raised: (
+    light: #ffffff,
+    dark: #105240,
+  ),
+  surface-hover: (
+    light: #f3f0e8,
+    dark: #164f40,
+  ),
+  // Text: main ink and secondary text.
+  ink: (
+    light: #06392c,
+    dark: #f3f1ea,
+  ),
+  muted: (
+    light: #4f625a,
+    dark: #b5c8be,
+  ),
+  // Decorative 1px hairlines (cards, dividers), next to text that identifies them.
+  border: (
+    light: #e4e0d6,
+    dark: #1f5c4a,
+  ),
+  // Outlines of controls (form fields, outlined buttons and tags): 3:1 at least.
+  outline: (
+    light: #7d8a83,
+    dark: #9c8fcc,
+  ),
+  // Icons: green on paper, lavender on green.
+  icon: (
+    light: #06392c,
+    dark: #cdb9ff,
+  ),
+  // Secondary (lavender) fill: chips, selected toggles, tags; green text on top.
+  secondary: (
+    light: #e9e0ff,
+    dark: #cdb9ff,
+  ),
+  on-secondary: (
+    light: #06392c,
+    dark: #06392c,
+  ),
+  // Accent (lime): ONLY as a fill in the light theme, green text on top.
+  accent: (
+    light: #e6ff3a,
+    dark: #e6ff3a,
+  ),
+  on-accent: (
+    light: #06392c,
+    dark: #06392c,
+  ),
+  // Accent-coloured text (prices, selection marker): lime on green, green on paper.
+  accent-ink: (
+    light: #06392c,
+    dark: #e6ff3a,
+  ),
+  // Price highlighter: lime marker behind the price on paper, none on green.
+  highlight: (
+    light: #e6ff3a,
+    dark: #0b4636,
+  ),
+  // Primary action (filled buttons, checked checkboxes, progress).
+  primary: (
+    light: #06392c,
+    dark: #e6ff3a,
+  ),
+  on-primary: (
+    light: #faf8f3,
+    dark: #06392c,
+  ),
+  // Keyboard focus ring.
+  focus: (
+    light: #06392c,
+    dark: #e6ff3a,
+  ),
+  // Inverse surfaces (snack bars, tooltips) and their action colour.
+  inverse-surface: (
+    light: #06392c,
+    dark: #f3f1ea,
+  ),
+  inverse-ink: (
+    light: #f3f1ea,
+    dark: #06392c,
+  ),
+  inverse-action: (
+    light: #e6ff3a,
+    dark: #06392c,
+  ),
+  // Validation and warnings only.
+  error: (
+    light: #b42318,
+    dark: #ffaa9e,
+  ),
+  on-error: (
+    light: #ffffff,
+    dark: #06392c,
+  ),
+  error-container: (
+    light: #fde8e5,
+    dark: #5a1d16,
+  ),
+  on-error-container: (
+    light: #7a1711,
+    dark: #ffdad4,
+  ),
+  warning: (
+    light: #8a5300,
+    dark: #ffc861,
+  ),
+  // Modal backdrop (Material applies its own opacity).
+  scrim: (
+    light: #06392c,
+    dark: #021a14,
+  ),
+);
+
+// Corner radii: panels (cards, dialogs, menus) and controls (buttons, fields).
+$radius-panel: 12px;
+$radius-control: 8px;
+
+/// Declares every `--app-<name>` custom property. Include it on the html element.
+@mixin custom-properties() {
+  --app-radius-panel: #{$radius-panel};
+  --app-radius-control: #{$radius-control};
+  @each $name, $value in $tokens {
+    --app-#{$name}: light-dark(#{map.get($value, light)}, #{map.get($value, dark)});
+  }
+}

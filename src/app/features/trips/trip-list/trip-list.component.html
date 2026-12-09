@@ -171,9 +171,7 @@
           </mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
-          <mat-chip-set [attr.aria-label]="common.status">
-            <mat-chip>{{ statusLabels[card.trip.status] }}</mat-chip>
-          </mat-chip-set>
+          <app-tag [tag]="statusTags[card.trip.status]" [context]="common.status" />
           @if (card.trip.notes) {
             <p class="notes">{{ card.trip.notes }}</p>
           }
@@ -213,7 +211,18 @@
           </button>
         </div>
       } @else {
-        <p class="message">{{ labels.noTrips }}</p>
+        <div class="empty-state">
+          <p class="message">{{ labels.noTrips }}</p>
+          <button
+            mat-flat-button
+            type="button"
+            data-action="create-first"
+            (click)="actions.createTrip()"
+          >
+            <mat-icon>add</mat-icon>
+            {{ labels.createFirst }}
+          </button>
+        </div>
       }
     }
   </section>

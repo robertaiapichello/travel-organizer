@@ -1,0 +1,68 @@
+// Tag variants (see TagVariant in tag.model.ts): tokens only.
+:host {
+  --tag-fill: transparent;
+  --tag-ink: var(--app-ink);
+  --tag-border: var(--app-outline);
+  --tag-border-style: solid;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 26px;
+  max-width: 100%;
+  padding: 2px 10px;
+  border: 1px var(--tag-border-style) var(--tag-border);
+  border-radius: 999px;
+  background: var(--tag-fill);
+  color: var(--tag-ink);
+  font: var(--mat-sys-label-medium);
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+:host([data-variant='fill']) {
+  --tag-fill: var(--app-secondary);
+  --tag-ink: var(--app-on-secondary);
+  --tag-border: var(--app-secondary);
+}
+
+:host([data-variant='dashed']),
+:host([data-variant='dashed-muted']) {
+  --tag-border-style: dashed;
+}
+
+:host([data-variant='dashed-muted']) {
+  --tag-ink: var(--app-muted);
+}
+
+:host([data-variant='neutral']) {
+  --tag-fill: var(--app-surface-hover);
+  --tag-ink: var(--app-muted);
+  --tag-border: var(--app-surface-hover);
+}
+
+mat-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: currentColor;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Lime marker (stopovers): a fill, with a green ring so it shows on paper too.
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--app-on-accent);
+  border-radius: 50%;
+  background: var(--app-accent);
+}

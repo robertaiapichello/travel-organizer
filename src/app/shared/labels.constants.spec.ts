@@ -19,6 +19,10 @@ import {
   editDestinationLabel,
   stopoversLabel,
   tripSummaryLabel,
+  themeToggleLabel,
+  connectionTagLabel,
+  legConnectionTagLabel,
+  routeLineLabel,
 } from './labels.constants';
 
 describe('destination labels', () => {
@@ -108,5 +112,26 @@ describe('backup labels', () => {
     expect(unsupportedBackupVersionMessage(2)).toBe(
       'Versione del backup non supportata (2). Aggiorna l’app e riprova.',
     );
+  });
+});
+
+describe('theme and tag labels', () => {
+  it('says the current theme and the next one', () => {
+    expect(themeToggleLabel('auto', 'light')).toBe('Tema: automatico. Passa al tema chiaro');
+    expect(themeToggleLabel('dark', 'auto')).toBe('Tema: scuro. Passa al tema automatico');
+  });
+
+  it('labels connection tags with the stopover count', () => {
+    expect(connectionTagLabel(true, 0)).toBe('Diretto');
+    expect(connectionTagLabel(false, 1)).toBe('1 scalo');
+    expect(connectionTagLabel(false, 2)).toBe('2 scali');
+    expect(connectionTagLabel(false, 0)).toBe('Con scali');
+    expect(legConnectionTagLabel('outbound', true, 0)).toBe('Andata diretta');
+    expect(legConnectionTagLabel('inbound', false, 1)).toBe('Ritorno · 1 scalo');
+    expect(legConnectionTagLabel('inbound', false, 0)).toBe('Ritorno con scali');
+  });
+
+  it('reads a route line', () => {
+    expect(routeLineLabel('BRI', 'PRG')).toBe('Da BRI a PRG');
   });
 });

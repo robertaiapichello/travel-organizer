@@ -1,65 +1,51 @@
 import type { BaggageOption, FlightLeg, TripEntry } from '../../core/models/trip.model';
-import { BAGGAGE_LABELS, CONNECTION_LABELS, LEG_CONNECTION_LABELS } from '../labels.constants';
+import {
+  BAGGAGE_LABELS,
+  CONNECTION_LABELS,
+  connectionTagLabel,
+  legConnectionTagLabel,
+} from '../labels.constants';
+import type { TagVariant, TagView } from './tag.model';
 
 export type ConnectionKind = keyof typeof CONNECTION_LABELS;
 
 /** Every kind of info tag shown on a destination card. */
 export type EntryTagCategory = ConnectionKind | `baggage-${BaggageOption}`;
 
-/**
- * Colours available to tags. Each one is defined once, as CSS custom properties,
- * in `_tag-colors.scss` (`$tag-colors`): keep the two lists in sync.
- */
-export type TagColor = 'primary' | 'neutral' | 'orange' | 'cyan' | 'violet' | 'rose';
+interface EntryTagStyle {
+  readonly variant: TagVariant;
+  readonly icons: readonly string[];
+  readonly dot?: boolean;
+}
 
 /**
- * The single source of truth for tag colours: every category has a FIXED colour,
- * so the same tag always looks the same.
+ * The single source of truth for the look of destination tags: every category has a
+ * FIXED variant and icons, so the same tag always looks the same.
  */
-export const ENTRY_TAG_COLORS: Readonly<Record<EntryTagCategory, TagColor>> = {
-  direct: 'primary',
-  'with-stops': 'orange',
-  'baggage-none': 'neutral',
-  'baggage-carry-on': 'cyan',
-  'baggage-checked': 'violet',
-  'baggage-both': 'rose',
+export const ENTRY_TAG_STYLES: Readonly<Record<EntryTagCategory, EntryTagStyle>> = {
+  direct: { variant: 'fill', icons: ['flight'] },
+  'with-stops': { variant: 'outline', icons: [], dot: true },
+  'baggage-none': { variant: 'dashed-muted', icons: ['no_luggage'] },
+  'baggage-carry-on': { variant: 'outline', icons: ['backpack'] },
+  'baggage-checked': { variant: 'outline', icons: ['luggage'] },
+  'baggage-both': { variant: 'outline', icons: ['backpack', 'luggage'] },
 };
 
-const ENTRY_TAG_ICONS: Readonly<Record<EntryTagCategory, string>> = {
-  direct: 'flight',
-  'with-stops': 'connecting_airports',
-  'baggage-none': 'no_luggage',
-  'baggage-carry-on': 'luggage',
-  'baggage-checked': 'luggage',
-  'baggage-both': 'luggage',
-};
-
-export interface EntryTag {
-  /** Unique within a card (a round trip has two connection tags). */
-  key: string;
-  category: EntryTagCategory;
-  label: string;
-  icon: string;
-  color: TagColor;
+export interface EntryTag extends TagView {
+  readonly category: EntryTagCategory;
 }
 
 function tag(key: string, category: EntryTagCategory, label: string): EntryTag {
-  return {
-    key,
-    category,
-    label,
-    icon: ENTRY_TAG_ICONS[category],
-    color: ENTRY_TAG_COLORS[category],
-  };
+  const { variant, icons, dot } = ENTRY_TAG_STYLES[category];
+  return { key, category, label, variant, icons, ...(dot ? { dot } : {}) };
 }
 
 const connectionOf = (leg: FlightLeg): ConnectionKind => (leg.direct ? 'direct' : 'with-stops');
 
 /**
  * Info tags of a destination card, baggage last. A one-way destination has one
- * connection tag ("Diretto" / "Con scali"); a round trip has one per leg ("Andata
- * diretta", "Ritorno con scali", ...). A leg's tag keeps the fixed colour of its
- * connection category, so "direct" always looks the same.
+ * connection tag ("Diretto" / "1 scalo" / "Con scali" when the stopovers are not
+ * listed); a round trip has one per leg ("Andata diretta", "Ritorno · 2 scali"...).
  */
 export function entryTags(entry: Pick<TripEntry, 'outbound' | 'inbound' | 'baggage'>): EntryTag[] {
   const legs: EntryTag[] = [];
@@ -68,12 +54,15 @@ export function entryTags(entry: Pick<TripEntry, 'outbound' | 'inbound' | 'bagga
       ['outbound', entry.outbound],
       ['inbound', entry.inbound],
     ] as const) {
-      const connection = connectionOf(leg);
-      legs.push(tag(key, connection, LEG_CONNECTION_LABELS[key][connection]));
+      legs.push(
+        tag(key, connectionOf(leg), legConnectionTagLabel(key, leg.direct, leg.stopovers.length)),
+      );
     }
   } else {
-    const connection = connectionOf(entry.outbound);
-    legs.push(tag('connection', connection, CONNECTION_LABELS[connection]));
+    const leg = entry.outbound;
+    legs.push(
+      tag('connection', connectionOf(leg), connectionTagLabel(leg.direct, leg.stopovers.length)),
+    );
   }
   return [...legs, tag('baggage', `baggage-${entry.baggage}`, BAGGAGE_LABELS[entry.baggage])];
 }

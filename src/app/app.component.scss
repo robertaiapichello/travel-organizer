@@ -11,16 +11,37 @@
   padding-top: env(safe-area-inset-top, 0px);
   height: auto;
   min-height: 56px;
+  gap: 4px;
+  border-bottom: 1px solid var(--app-border);
 }
 
+// Wordmark in the serif, after a small lime dot (a fill with a green ring).
 .brand {
+  display: inline-flex;
   flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: inherit;
   text-decoration: none;
   font: var(--mat-sys-title-large);
+  font-weight: 500;
+}
+
+.brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--app-on-accent);
+  border-radius: 50%;
+  background: var(--app-accent);
 }
 
 // Indeterminate progress bar shown while the saved session is restored.
@@ -28,14 +49,14 @@
   position: relative;
   height: 4px;
   overflow: hidden;
-  background-color: var(--mat-sys-primary-container);
+  background-color: var(--app-border);
 }
 
 .session-progress-bar {
   position: absolute;
   inset: 0 auto 0 0;
   width: 40%;
-  background-color: var(--mat-sys-primary);
+  background-color: var(--app-primary);
   animation: session-progress 1.2s ease-in-out infinite;
 }
 
@@ -63,4 +84,24 @@
   margin: 0 auto;
   padding: 16px;
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+// Theme toggle: a native ghost icon button (MatButton would add ~85 kB to the initial
+// bundle). Focus ring from the global :focus-visible rule.
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--app-icon);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-surface-hover);
+  }
 }

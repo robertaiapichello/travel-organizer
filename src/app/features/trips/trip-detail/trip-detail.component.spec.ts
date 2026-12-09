@@ -18,6 +18,7 @@ import { ENTRY_GROUPING_KEY } from '../../../core/models/entry-filters.util';
 import { TripDetailComponent } from './trip-detail.component';
 import {
   COMMON_LABELS,
+  DESTINATION_LABELS,
   ENTRY_BROWSE_LABELS,
   EXPORT_LABELS,
   filteredExportHint,
@@ -105,7 +106,7 @@ describe('TripDetailComponent', () => {
 
   /** Card prices in display order. */
   const cardPrices = () =>
-    [...el().querySelectorAll('app-entry-card .price')].map((p) => text(p).split(' totale')[0]);
+    [...el().querySelectorAll('app-entry-card .price-value')].map((p) => text(p));
 
   /** Entry ids of the shown cards, in order (each test entry has a distinct price). */
   const cardIds = () =>
@@ -500,6 +501,18 @@ describe('TripDetailComponent', () => {
   it('keeps the "no destinations yet" message, without browse controls, for an empty trip', async () => {
     await render({ ...TRIP, entries: [] });
     expect(el().querySelector('.browse')).toBeNull();
-    expect(text(el().querySelector('.message'))).toContain('Nessuna destinazione.');
+    expect(text(el().querySelector('.message'))).toBe(DESTINATION_LABELS.empty);
+  });
+
+  it('invites to add the first destination from the empty state', async () => {
+    await render({ ...TRIP, entries: [] });
+    const addEntry = vi
+      .spyOn(TestBed.inject(TripActionsService), 'addEntry')
+      .mockResolvedValue(undefined);
+    const cta = el().querySelector<HTMLButtonElement>('.empty-state [data-action="add-first"]')!;
+
+    expect(text(cta)).toContain(DESTINATION_LABELS.addFirst);
+    cta.click();
+    expect(addEntry).toHaveBeenCalledWith(expect.objectContaining({ id: TRIP.id }));
   });
 });

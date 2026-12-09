@@ -213,6 +213,18 @@ describe('TripListComponent', () => {
     expect(text(el().querySelector('.message'))).toBe(TRIP_LIST_LABELS.noTrips);
   });
 
+  it('invites to create the first trip from the empty state', async () => {
+    await render([]);
+    const createTrip = vi
+      .spyOn(TestBed.inject(TripActionsService), 'createTrip')
+      .mockResolvedValue(undefined);
+    const cta = el().querySelector<HTMLButtonElement>('.empty-state [data-action="create-first"]')!;
+
+    expect(text(cta)).toContain(TRIP_LIST_LABELS.createFirst);
+    cta.click();
+    expect(createTrip).toHaveBeenCalled();
+  });
+
   describe('selection mode', () => {
     const button = (action: string) =>
       el().querySelector<HTMLButtonElement>(`button[data-action="${action}"]`);

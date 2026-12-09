@@ -2,14 +2,22 @@
   display: block;
 }
 
+// A quiet notebook card: hairline, 12px radius, generous padding.
 .login {
   max-width: 420px;
-  margin: 32px auto 0;
+  margin: 48px auto 0;
+  padding: 16px 8px 8px;
 }
 
 h1 {
-  margin: 8px 0 24px;
-  font: var(--mat-sys-headline-small);
+  margin: 8px 0 4px;
+  font: var(--mat-sys-headline-medium);
+  font-weight: 500;
+}
+
+.intro {
+  margin: 0 0 24px;
+  color: var(--app-muted);
 }
 
 form {
@@ -27,7 +35,7 @@ mat-form-field {
   font: var(--mat-sys-body-medium);
 
   &.error {
-    color: var(--mat-sys-error);
+    color: var(--app-error);
   }
 }
 

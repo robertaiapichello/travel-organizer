@@ -25,7 +25,7 @@
 }
 
 .selection-hint {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 // The checkbox sits at the start of the card's actions, the buttons stay at the end.
@@ -61,7 +61,7 @@
 
 .notes {
   margin: 8px 0 0;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -72,7 +72,7 @@
 
 .message {
   grid-column: 1 / -1;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 // Mobile first: the search takes a full row, the chips wrap below it.
@@ -100,5 +100,24 @@
 
   p {
     margin: 0;
+  }
+}
+
+// Empty state: a short invitation and one call to action, no illustration.
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 32px 24px;
+  border: 1px dashed var(--app-outline);
+  border-radius: var(--app-radius-panel);
+
+  .message {
+    margin: 0;
+    max-width: 48ch;
+    font: var(--mat-sys-title-medium);
+    color: var(--app-ink);
   }
 }

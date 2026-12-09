@@ -1,0 +1,24 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 240px;
+  color: var(--app-muted);
+  font: var(--mat-sys-label-large);
+  letter-spacing: 0.04em;
+}
+
+.code {
+  flex: none;
+  color: var(--app-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+// The dotted line between the two codes stretches to the available width.
+.line {
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 0;
+  border-top: 2px dotted var(--app-outline);
+}

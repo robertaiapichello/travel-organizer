@@ -13,14 +13,30 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&amp;display=swap"
-      rel="stylesheet"
-    />
-    <link
       href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined"
       rel="stylesheet"
     />
-    <meta name="theme-color" content="#005cbb" />
+    <!-- Browser chrome colour of each theme (THEME_BROWSER_COLORS in theme.constants.ts). -->
+    <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#06392c" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Applies the saved theme (ThemeService, THEME_STORAGE_KEY) before first paint, so a
+         forced light or dark theme never flashes the system one. Auto needs nothing: the
+         CSS follows prefers-color-scheme. -->
+    <script>
+      (function () {
+        var mode = null;
+        try {
+          mode = localStorage.getItem('travel-organizer.theme');
+        } catch (e) {}
+        if (mode !== 'light' && mode !== 'dark') return;
+        document.documentElement.setAttribute('data-theme', mode);
+        var color = mode === 'dark' ? '#06392c' : '#faf8f3';
+        var metas = document.querySelectorAll('meta[name="theme-color"]');
+        for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
+        document.querySelector('meta[name="color-scheme"]').setAttribute('content', mode);
+      })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>

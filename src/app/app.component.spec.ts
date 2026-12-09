@@ -4,7 +4,13 @@ import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
 import { FakeAuthSdk, provideFakeAuth, TEST_USER } from './core/auth/fake-auth-sdk.fixture';
 import { AuthService } from './core/auth/auth.service';
-import { accountMenuLabel, APP_LABELS, AUTH_LABELS } from './shared/labels.constants';
+import { THEME_ATTRIBUTE, THEME_STORAGE_KEY } from './core/theme/theme.constants';
+import {
+  accountMenuLabel,
+  APP_LABELS,
+  AUTH_LABELS,
+  themeToggleLabel,
+} from './shared/labels.constants';
 
 describe('AppComponent', () => {
   let fixture: ComponentFixture<AppComponent>;
@@ -37,6 +43,45 @@ describe('AppComponent', () => {
       fixture.detectChanges();
     }
   }
+
+  describe('theme toggle', () => {
+    afterEach(() => {
+      localStorage.removeItem(THEME_STORAGE_KEY);
+      document.documentElement.removeAttribute(THEME_ATTRIBUTE);
+    });
+
+    const toggle = () => el().querySelector<HTMLButtonElement>('button[data-action="theme"]')!;
+    const icon = () => toggle().querySelector('mat-icon')?.textContent?.trim();
+
+    it('cycles auto → light → dark → auto, saying the current mode and the next one', async () => {
+      await settle();
+      expect(toggle().getAttribute('aria-label')).toBe(themeToggleLabel('auto', 'light'));
+      expect(icon()).toBe('brightness_auto');
+
+      const seen: (string | null)[] = [];
+      for (let i = 0; i < 3; i++) {
+        toggle().click();
+        await settle();
+        seen.push(document.documentElement.getAttribute(THEME_ATTRIBUTE));
+      }
+      expect(seen).toEqual(['light', 'dark', null]);
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('auto');
+    });
+
+    it('shows the forced theme it would leave', async () => {
+      await settle();
+      toggle().click();
+      await settle();
+      expect(toggle().getAttribute('aria-label')).toBe(themeToggleLabel('light', 'dark'));
+      expect(icon()).toBe('light_mode');
+    });
+
+    it('is available signed out too (login page)', async () => {
+      sdk.restore(null);
+      await settle();
+      expect(toggle()).not.toBeNull();
+    });
+  });
 
   it('renders the toolbar with the app name', async () => {
     await settle();

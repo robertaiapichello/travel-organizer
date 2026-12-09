@@ -70,3 +70,19 @@ package to `fonts/roboto/` (see `angular.json`); it is not committed to this rep
 - Project: https://github.com/googlefonts/roboto-classic
 - Copyright 2011 The Roboto Project Authors
 - License: SIL Open Font License, Version 1.1 (https://openfontlicense.org)
+
+## UI fonts: Inter and Newsreader
+
+The app's text fonts are self-hosted (no Google Fonts request), from the
+[fontsource](https://fontsource.org) npm packages `@fontsource-variable/inter` and
+`@fontsource-variable/newsreader` (variable `wght` axis, latin and latin-ext subsets),
+bundled at build time into `media/`; they are not committed to this repository.
+
+- **Inter** (UI text): https://github.com/rsms/inter. Copyright 2016 The Inter Project
+  Authors. License: SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+- **Newsreader** (headings, trip and destination titles):
+  https://github.com/productiontype/Newsreader. Copyright 2020 The Newsreader Project
+  Authors. License: SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+
+The full license texts ship with the packages
+(`node_modules/@fontsource-variable/{inter,newsreader}/LICENSE`).

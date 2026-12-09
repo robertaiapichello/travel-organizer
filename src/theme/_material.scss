@@ -1,0 +1,323 @@
+// Angular Material, restyled through its official theming API only: `mat.theme` for
+// the typography and density, `mat.theme-overrides` to feed EVERY M3 system colour
+// from the app tokens (no Material palette colour shows through: no blue, no purple),
+// and the `mat.<component>-overrides` mixins for flat, hairline-bordered components.
+//
+// Look: flat (no shadows, elevation tokens are `none`), 1px hairlines, radius 12px for
+// cards, dialogs and panels, 8px for controls.
+@use '@angular/material' as mat;
+@use './tokens';
+
+$control-radius: tokens.$radius-control;
+$panel-radius: tokens.$radius-panel;
+
+// Inter for the UI, Newsreader for headings and titles (Material's "brand" family is
+// used by the display, headline and title-large type scales).
+$plain-family: ('Inter Variable', system-ui, sans-serif);
+$brand-family: ('Newsreader Variable', Georgia, serif);
+
+/// Material theme for the html element. Needs the `--app-*` tokens (tokens.scss).
+@mixin theme() {
+  @include mat.theme(
+    (
+      color: (
+        // Only a seed: every colour role is overridden below.
+        primary: mat.$green-palette,
+        tertiary: mat.$chartreuse-palette,
+        theme-type: color-scheme,
+      ),
+      typography: (
+        plain-family: $plain-family,
+        brand-family: $brand-family,
+        bold-weight: 650,
+        medium-weight: 550,
+        regular-weight: 400,
+      ),
+      density: 0,
+    )
+  );
+
+  @include mat.theme-overrides(
+    (
+      // Primary: the main action (filled buttons, checkboxes, progress, focus).
+      primary: var(--app-primary),
+      on-primary: var(--app-on-primary),
+      // Containers become the lavender fill: no tonal blue/purple blobs.
+      primary-container: var(--app-secondary),
+      on-primary-container: var(--app-on-secondary),
+      primary-fixed: var(--app-secondary),
+      primary-fixed-dim: var(--app-secondary),
+      on-primary-fixed: var(--app-on-secondary),
+      on-primary-fixed-variant: var(--app-on-secondary),
+      inverse-primary: var(--app-inverse-action),
+      secondary: var(--app-icon),
+      on-secondary: var(--app-bg),
+      secondary-container: var(--app-secondary),
+      on-secondary-container: var(--app-on-secondary),
+      secondary-fixed: var(--app-secondary),
+      secondary-fixed-dim: var(--app-secondary),
+      on-secondary-fixed: var(--app-on-secondary),
+      on-secondary-fixed-variant: var(--app-on-secondary),
+      tertiary: var(--app-accent-ink),
+      on-tertiary: var(--app-bg),
+      tertiary-container: var(--app-accent),
+      on-tertiary-container: var(--app-on-accent),
+      tertiary-fixed: var(--app-accent),
+      tertiary-fixed-dim: var(--app-accent),
+      on-tertiary-fixed: var(--app-on-accent),
+      on-tertiary-fixed-variant: var(--app-on-accent),
+      error: var(--app-error),
+      on-error: var(--app-on-error),
+      error-container: var(--app-error-container),
+      on-error-container: var(--app-on-error-container),
+      background: var(--app-bg),
+      on-background: var(--app-ink),
+      surface: var(--app-bg),
+      on-surface: var(--app-ink),
+      surface-variant: var(--app-surface-hover),
+      on-surface-variant: var(--app-muted),
+      surface-dim: var(--app-bg),
+      surface-bright: var(--app-surface),
+      surface-container-lowest: var(--app-surface),
+      surface-container-low: var(--app-surface),
+      surface-container: var(--app-surface-raised),
+      surface-container-high: var(--app-surface-raised),
+      surface-container-highest: var(--app-surface-hover),
+      surface-tint: transparent,
+      inverse-surface: var(--app-inverse-surface),
+      inverse-on-surface: var(--app-inverse-ink),
+      outline: var(--app-outline),
+      outline-variant: var(--app-border),
+      shadow: transparent,
+      scrim: var(--app-scrim),
+      // Flat: no elevation anywhere.
+      level0: none,
+      level1: none,
+      level2: none,
+      level3: none,
+      level4: none,
+      level5: none,
+      // Shapes: 8px controls, 12px panels (cards, dialogs, menus).
+      corner-extra-small: 6px,
+      corner-extra-small-top: 6px 6px 0 0,
+      corner-small: $control-radius,
+      corner-medium: $panel-radius,
+      corner-large: $panel-radius,
+      corner-large-top: $panel-radius $panel-radius 0 0,
+      corner-large-start: $panel-radius 0 0 $panel-radius,
+      corner-large-end: 0 $panel-radius $panel-radius 0,
+      corner-extra-large: $panel-radius,
+      corner-extra-large-top: $panel-radius $panel-radius 0 0,
+    )
+  );
+
+  // Neutral tones read directly by a few components (native select options, sidenav):
+  // also from the tokens, so no colour of the seed palette is ever painted.
+  --mat-sys-neutral10: var(--app-ink);
+  --mat-sys-neutral-variant20: var(--app-muted);
+
+  // Buttons: primary = filled, secondary = outlined, ghost (text / icon) for toolbars.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: $control-radius,
+      outlined-container-shape: $control-radius,
+      text-container-shape: $control-radius,
+      protected-container-shape: $control-radius,
+      tonal-container-shape: $control-radius,
+      outlined-outline-color: var(--app-outline),
+      outlined-label-text-color: var(--app-ink),
+      text-label-text-color: var(--app-ink),
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--app-icon),
+    )
+  );
+
+  // Form fields: outlined, 8px, hairline outline, focus in the primary colour.
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: $control-radius,
+      outlined-outline-color: var(--app-outline),
+      outlined-outline-width: 1px,
+      outlined-focus-outline-width: 2px,
+      outlined-hover-outline-color: var(--app-ink),
+      outlined-focus-outline-color: var(--app-focus),
+      outlined-focus-label-text-color: var(--app-ink),
+      leading-icon-color: var(--app-icon),
+      trailing-icon-color: var(--app-icon),
+    )
+  );
+
+  // Cards: white / raised green panels with a hairline, no shadow.
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--app-surface),
+      outlined-outline-color: var(--app-border),
+      outlined-container-shape: $panel-radius,
+      title-text-font: var(--mat-sys-title-large-font),
+      subtitle-text-color: var(--app-muted),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--app-surface-raised),
+      container-shape: $panel-radius,
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-color: var(--app-surface-raised),
+      container-shape: $panel-radius,
+      item-icon-color: var(--app-icon),
+    )
+  );
+  @include mat.autocomplete-overrides(
+    (
+      background-color: var(--app-surface-raised),
+      container-shape: $panel-radius,
+    )
+  );
+  @include mat.select-overrides(
+    (
+      panel-background-color: var(--app-surface-raised),
+    )
+  );
+  @include mat.datepicker-overrides(
+    (
+      calendar-container-background-color: var(--app-surface-raised),
+      calendar-container-shape: $panel-radius,
+      calendar-date-selected-state-background-color: var(--app-primary),
+      calendar-date-selected-state-text-color: var(--app-on-primary),
+      calendar-date-today-outline-color: var(--app-outline),
+      calendar-date-today-selected-state-outline-color: var(--app-on-primary),
+      calendar-date-focus-state-background-color: var(--app-surface-hover),
+      calendar-date-hover-state-background-color: var(--app-surface-hover),
+      toggle-icon-color: var(--app-icon),
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-color: var(--app-inverse-surface),
+      supporting-text-color: var(--app-inverse-ink),
+      button-color: var(--app-inverse-action),
+      container-shape: $control-radius,
+    )
+  );
+  @include mat.tooltip-overrides(
+    (
+      container-color: var(--app-inverse-surface),
+      supporting-text-color: var(--app-inverse-ink),
+      container-shape: 6px,
+    )
+  );
+
+  // Chips (status filter): outlined, selected = lavender fill with green text.
+  @include mat.chips-overrides(
+    (
+      container-shape-radius: $control-radius,
+      outline-color: var(--app-outline),
+      label-text-color: var(--app-ink),
+      selected-label-text-color: var(--app-on-secondary),
+      elevated-selected-container-color: var(--app-secondary),
+      flat-selected-outline-width: 0,
+      with-icon-icon-color: var(--app-icon),
+      with-icon-selected-icon-color: var(--app-on-secondary),
+    )
+  );
+
+  // Toggle groups ("Totale / Per adulto"): hairline, selected = lavender fill.
+  @include mat.button-toggle-overrides(
+    (
+      shape: $control-radius,
+      divider-color: var(--app-outline),
+      text-color: var(--app-ink),
+      selected-state-background-color: var(--app-secondary),
+      selected-state-text-color: var(--app-on-secondary),
+      background-color: transparent,
+    )
+  );
+
+  @include mat.checkbox-overrides(
+    (
+      selected-icon-color: var(--app-primary),
+      selected-checkmark-color: var(--app-on-primary),
+      selected-focus-icon-color: var(--app-primary),
+      selected-hover-icon-color: var(--app-primary),
+      selected-pressed-icon-color: var(--app-primary),
+      unselected-icon-color: var(--app-outline),
+      unselected-hover-icon-color: var(--app-ink),
+      unselected-focus-icon-color: var(--app-ink),
+    )
+  );
+
+  @include mat.progress-bar-overrides(
+    (
+      active-indicator-color: var(--app-primary),
+      track-color: var(--app-border),
+    )
+  );
+  @include mat.progress-spinner-overrides(
+    (
+      active-indicator-color: var(--app-primary),
+    )
+  );
+
+  @include mat.expansion-overrides(
+    (
+      container-background-color: transparent,
+      container-shape: $control-radius,
+    )
+  );
+
+  @include mat.toolbar-overrides(
+    (
+      container-background-color: var(--app-bg),
+      container-text-color: var(--app-ink),
+    )
+  );
+
+  @include mat.divider-overrides(
+    (
+      color: var(--app-border),
+    )
+  );
+}
+
+/// Panels that Material draws without a border (menus, dialogs, autocomplete and
+/// datepicker panels, expansion panels) get the 1px hairline that replaces elevation.
+@mixin hairlines() {
+  .mat-mdc-menu-panel,
+  .mat-mdc-autocomplete-panel,
+  .mat-mdc-select-panel,
+  .mat-datepicker-content,
+  .mat-mdc-dialog-surface {
+    border: 1px solid var(--app-border);
+  }
+
+  .mat-expansion-panel:not([class*='mat-elevation-z']) {
+    border: 1px solid var(--app-border);
+  }
+}
+
+/// Visible keyboard focus on every Material component (2px ring in the focus colour).
+@mixin focus-indicators() {
+  @include mat.strong-focus-indicators(
+    (
+      border-style: solid,
+      border-width: 2px,
+      border-radius: $control-radius,
+    )
+  );
+  @include mat.strong-focus-indicators-theme(
+    (
+      color: (
+        primary: mat.$green-palette,
+        theme-type: color-scheme,
+      ),
+    )
+  );
+  --mat-focus-indicator-border-color: var(--app-focus);
+}

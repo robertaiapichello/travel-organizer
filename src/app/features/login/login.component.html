@@ -1,6 +1,7 @@
 <mat-card class="login" appearance="outlined">
   <mat-card-content>
     <h1>{{ labels.title }}</h1>
+    <p class="intro">{{ labels.intro }}</p>
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-form-field>

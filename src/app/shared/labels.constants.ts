@@ -18,6 +18,19 @@ export const APP_LABELS = {
   loginTitle: 'Accedi · Travel Organizer',
 } as const;
 
+/** Colour theme toggle of the app shell. */
+export const THEME_LABELS = {
+  modes: { auto: 'automatico', light: 'chiaro', dark: 'scuro' },
+} as const;
+
+/** "Tema: automatico. Passa al tema chiaro": accessible name and tooltip of the toggle. */
+export function themeToggleLabel(
+  current: keyof typeof THEME_LABELS.modes,
+  next: keyof typeof THEME_LABELS.modes,
+): string {
+  return `Tema: ${THEME_LABELS.modes[current]}. Passa al tema ${THEME_LABELS.modes[next]}`;
+}
+
 /** New app version downloaded by the service worker (snack bar). */
 export const APP_UPDATE_LABELS = {
   available: 'Nuova versione disponibile',
@@ -78,6 +91,7 @@ export function accountMenuLabel(email: string | null): string {
 /** Login page: form, password reset and error messages (never tell whether an email exists). */
 export const LOGIN_LABELS = {
   title: 'Accedi',
+  intro: 'Il tuo taccuino di viaggio: destinazioni, voli e prezzi.',
   email: 'Email',
   emailRequired: "L'email è obbligatoria",
   emailInvalid: 'Inserisci un indirizzo email valido',
@@ -165,7 +179,8 @@ export const TRIP_LIST_LABELS = {
   searchPlaceholder: 'Nome o note',
   clearSearch: 'Cancella ricerca',
   statusFilter: 'Filtra per stato',
-  noTrips: 'Nessun viaggio ancora. Inizia con “Nuovo viaggio”.',
+  noTrips: 'Nessun viaggio, per ora. Annota qui il prossimo: destinazioni, voli e prezzi.',
+  createFirst: 'Crea il primo viaggio',
   noMatches: 'Nessun viaggio corrisponde ai filtri.',
   showAll: 'Mostra tutti i viaggi',
 } as const;
@@ -253,7 +268,8 @@ export const DESTINATION_LABELS = {
   createTitle: 'Nuova destinazione',
   editTitle: 'Modifica destinazione',
   delete: 'Elimina destinazione',
-  empty: 'Nessuna destinazione. Aggiungi la prima con “Aggiungi destinazione”.',
+  empty: 'Ancora nessuna destinazione in questo viaggio.',
+  addFirst: 'Aggiungi la prima destinazione',
   added: 'Destinazione aggiunta',
   updated: 'Destinazione aggiornata',
   deleted: 'Destinazione eliminata',
@@ -302,11 +318,44 @@ export const CONNECTION_LABELS = {
   'with-stops': 'Con scali',
 } as const;
 
+/**
+ * Connection tag of a one-way destination: "Diretto", "1 scalo", "2 scali", or "Con
+ * scali" when the stopovers are not listed.
+ */
+export function connectionTagLabel(direct: boolean, stopovers: number): string {
+  if (direct) {
+    return CONNECTION_LABELS.direct;
+  }
+  return stopovers > 0 ? stopoversLabel(stopovers) : CONNECTION_LABELS['with-stops'];
+}
+
 /** Per-leg connection tags of a round-trip destination. */
 export const LEG_CONNECTION_LABELS = {
   outbound: { direct: 'Andata diretta', 'with-stops': 'Andata con scali' },
   inbound: { direct: 'Ritorno diretto', 'with-stops': 'Ritorno con scali' },
 } as const;
+
+/**
+ * Connection tag of one leg of a round trip: "Andata diretta", "Ritorno · 1 scalo", or
+ * "Andata con scali" when the stopovers are not listed.
+ */
+export function legConnectionTagLabel(
+  leg: keyof typeof LEG_CONNECTION_LABELS,
+  direct: boolean,
+  stopovers: number,
+): string {
+  if (direct) {
+    return LEG_CONNECTION_LABELS[leg].direct;
+  }
+  return stopovers > 0
+    ? `${FLIGHT_LABELS[leg]} · ${stopoversLabel(stopovers)}`
+    : LEG_CONNECTION_LABELS[leg]['with-stops'];
+}
+
+/** "Da BRI a PRG": accessible name of a route line (airport codes joined by dots). */
+export function routeLineLabel(from: string, to: string): string {
+  return `Da ${from} a ${to}`;
+}
 
 export const BAGGAGE_LABELS: Record<BaggageOption, string> = {
   none: 'Nessun bagaglio',

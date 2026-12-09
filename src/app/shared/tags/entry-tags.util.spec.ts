@@ -1,10 +1,15 @@
+import { TEST_AIRPORTS } from '../../core/airports/test-airports.fixture';
 import { testLeg } from '../../core/models/test-entries.fixture';
-import { BAGGAGE_OPTIONS, type FlightLeg } from '../../core/models/trip.model';
-import { ENTRY_TAG_COLORS, entryTags } from './entry-tags.util';
+import { BAGGAGE_OPTIONS, type FlightLeg, type Stopover } from '../../core/models/trip.model';
 import { BAGGAGE_LABELS, CONNECTION_LABELS } from '../labels.constants';
+import { ENTRY_TAG_STYLES, entryTags } from './entry-tags.util';
 
 const direct = testLeg('07:00', '08:40');
+/** With stopovers, none listed ("Con scali"). */
 const withStops: FlightLeg = { ...direct, direct: false };
+const stop: Stopover = { airport: TEST_AIRPORTS.ZRH, arrivalTime: '08:00', departureTime: '09:00' };
+const twoStops: FlightLeg = { ...withStops, stopovers: [stop, stop] };
+const oneStop: FlightLeg = { ...withStops, stopovers: [stop] };
 
 describe('entryTags', () => {
   it('one-way: the connection tag, then the baggage tag', () => {
@@ -13,29 +18,39 @@ describe('entryTags', () => {
         key: 'connection',
         category: 'direct',
         label: CONNECTION_LABELS.direct,
-        icon: 'flight',
-        color: 'primary',
+        variant: 'fill',
+        icons: ['flight'],
       },
       {
         key: 'baggage',
         category: 'baggage-checked',
         label: BAGGAGE_LABELS.checked,
-        icon: 'luggage',
-        color: 'violet',
+        variant: 'outline',
+        icons: ['luggage'],
       },
-    ]);
-    expect(entryTags({ outbound: withStops, baggage: 'none' }).map((t) => t.label)).toEqual([
-      CONNECTION_LABELS['with-stops'],
-      BAGGAGE_LABELS.none,
     ]);
   });
 
+  it('with stopovers: outline tag with the lime dot and the stopover count', () => {
+    const [connection] = entryTags({ outbound: oneStop, baggage: 'none' });
+    expect(connection).toMatchObject({
+      label: '1 scalo',
+      variant: 'outline',
+      dot: true,
+      category: 'with-stops',
+    });
+    expect(entryTags({ outbound: twoStops, baggage: 'none' })[0].label).toBe('2 scali');
+    expect(entryTags({ outbound: withStops, baggage: 'none' })[0].label).toBe(
+      CONNECTION_LABELS['with-stops'],
+    );
+  });
+
   it('round trip: one connection tag per leg', () => {
-    const tags = entryTags({ outbound: direct, inbound: withStops, baggage: 'none' });
-    expect(tags.map((t) => [t.label, t.category, t.color])).toEqual([
-      ['Andata diretta', 'direct', 'primary'],
-      ['Ritorno con scali', 'with-stops', 'orange'],
-      [BAGGAGE_LABELS.none, 'baggage-none', 'neutral'],
+    const tags = entryTags({ outbound: direct, inbound: oneStop, baggage: 'none' });
+    expect(tags.map((t) => [t.label, t.category, t.variant])).toEqual([
+      ['Andata diretta', 'direct', 'fill'],
+      ['Ritorno · 1 scalo', 'with-stops', 'outline'],
+      [BAGGAGE_LABELS.none, 'baggage-none', 'dashed-muted'],
     ]);
     expect(
       entryTags({ outbound: withStops, inbound: direct, baggage: 'none' }).map((t) => t.label),
@@ -43,16 +58,22 @@ describe('entryTags', () => {
     expect(new Set(tags.map((t) => t.key)).size).toBe(tags.length);
   });
 
-  it('always gives the same category the same colour', () => {
-    for (const baggage of BAGGAGE_OPTIONS) {
-      const [connection, baggageTag] = entryTags({ outbound: direct, baggage });
-      expect(connection.color).toBe(ENTRY_TAG_COLORS.direct);
-      expect(baggageTag.color).toBe(ENTRY_TAG_COLORS[`baggage-${baggage}`]);
-    }
+  it('baggage: an icon per bag, none is dashed and muted', () => {
+    expect(BAGGAGE_OPTIONS.map((b) => entryTags({ outbound: direct, baggage: b })[1])).toEqual(
+      BAGGAGE_OPTIONS.map((b) =>
+        expect.objectContaining({
+          label: BAGGAGE_LABELS[b],
+          ...ENTRY_TAG_STYLES[`baggage-${b}`],
+        }),
+      ),
+    );
+    expect(ENTRY_TAG_STYLES['baggage-none'].variant).toBe('dashed-muted');
+    expect(ENTRY_TAG_STYLES['baggage-both'].icons).toHaveLength(2);
   });
 
-  it('uses a distinct colour for every category', () => {
-    const colors = Object.values(ENTRY_TAG_COLORS);
-    expect(new Set(colors).size).toBe(colors.length);
+  it('every tag has a text label and at least an icon or a dot besides colour', () => {
+    for (const style of Object.values(ENTRY_TAG_STYLES)) {
+      expect(style.icons.length > 0 || style.dot).toBe(true);
+    }
   });
 });

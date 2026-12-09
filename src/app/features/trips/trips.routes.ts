@@ -4,6 +4,7 @@ import { provideItalianDates } from '../../core/i18n/italian-dates.config';
 import { ForegroundRefreshService } from '../../core/state/foreground-refresh.service';
 import { APP_LABELS } from '../../shared/labels.constants';
 import { TripActionsService } from './trip-actions.service';
+import { provideFormFieldDefaults } from '../../shared/forms/form-field-defaults.config';
 import { TripExportService } from './export/trip-export.service';
 
 const tripsRoutes: Routes = [
@@ -12,6 +13,7 @@ const tripsRoutes: Routes = [
     // Route-level providers keep the datepicker code out of the initial bundle.
     providers: [
       provideItalianDates(),
+      provideFormFieldDefaults(),
       TripActionsService,
       TripExportService,
       // Reload the trips when the app returns to the foreground (at most every 30 s).

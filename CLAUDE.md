@@ -85,6 +85,35 @@
   `fakeExport()` (`features/trips/export/export-fakes.fixture.ts`) instead of the real
   renderers and delivery.
 
+## Styling rules
+
+- **Tokens only**: colours come from the `--app-*` custom properties
+  (`src/theme/_tokens.scss`, light and dark values via `light-dark()`) or the Material
+  `--mat-sys-*` tokens fed from them (`src/theme/_material.scss`). No raw hex, `rgb()`,
+  named colours or Material palettes in components: a test
+  (`core/theme/theme.constants.spec.ts`) fails on them. Radii: `--app-radius-panel` (12px)
+  and `--app-radius-control` (8px). Flat: no shadows, 1px hairlines (`--app-border`
+  decorative, `--app-outline` for controls).
+- **Lime on light**: lime (`--app-accent`) is only a FILL in the light theme, with green
+  text on top; for "accent-coloured text" use `--app-accent-ink`. Never lime as text or
+  border on paper (1.06:1).
+- **Contrast**: adding or changing a token means adding its pairs to the WCAG test in
+  `theme.constants.spec.ts` (4.5:1 text, 3:1 controls).
+- **Material**: restyle through `mat.theme-overrides` and `mat.<component>-overrides`
+  in `_material.scss`, not `::ng-deep`. Form fields are outlined
+  (`provideFormFieldDefaults()`, provided by the lazy routes: importing the form field in
+  `app.config.ts` adds ~115 kB to the initial bundle; same for MatButton in the shell).
+- **Tags**: one component, `<app-tag [tag]>` (`shared/tags/`), with variants (`fill`,
+  `outline`, `dashed`, `dashed-muted`, `neutral`); build `TagView`s with `entryTags()`
+  and `STATUS_TAGS`. Every tag has a text label: colour never carries meaning alone. No
+  per-colour classes. Airport pairs use `<app-route-line [from] [to]>`.
+- **Fonts**: Inter (UI) and Newsreader (headings, titles) are self-hosted from fontsource
+  (`src/theme/_fonts.scss`, latin + latin-ext, prefetched by the service worker "fonts"
+  group). No Google Fonts stylesheet for text fonts.
+- **Theme**: `ThemeService` (auto / light / dark, localStorage key in
+  `theme.constants.ts`); the early script in `src/index.html` applies the saved choice
+  before first paint. Keep the key and colours of both in sync (tested).
+
 ## Language
 
 - **UI text is Italian** and lives in `src/app/shared/labels.constants.ts`, grouped by

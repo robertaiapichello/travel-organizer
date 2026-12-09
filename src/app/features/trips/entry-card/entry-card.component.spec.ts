@@ -37,22 +37,25 @@ describe('EntryCardComponent', () => {
   }
 
   const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
-  const tagsOf = (el: HTMLElement) => [...el.querySelectorAll('mat-chip.app-tag')];
+  const tagsOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('ul.tags app-tag')];
+  /** Icon names, then the label: "backpack luggage Bagaglio a mano e da stiva". */
+  const tagText = (tag: HTMLElement) =>
+    [...tag.querySelectorAll('mat-icon, .label')].map(text).join(' ');
 
   describe('tags', () => {
-    it('one-way: "Diretto" / "Con scali" and the baggage, with fixed colours', () => {
+    it('one-way: "Diretto" / "Con scali" and the baggage, with fixed variants', () => {
       const el = render(ONE_WAY);
-      expect(tagsOf(el).map(text)).toEqual(['flight Diretto', 'luggage Bagaglio a mano']);
-      expect(tagsOf(el)[0].classList).toContain('app-tag-primary');
-      expect(tagsOf(el)[1].classList).toContain('app-tag-cyan');
-      expect(el.querySelector('mat-chip-set')?.getAttribute('aria-label')).toBe('Caratteristiche');
+      expect(tagsOf(el).map(tagText)).toEqual(['flight Diretto', 'backpack Bagaglio a mano']);
+      expect(tagsOf(el).map((t) => t.dataset['variant'])).toEqual(['fill', 'outline']);
+      expect(el.querySelector('ul.tags')?.getAttribute('aria-label')).toBe('Caratteristiche');
 
       const withStops = render({ ...ONE_WAY, outbound: { ...ONE_WAY.outbound, direct: false } });
-      expect(text(tagsOf(withStops)[0])).toBe('connecting_airports Con scali');
-      expect(tagsOf(withStops)[0].classList).toContain('app-tag-orange');
+      expect(tagText(tagsOf(withStops)[0])).toBe('Con scali');
+      expect(tagsOf(withStops)[0].dataset['variant']).toBe('outline');
+      expect(tagsOf(withStops)[0].querySelector('.dot')).not.toBeNull();
     });
 
-    it('round trip: one tag per leg, same colour for the same connection', () => {
+    it('round trip: one tag per leg, same look for the same connection', () => {
       const el = render({
         ...ENTRY,
         inbound: { ...ENTRY.inbound!, direct: false },
@@ -60,23 +63,23 @@ describe('EntryCardComponent', () => {
       });
       const tags = tagsOf(el);
 
-      expect(tags.map(text)).toEqual([
+      expect(tags.map(tagText)).toEqual([
         'flight Andata diretta',
-        'connecting_airports Ritorno con scali',
-        'luggage Bagaglio a mano e da stiva',
+        'Ritorno con scali',
+        'backpack luggage Bagaglio a mano e da stiva',
       ]);
       expect(tags.map((t) => t.getAttribute('data-tag'))).toEqual([
         'direct',
         'with-stops',
         'baggage-both',
       ]);
-      expect(tags[0].classList).toContain('app-tag-primary');
-      expect(tags[1].classList).toContain('app-tag-orange');
-      expect(tags[2].classList).toContain('app-tag-rose');
+      expect(tags.map((t) => t.dataset['variant'])).toEqual(['fill', 'outline', 'outline']);
     });
   });
 
   describe('legs', () => {
+    const codes = (legEl: HTMLElement) =>
+      [...legEl.querySelectorAll('.airports app-route-line .code')].map(text);
     const leg = (el: HTMLElement, key: string) =>
       el.querySelector<HTMLElement>(`section.leg[data-leg="${key}"]`);
 
@@ -85,14 +88,14 @@ describe('EntryCardComponent', () => {
       const outbound = leg(el, 'outbound')!;
 
       expect(text(outbound.querySelector('.times'))).toBe('07:00 → 08:40');
-      expect(text(outbound.querySelector('.airports'))).toBe('BRI east PRG');
+      expect(codes(outbound)).toEqual(['BRI', 'PRG']);
       expect(text(outbound.querySelector('.duration'))).toBe('schedule 1h 40min');
       expect(outbound.querySelector('.leg-title')).toBeNull();
       expect(outbound.getAttribute('aria-label')).toBe(
         'Andata: BRI 07:00, PRG 08:40, durata totale 1h 40min',
       );
       expect(leg(el, 'inbound')).toBeNull();
-      expect([...el.querySelectorAll('.route span')].map(text)).toEqual(['Bari', 'Praga']);
+      expect([...el.querySelectorAll('.route > span')].map(text)).toEqual(['Bari', 'Praga']);
     });
 
     it('round trip: the inbound flies the same airports reversed', () => {
@@ -100,7 +103,7 @@ describe('EntryCardComponent', () => {
 
       expect(text(leg(el, 'outbound')!.querySelector('.leg-title'))).toBe(FLIGHT_LABELS.outbound);
       expect(text(leg(el, 'inbound')!.querySelector('.leg-title'))).toBe(FLIGHT_LABELS.inbound);
-      expect(text(leg(el, 'inbound')!.querySelector('.airports'))).toBe('PRG east BRI');
+      expect(codes(leg(el, 'inbound')!)).toEqual(['PRG', 'BRI']);
       expect(text(leg(el, 'inbound')!.querySelector('.times'))).toBe('09:30 → 11:10');
     });
 

@@ -23,7 +23,7 @@
 
   <mat-card-content>
     <p class="price">
-      {{ displayedPrice() | currency }}
+      <span class="price-value">{{ displayedPrice() | currency }}</span>
       <span class="price-hint">{{
         priceMode() === 'per-adult' ? priceLabels.perAdultHint : priceLabels.totalHint
       }}</span>
@@ -52,9 +52,7 @@
           }
         </p>
         <p class="airports" aria-hidden="true">
-          {{ leg.from }}
-          <mat-icon>east</mat-icon>
-          {{ leg.to }}
+          <app-route-line [from]="leg.from" [to]="leg.to" />
         </p>
         @if (leg.stopovers.length) {
           <mat-expansion-panel class="stopovers">
@@ -79,14 +77,11 @@
         }
       </section>
     }
-    <mat-chip-set [attr.aria-label]="tagsLabel">
+    <ul class="tags" [attr.aria-label]="tagsLabel">
       @for (tag of tags(); track tag.key) {
-        <mat-chip class="app-tag" [class]="'app-tag-' + tag.color" [attr.data-tag]="tag.category">
-          <mat-icon matChipAvatar aria-hidden="true">{{ tag.icon }}</mat-icon>
-          {{ tag.label }}
-        </mat-chip>
+        <li><app-tag [tag]="tag" /></li>
       }
-    </mat-chip-set>
+    </ul>
     @if (entry().notes) {
       <p class="notes">{{ entry().notes }}</p>
     }

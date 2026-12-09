@@ -17,6 +17,7 @@ import {
   TouchedOrDirtyErrorStateMatcher,
 } from '../../shared/forms/error-state.util';
 import { LOGIN_LABELS } from '../../shared/labels.constants';
+import { provideFormFieldDefaults } from '../../shared/forms/form-field-defaults.config';
 
 /**
  * Email and password sign-in. There is no sign-up: the only account is created in the
@@ -33,7 +34,10 @@ import { LOGIN_LABELS } from '../../shared/labels.constants';
     MatIconModule,
     MatInputModule,
   ],
-  providers: [{ provide: ErrorStateMatcher, useClass: TouchedOrDirtyErrorStateMatcher }],
+  providers: [
+    { provide: ErrorStateMatcher, useClass: TouchedOrDirtyErrorStateMatcher },
+    provideFormFieldDefaults(),
+  ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

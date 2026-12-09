@@ -39,7 +39,7 @@
 .notes {
   margin: 12px 0 0;
   white-space: pre-line;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 .entries-toolbar {
@@ -100,7 +100,7 @@
 .count {
   min-height: 1.5em;
   margin: 0 0 8px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 .group + .group {
@@ -127,12 +127,31 @@
 
 .message {
   grid-column: 1 / -1;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 // Second line of an export menu entry (e.g. "Includerà solo le 3 destinazioni filtrate").
 .menu-hint {
   display: block;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
+}
+
+// Empty state: a short invitation and one call to action, no illustration.
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 32px 24px;
+  border: 1px dashed var(--app-outline);
+  border-radius: var(--app-radius-panel);
+
+  .message {
+    margin: 0;
+    max-width: 48ch;
+    font: var(--mat-sys-title-medium);
+    color: var(--app-ink);
+  }
 }

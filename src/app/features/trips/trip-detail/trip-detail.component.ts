@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -39,9 +38,10 @@ import {
   filteredExportHint,
   PRICE_MODE_LABELS,
   TRIP_DETAIL_LABELS,
-  TRIP_STATUS_LABELS,
   tripSummaryLabel,
 } from '../../../shared/labels.constants';
+import { STATUS_TAGS } from '../../../shared/tags/status-tag.util';
+import { TagComponent } from '../../../shared/tags/tag.component';
 import { EntryCardComponent, type PriceMode } from '../entry-card/entry-card.component';
 import { TripActionsService } from '../trip-actions.service';
 import { TripExportService } from '../export/trip-export.service';
@@ -61,7 +61,7 @@ const dateOrNull = (date: Date | null) =>
     ReactiveFormsModule,
     MatButtonModule,
     MatButtonToggleModule,
-    MatChipsModule,
+    TagComponent,
     MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
@@ -83,7 +83,7 @@ export class TripDetailComponent {
   protected readonly exporter = inject(TripExportService);
   private readonly router = inject(Router);
 
-  protected readonly statusLabels = TRIP_STATUS_LABELS;
+  protected readonly statusTags = STATUS_TAGS;
   protected readonly adultsLabel = adultsLabel;
   protected readonly destinationLabels = DESTINATION_LABELS;
   protected readonly browseLabels = ENTRY_BROWSE_LABELS;

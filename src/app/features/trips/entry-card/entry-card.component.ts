@@ -2,7 +2,6 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -31,7 +30,9 @@ import {
   PRICE_MODE_LABELS,
   stopoversLabel,
 } from '../../../shared/labels.constants';
+import { RouteLineComponent } from '../../../shared/route-line/route-line.component';
 import { entryTags } from '../../../shared/tags/entry-tags.util';
+import { TagComponent } from '../../../shared/tags/tag.component';
 
 export type PriceMode = 'total' | 'per-adult';
 
@@ -43,10 +44,11 @@ export type PriceMode = 'total' | 'per-adult';
     DatePipe,
     MatCardModule,
     MatButtonModule,
-    MatChipsModule,
     MatExpansionModule,
     MatIconModule,
     MatTooltipModule,
+    RouteLineComponent,
+    TagComponent,
   ],
   templateUrl: './entry-card.component.html',
   styleUrl: './entry-card.component.scss',
@@ -89,7 +91,7 @@ export class EntryCardComponent {
     return legs;
   });
 
-  /** Info tags (connection, baggage), each with its fixed colour. */
+  /** Info tags (connection, baggage), each with its fixed look. */
   protected readonly tags = computed(() => entryTags(this.entry()));
 
   protected readonly displayedPrice = computed(() =>

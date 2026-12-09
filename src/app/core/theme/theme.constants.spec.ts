@@ -1,0 +1,163 @@
+/// <reference types="node" />
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { contrastRatio, TEXT_CONTRAST, UI_CONTRAST } from './contrast.util';
+import {
+  isThemeMode,
+  type ResolvedTheme,
+  THEME_BROWSER_COLORS,
+  THEME_STORAGE_KEY,
+} from './theme.constants';
+
+const THEMES: readonly ResolvedTheme[] = ['light', 'dark'];
+
+/** Reads the `name: (light: #rrggbb, dark: #rrggbb)` entries of src/theme/_tokens.scss. */
+function readTokens(): Record<ResolvedTheme, Record<string, string>> {
+  const scss = readFileSync('src/theme/_tokens.scss', 'utf8');
+  const tokens: Record<ResolvedTheme, Record<string, string>> = { light: {}, dark: {} };
+  for (const [, name, light, dark] of scss.matchAll(
+    /^\s*([a-z-]+): \(\s*light: (#[0-9a-f]{6}),\s*dark: (#[0-9a-f]{6}),?\s*\)/gm,
+  )) {
+    tokens.light[name] = light;
+    tokens.dark[name] = dark;
+  }
+  return tokens;
+}
+
+const tokens = readTokens();
+
+/**
+ * Every foreground/background pair the UI paints, with its WCAG minimum: 4.5:1 for
+ * text, 3:1 for UI components (control outlines, icons, focus ring, filled buttons'
+ * edges). `border` is a decorative hairline next to identifying text: not listed.
+ */
+const PAIRS: readonly (readonly [fg: string, bg: string, min: number])[] = [
+  ...['bg', 'surface', 'surface-raised', 'surface-hover'].flatMap((bg) => [
+    ['ink', bg, TEXT_CONTRAST] as const,
+    ['muted', bg, TEXT_CONTRAST] as const,
+    ['icon', bg, UI_CONTRAST] as const,
+  ]),
+  ...['bg', 'surface', 'surface-raised'].flatMap((bg) => [
+    ['error', bg, TEXT_CONTRAST] as const,
+    ['warning', bg, TEXT_CONTRAST] as const,
+    ['outline', bg, UI_CONTRAST] as const,
+    ['focus', bg, UI_CONTRAST] as const,
+  ]),
+  ['on-secondary', 'secondary', TEXT_CONTRAST],
+  ['on-accent', 'accent', TEXT_CONTRAST],
+  ['on-primary', 'primary', TEXT_CONTRAST],
+  ['accent-ink', 'highlight', TEXT_CONTRAST],
+  ['accent-ink', 'surface', TEXT_CONTRAST],
+  ['accent-ink', 'bg', UI_CONTRAST],
+  ['inverse-ink', 'inverse-surface', TEXT_CONTRAST],
+  ['inverse-action', 'inverse-surface', TEXT_CONTRAST],
+  ['on-error', 'error', TEXT_CONTRAST],
+  ['on-error-container', 'error-container', TEXT_CONTRAST],
+  ['primary', 'bg', UI_CONTRAST],
+  ['primary', 'surface', UI_CONTRAST],
+];
+
+describe('theme tokens', () => {
+  it('reads every token of src/theme/_tokens.scss', () => {
+    expect(Object.keys(tokens.light).length).toBeGreaterThan(25);
+    expect(Object.keys(tokens.dark)).toEqual(Object.keys(tokens.light));
+    for (const [fg, bg] of PAIRS) {
+      expect(tokens.light, `unknown token ${fg}`).toHaveProperty([fg]);
+      expect(tokens.light, `unknown token ${bg}`).toHaveProperty([bg]);
+    }
+  });
+
+  describe.each(THEMES)('%s theme contrast (WCAG AA)', (theme) => {
+    it.each(PAIRS.map(([fg, bg, min]) => [`${fg} on ${bg}`, fg, bg, min] as const))(
+      '%s',
+      (_name, fg, bg, min) => {
+        const ratio = contrastRatio(tokens[theme][fg], tokens[theme][bg]);
+        expect(ratio, `${fg} on ${bg}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(min);
+      },
+    );
+  });
+
+  it('keeps the brand colours', () => {
+    expect(tokens.dark['bg']).toBe('#06392c');
+    expect(tokens.light['ink']).toBe('#06392c');
+    expect(tokens.dark['secondary']).toBe('#cdb9ff');
+    expect(tokens.light['accent']).toBe('#e6ff3a');
+    expect(tokens.dark['accent']).toBe('#e6ff3a');
+  });
+
+  it('never uses lime as text, icon or border colour in the light theme', () => {
+    const lime = tokens.light['accent'];
+    for (const role of ['ink', 'muted', 'icon', 'outline', 'border', 'focus', 'accent-ink']) {
+      expect(tokens.light[role], role).not.toBe(lime);
+    }
+    // And lime on paper really would be unreadable.
+    expect(contrastRatio(lime, tokens.light['bg'])).toBeLessThan(1.2);
+  });
+});
+
+describe('browser chrome colours', () => {
+  const indexHtml = readFileSync('src/index.html', 'utf8');
+  const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
+
+  it('match the page background of each theme', () => {
+    for (const theme of THEMES) {
+      expect(THEME_BROWSER_COLORS[theme]).toBe(tokens[theme]['bg']);
+    }
+  });
+
+  it('index.html declares one theme-color per colour scheme', () => {
+    for (const theme of THEMES) {
+      expect(indexHtml).toContain(
+        `<meta name="theme-color" content="${THEME_BROWSER_COLORS[theme]}" media="(prefers-color-scheme: ${theme})" />`,
+      );
+    }
+  });
+
+  it("index.html's early script reads the same storage key and colours", () => {
+    expect(indexHtml).toContain(`localStorage.getItem('${THEME_STORAGE_KEY}')`);
+    expect(indexHtml).toContain(
+      `mode === 'dark' ? '${THEME_BROWSER_COLORS.dark}' : '${THEME_BROWSER_COLORS.light}'`,
+    );
+    expect(isThemeMode('light') && isThemeMode('dark')).toBe(true);
+  });
+
+  it('the manifest uses the brand green (splash screen and title bar)', () => {
+    expect(manifest.theme_color).toBe(THEME_BROWSER_COLORS.dark);
+    expect(manifest.background_color).toBe(THEME_BROWSER_COLORS.dark);
+  });
+
+  it('no Google Fonts stylesheet for text fonts (Inter and Newsreader are self-hosted)', () => {
+    expect(indexHtml).not.toMatch(/fonts\.googleapis\.com\/css2/);
+  });
+});
+
+/**
+ * Components style with tokens only: no raw colour in component styles or templates.
+ * (The PDF and Word renderers in core/export colour a document, not the UI.)
+ */
+describe('no raw colours outside the theme files', () => {
+  const APP = 'src/app';
+  const RAW_COLOR =
+    /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|lab|lch)\(|(?<![\w-])(white|black|red|blue|green|gray|grey|purple|orange|yellow)(?![\w-])|mat\.\$[a-z-]+-palette/i;
+  const ALLOWED = new Set([
+    'core/theme/theme.constants.ts',
+    'core/export/pdf-renderer.util.ts',
+    'core/export/docx-renderer.util.ts',
+  ]);
+
+  it('finds none in src/app styles, templates and code', () => {
+    const offenders = readdirSync(APP, { recursive: true, encoding: 'utf8' })
+      .map((path) => path.replaceAll('\\', '/'))
+      .filter((path) => /\.(scss|html|ts)$/.test(path) && !path.endsWith('.spec.ts'))
+      .filter((path) => !ALLOWED.has(path))
+      .filter((path) => {
+        const text = readFileSync(join(APP, path), 'utf8');
+        // In TypeScript only style-like strings count (labels may say "verde").
+        const checked = path.endsWith('.ts')
+          ? [...text.matchAll(/'(#[0-9a-f]{3,8})'/gi)].map((m) => m[1]).join(' ')
+          : text.replace(/\/\/.*$/gm, '');
+        return RAW_COLOR.test(checked);
+      });
+    expect(offenders).toEqual([]);
+  });
+});

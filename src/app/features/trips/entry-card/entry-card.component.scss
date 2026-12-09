@@ -2,34 +2,57 @@
   display: block;
 }
 
+mat-card {
+  height: 100%;
+}
+
+// Destination title (cities): the serif of the theme's title scale.
 .route {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   overflow-wrap: anywhere;
+  font-family: var(--mat-sys-title-large-font);
 
   mat-icon {
     font-size: 20px;
     width: 20px;
     height: 20px;
+    color: var(--app-icon);
   }
 }
 
 .price {
-  margin: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 8px 0 12px;
+}
+
+// Price "highlighter": lime marker behind green text on paper, lime text on green.
+.price-value {
+  padding: 0 6px;
+  margin-inline-start: -6px;
+  border-radius: 4px;
+  background: var(--app-highlight);
+  color: var(--app-accent-ink);
   font: var(--mat-sys-title-large);
+  font-family: var(--mat-sys-body-large-font);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .price-hint {
   font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 .notes {
-  margin: 8px 0 0;
+  margin: 12px 0 0;
   white-space: pre-line;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 .link {
@@ -37,23 +60,26 @@
   align-items: center;
   gap: 4px;
   margin-top: 8px;
-  color: var(--mat-sys-primary);
+  color: var(--app-ink);
 
   mat-icon {
     font-size: 18px;
     width: 18px;
     height: 18px;
+    color: var(--app-icon);
   }
 }
 
 .leg {
   margin: 4px 0 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
 }
 
 .leg-title {
-  margin: 0;
+  margin: 0 0 2px;
   font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 .leg-main {
@@ -66,37 +92,44 @@
 
 .times {
   font: var(--mat-sys-title-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .day-offset {
   margin-left: 2px;
   font: var(--mat-sys-label-small);
-  color: var(--mat-sys-primary);
+  color: var(--app-muted);
 }
 
-.duration,
-.airports {
+.duration {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 
   mat-icon {
     font-size: 16px;
     width: 16px;
     height: 16px;
+    color: var(--app-icon);
   }
 }
 
 .airports {
-  margin: 0;
-  font: var(--mat-sys-label-large);
+  margin: 6px 0 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .stopovers {
   margin-top: 8px;
-  box-shadow: none;
-  border: 1px solid var(--mat-sys-outline-variant);
 
   ul {
     display: flex;
@@ -111,5 +144,11 @@
     display: flex;
     flex-direction: column;
     font: var(--mat-sys-body-small);
+    color: var(--app-muted);
+
+    strong {
+      color: var(--app-ink);
+      font-weight: 600;
+    }
   }
 }

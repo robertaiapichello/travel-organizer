@@ -12,9 +12,7 @@
     <div class="heading">
       <h1>{{ trip.name }}</h1>
       <div class="meta">
-        <mat-chip-set [attr.aria-label]="common.status">
-          <mat-chip>{{ statusLabels[trip.status] }}</mat-chip>
-        </mat-chip-set>
+        <app-tag [tag]="statusTags[trip.status]" [context]="common.status" />
         <span>
           <mat-icon aria-hidden="true">group</mat-icon>
           {{ adultsLabel(trip.adults) }}
@@ -221,7 +219,18 @@
         </div>
       }
     } @else {
-      <p class="message">{{ destinationLabels.empty }}</p>
+      <div class="empty-state">
+        <p class="message">{{ destinationLabels.empty }}</p>
+        <button
+          mat-stroked-button
+          type="button"
+          data-action="add-first"
+          (click)="actions.addEntry(trip)"
+        >
+          <mat-icon>add</mat-icon>
+          {{ destinationLabels.addFirst }}
+        </button>
+      </div>
     }
   </section>
 } @else if (store.loaded()) {

@@ -43,9 +43,10 @@ import {
   selectTripLabel,
   TRIP_LIST_LABELS,
   TRIP_STATUS_FILTER_LABELS,
-  TRIP_STATUS_LABELS,
   tripSummaryLabel,
 } from '../../../shared/labels.constants';
+import { STATUS_TAGS } from '../../../shared/tags/status-tag.util';
+import { TagComponent } from '../../../shared/tags/tag.component';
 import { TripActionsService } from '../trip-actions.service';
 import { TripExportService } from '../export/trip-export.service';
 
@@ -60,6 +61,7 @@ export const TRIP_LIST_STATUS_KEY = 'trip-list.status';
     MatCardModule,
     MatCheckboxModule,
     MatChipsModule,
+    TagComponent,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -75,7 +77,7 @@ export class TripListComponent {
   protected readonly actions = inject(TripActionsService);
   protected readonly exporter = inject(TripExportService);
 
-  protected readonly statusLabels = TRIP_STATUS_LABELS;
+  protected readonly statusTags = STATUS_TAGS;
   protected readonly adultsLabel = adultsLabel;
   protected readonly labels = TRIP_LIST_LABELS;
   protected readonly common = COMMON_LABELS;

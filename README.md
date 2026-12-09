@@ -129,6 +129,24 @@ Roboto (copied from pdfmake at build time to `fonts/roboto/`, about 155 KB per s
 fetched on the first PDF export); it has accents, "€" and «», but no "→", which becomes
 "›" in PDFs (Word keeps "→").
 
+## Look and theme
+
+A sober "travel notebook": flat surfaces, 1px hairlines, 12px corners for cards and
+dialogs, 8px for controls. Three brand colours, green `#06392C`, lavender `#CDB9FF` and lime
+`#E6FF3A`, plus neutrals derived from them; headings and titles in **Newsreader**, the
+rest in **Inter** (both self-hosted).
+
+- **Themes**: dark (green page, lavender secondary, lime accent) and light (warm paper,
+  green ink, pale lavender, lime only as a fill under green text). The toolbar button
+  cycles **automatico** (follows the system, default), **chiaro** and **scuro**; the choice
+  is saved on the device and applied before the first paint (no flash).
+- **Tokens**: every colour is a CSS custom property (`--app-bg`, `--app-ink`,
+  `--app-secondary`, `--app-accent`…) defined in `src/theme/_tokens.scss`; Angular
+  Material's `--mat-sys-*` tokens are fed from them (`src/theme/_material.scss`). A unit
+  test checks the WCAG contrast of every text and control colour in both themes.
+- **Not yet restyled**: the app icons (`scripts/icons/*.svg` and the PNGs) are still the
+  old blue ones.
+
 ## Firebase
 
 ### Architecture
@@ -314,6 +332,9 @@ The Angular service worker (`ngsw-config.json`) runs in production builds only:
   first time you export a PDF or a Word file, and refreshed with app updates, so exporting
   also works offline after the first use. The group is listed before **app**, which
   prefetches every other script.
+- **fonts** (prefetch): the self-hosted Inter and Newsreader files (`media/*.woff2`, latin
+  and latin-ext, about 227 KB in all) are downloaded at installation, so the app keeps
+  its typography offline from the first launch.
 - **assets** (lazy): icons, images and the PDF fonts (`fonts/roboto/*.ttf`) are cached the
   first time they are used.
 - **airports** (lazy, update mode prefetch): `data/airports.json` (about 560 KB
@@ -324,8 +345,8 @@ The Angular service worker (`ngsw-config.json`) runs in production builds only:
   autocomplete also works offline. When a new version of the app changes the file, a device
   that had it cached downloads the new copy together with the update (instead of losing it
   until the next online use).
-- **Google Fonts** (lazy): the Roboto and Material Symbols fonts are cached when first
-  loaded.
+- **Google Fonts** (lazy): the Material Symbols icon font (the only font still loaded
+  from Google) is cached when first loaded.
 
 When the service worker has downloaded a new version, `AppUpdateService` shows the snack
 bar "Nuova versione disponibile"; **Aggiorna** reloads the page into the new version.
