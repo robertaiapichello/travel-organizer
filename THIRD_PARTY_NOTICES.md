@@ -54,3 +54,19 @@ The Italian city names and search aliases in `public/data/airports.json` come fr
 
 `scripts/data/airport-cities-it.csv` is a short hand-curated list of corrections, written
 for this project.
+
+## Export libraries and font
+
+The PDF and Word exports are generated in the browser with libraries that are
+downloaded only when the user exports (dynamic imports, never in the initial bundle):
+
+- **pdfmake** (PDF): https://github.com/bpampuch/pdfmake, MIT License, which bundles
+  **PDFKit** (MIT) and its dependencies.
+- **docx** (Word): https://github.com/dolanmiu/docx, MIT License.
+
+The PDF font is **Roboto** (Regular and Medium), copied at build time from the pdfmake
+package to `fonts/roboto/` (see `angular.json`); it is not committed to this repository.
+
+- Project: https://github.com/googlefonts/roboto-classic
+- Copyright 2011 The Roboto Project Authors
+- License: SIL Open Font License, Version 1.1 (https://openfontlicense.org)

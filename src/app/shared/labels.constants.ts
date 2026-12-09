@@ -420,6 +420,8 @@ export const EXPORT_DOCUMENT_LABELS = {
   notes: COMMON_LABELS.notes,
   summary: 'Riepilogo',
   noDestinations: 'Nessuna destinazione.',
+  leg: 'Volo',
+  date: 'Data',
   route: 'Tratta',
   journey: 'Tipo',
   departureDate: 'Andata',
