@@ -82,7 +82,7 @@ export interface EntryFormDialogData {
 const LEG_KEYS: readonly LegKey[] = ['outbound', 'inbound'];
 
 /**
- * Create/edit dialog for a trip entry (a "destinazione" in the UI), with an "Andata"
+ * Create/edit dialog for a trip entry (an "opzione" in the UI), with an "Andata"
  * section and, when a return date is set, a "Ritorno" section.
  * Closes with the saved TripEntry, or undefined if cancelled.
  */

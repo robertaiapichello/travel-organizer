@@ -35,7 +35,7 @@ import { RouteLineComponent } from '../../../shared/route-line/route-line.compon
 import { entryTags } from '../../../shared/tags/entry-tags.util';
 import { TagComponent } from '../../../shared/tags/tag.component';
 
-/** Presentational card for a single trip entry, shown in the UI as a "destinazione". */
+/** Presentational card for a single trip entry, shown in the UI as an "opzione". */
 @Component({
   selector: 'app-entry-card',
   imports: [

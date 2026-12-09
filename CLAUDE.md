@@ -162,9 +162,11 @@
   feature area. Never write user-visible Italian strings inline in templates or
   TypeScript (aria-labels, tooltips, snack bars and dialog texts included).
 - Code, identifiers, comments, commit messages and docs are **English**.
-- In the UI a `TripEntry` is always called "destinazione". Exception, in counters only:
-  the summaries say "N destinazioni · M opzioni", where destinations are the distinct
-  origin → destination pairs (`countDestinations`) and options the entries.
+- In the UI a `TripEntry` is always called "opzione" (one date and price proposal):
+  counts, actions, messages and empty states ("3 di 8 opzioni", "Aggiungi opzione").
+  "Destinazioni" means only the distinct origin → destination routes
+  (`countDestinations`): the summaries ("N destinazioni · M opzioni") and the trip page's
+  section title. The airport fields keep "Destinazione" (the destination airport).
 
 ## Naming convention
 

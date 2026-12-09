@@ -165,14 +165,13 @@ export class TripDetailComponent {
   );
 
   /**
-   * "2 destinazioni · 5 opzioni · 2 scali": distinct routes and entries among the
-   * VISIBLE (filtered) destinations; the stopovers are counted on the whole trip.
+   * "2 destinazioni · 5 opzioni · 2 scali": distinct routes, entries and stopovers, all
+   * counted on the VISIBLE (filtered) entries; without filters, the whole trip.
    */
   protected readonly tripSummary = computed(() => {
-    const trip = this.trip();
     const shown = this.filtered();
-    return trip
-      ? tripSummaryLabel(countDestinations(shown), shown.length, countStopovers(trip))
+    return this.trip()
+      ? tripSummaryLabel(countDestinations(shown), shown.length, countStopovers({ entries: shown }))
       : '';
   });
 

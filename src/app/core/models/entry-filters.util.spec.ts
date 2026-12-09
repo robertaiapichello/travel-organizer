@@ -19,6 +19,7 @@ import {
   searchEntries,
   sortEntries,
 } from './entry-filters.util';
+import { countStopovers } from './trip-rules.util';
 import { testEntryDraft, testRouteEntry } from './test-entries.fixture';
 import type { TripEntry } from './trip.model';
 
@@ -464,5 +465,31 @@ describe('groupRoutes', () => {
       'none',
     );
     expect(shape(sections[0].items)).toEqual(['dec', ['jan-1', 'jan-2']]);
+  });
+});
+
+describe('stopovers of the filtered entries', () => {
+  const zrh = {
+    direct: false,
+    departureTime: '07:00',
+    arrivalTime: '15:00',
+    stopovers: [{ airport: TEST_AIRPORTS.ZRH, arrivalTime: '10:00', departureTime: '11:00' }],
+  };
+  const withStop = testRouteEntry('stop', BRI, PRG, '2027-02-10', 100);
+  const list = [
+    { ...withStop, outbound: zrh },
+    testRouteEntry('direct', BRI, SOF, '2027-03-10', 100),
+  ];
+  const stopsShown = (filters: typeof NO_ENTRY_FILTERS) =>
+    countStopovers({ entries: filterEntries(list, filters) });
+
+  it('counts every stopover without filters', () => {
+    expect(stopsShown(NO_ENTRY_FILTERS)).toBe(1);
+  });
+
+  it('never counts an entry hidden by the date range or the search', () => {
+    expect(stopsShown({ query: '', from: '2027-03-01', to: null })).toBe(0);
+    expect(stopsShown({ query: 'sofia', from: null, to: null })).toBe(0);
+    expect(stopsShown({ query: 'praga', from: null, to: null })).toBe(1);
   });
 });

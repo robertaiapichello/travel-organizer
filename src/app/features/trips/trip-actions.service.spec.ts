@@ -229,7 +229,7 @@ describe('TripActionsService (dialog wiring)', () => {
       );
     });
 
-    it('editEntry: a successful save shows "Destinazione aggiornata"', async () => {
+    it('editEntry: a successful save shows "Opzione aggiornata"', async () => {
       const { trip, entry } = await seed();
 
       const pending = start('editEntry', trip, entry);

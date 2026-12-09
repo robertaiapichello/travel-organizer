@@ -155,7 +155,7 @@ describe('EntryCardComponent', () => {
     const labels = [...el.querySelectorAll('mat-card-actions button')].map((b) =>
       b.getAttribute('aria-label'),
     );
-    expect(labels).toEqual(['Modifica destinazione BRI → PRG', 'Elimina destinazione BRI → PRG']);
+    expect(labels).toEqual(['Modifica opzione BRI → PRG', 'Elimina opzione BRI → PRG']);
   });
 
   describe('route arrow', () => {

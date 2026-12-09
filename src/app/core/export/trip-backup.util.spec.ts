@@ -129,7 +129,7 @@ describe('parseBackup', () => {
 
   describe('reports the first invalid content, with its location', () => {
     const trip1 = 'Viaggio 1 («Città d’Europa: Praga & Zurigo»)';
-    const entry1 = 'destinazione 1';
+    const entry1 = 'opzione 1';
     const cases: [string, (data: any) => void, string[], string][] = [
       ['export time', (d) => (d.exportedAt = 'ieri'), [], E.exportedAt],
       ['trip not an object', (d) => (d.trips[1] = 42), ['Viaggio 2'], E.object],
@@ -246,7 +246,7 @@ describe('parseBackup', () => {
       [
         'second destination',
         (d) => (d.trips[0].entries[1].baggage = null),
-        [trip1, 'destinazione 2'],
+        [trip1, 'opzione 2'],
         E.baggage,
       ],
     ];

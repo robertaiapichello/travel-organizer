@@ -337,11 +337,11 @@ describe('TripDetailComponent', () => {
       expect(countText()).toBe('');
     });
 
-    it('searches destinations (accent-insensitive) and shows "N di M destinazioni"', async () => {
+    it('searches destinations (accent-insensitive) and shows "N di M opzioni"', async () => {
       await render();
       await search('PRÀGA');
       expect(cardIds()).toEqual(['prague-cheap', 'prague']);
-      expect(countText()).toBe('2 di 4 destinazioni');
+      expect(countText()).toBe('2 di 4 opzioni');
 
       await clickButton(ENTRY_BROWSE_LABELS.clearSearch);
       expect(cardIds()).toHaveLength(4);
@@ -364,11 +364,11 @@ describe('TripDetailComponent', () => {
 
       await setRange('to', '28/02/2027');
       expect(cardIds()).toEqual(['zurich']);
-      expect(countText()).toBe('1 di 4 destinazioni');
+      expect(countText()).toBe('1 di 4 opzioni');
 
       await clickButton(ENTRY_BROWSE_LABELS.resetRangeLabel);
       expect(cardIds()).toHaveLength(4);
-      expect(countText()).toBe('4 di 4 destinazioni'); // the search is still active
+      expect(countText()).toBe('4 di 4 opzioni'); // the search is still active
     });
 
     it('keeps search and range working when grouped by year', async () => {
@@ -379,7 +379,7 @@ describe('TripDetailComponent', () => {
       await setRange('from', '13/02/2027');
       expect(el().querySelector('.no-results')).not.toBeNull();
       expect(headings()).toEqual([]);
-      expect(countText()).toBe('0 di 4 destinazioni');
+      expect(countText()).toBe('0 di 4 opzioni');
     });
 
     it('includes both range bounds', async () => {
@@ -389,13 +389,13 @@ describe('TripDetailComponent', () => {
       expect(cardIds()).toEqual(['prague-cheap', 'prague', 'zurich']);
     });
 
-    it('shows "Nessuna destinazione trovata" and resets search and range', async () => {
+    it('shows "Nessuna opzione trovata" and resets search and range', async () => {
       await render();
       await search('castello');
       await setRange('from', '01/03/2027');
 
       expect(text(el().querySelector('.no-results .message'))).toBe(ENTRY_BROWSE_LABELS.noResults);
-      expect(countText()).toBe('0 di 4 destinazioni');
+      expect(countText()).toBe('0 di 4 opzioni');
 
       await clickButton(ENTRY_BROWSE_LABELS.resetFilters);
       expect(el().querySelector('.no-results')).toBeNull();
@@ -500,7 +500,8 @@ describe('TripDetailComponent', () => {
       expect(summary()).toBe('0 destinazioni · 0 opzioni');
     });
 
-    it('counts the stopovers of the WHOLE trip, also while filtering or grouping', async () => {
+    describe('stopovers follow the same filtered entries', () => {
+      // london: 1 stopover (ZRH); prague (12/02): 2 stopovers (FCO, ZRH); the others none.
       const withStops: Trip = {
         ...TRIP,
         entries: [
@@ -514,13 +515,34 @@ describe('TripDetailComponent', () => {
           ENTRIES[3],
         ],
       };
-      await render(withStops);
-      expect(summary()).toBe('3 destinazioni · 4 opzioni · 3 scali');
 
-      await search('zurigo'); // matches only some destinations (prague-cheap is left out)
-      await toggle('grouping', ENTRY_BROWSE_LABELS.groupYear);
-      expect(countText()).not.toBe('');
-      expect(summary()).toBe('3 destinazioni · 3 opzioni · 3 scali');
+      it('counts every stopover of the trip without filters (as before), whatever the grouping', async () => {
+        await render(withStops);
+        expect(summary()).toBe('3 destinazioni · 4 opzioni · 3 scali');
+        await toggle('grouping', ENTRY_BROWSE_LABELS.groupYear);
+        expect(summary()).toBe('3 destinazioni · 4 opzioni · 3 scali');
+      });
+
+      it('leaves out the stopovers of entries hidden by the date range', async () => {
+        await render(withStops);
+        await setRange('from', '13/02/2027'); // hides both Prague entries (12/02)
+        expect(summary()).toBe('2 destinazioni · 2 opzioni · 1 scalo');
+      });
+
+      it('leaves out the stopovers of entries hidden by the search, and restores them', async () => {
+        await render(withStops);
+        await search('londra');
+        expect(summary()).toBe('1 destinazione · 1 opzione · 1 scalo');
+
+        await search('praga');
+        expect(summary()).toBe('1 destinazione · 2 opzioni · 2 scali');
+        // Nothing visible: no stopover part at all.
+        await search('nessuna');
+        expect(summary()).toBe('0 destinazioni · 0 opzioni');
+
+        await search('');
+        expect(summary()).toBe('3 destinazioni · 4 opzioni · 3 scali');
+      });
     });
 
     it('uses the singular "1 scalo"', async () => {

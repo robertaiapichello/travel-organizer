@@ -134,12 +134,12 @@ export const TRIP_LABELS = {
   deleted: 'Viaggio eliminato',
   deleteConfirmTitle: 'Eliminare il viaggio?',
   tooLarge:
-    'Il viaggio è troppo grande per essere salvato. Elimina qualche destinazione o accorcia le note.',
+    'Il viaggio è troppo grande per essere salvato. Elimina qualche opzione o accorcia le note.',
 } as const;
 
 /** Body of the confirmation dialog shown before deleting a trip. */
 export function deleteTripMessage(tripName: string): string {
-  return `"${tripName}" e tutte le sue destinazioni verranno eliminati definitivamente.`;
+  return `"${tripName}" e tutte le sue opzioni verranno eliminati definitivamente.`;
 }
 
 /** Fields and validation messages of the trip form. */
@@ -254,13 +254,13 @@ export const ENTRY_BROWSE_LABELS = {
   resetRange: 'Azzera',
   resetRangeLabel: 'Azzera intervallo di date',
   invalidDate: COMMON_LABELS.invalidDate,
-  noResults: 'Nessuna destinazione trovata',
+  noResults: 'Nessuna opzione trovata',
   resetFilters: 'Azzera filtri',
 } as const;
 
-/** "3 di 8 destinazioni": result count while a filter is active. */
+/** "3 di 8 opzioni": result count (entries) while a filter is active. */
 export function filteredDestinationsLabel(shown: number, total: number): string {
-  return `${shown} di ${destinationsLabel(total)}`;
+  return `${shown} di ${optionsLabel(total)}`;
 }
 
 /**
@@ -309,24 +309,25 @@ export function routeCarouselLabel(title: string, count: number): string {
 // ---------------------------------------------------------------------------------------
 
 /**
- * UI wording for the items a trip contains (TripEntry in the data model).
- * In the UI they are always called "destinazione/destinazioni".
+ * UI wording for the items a trip contains (TripEntry in the data model). In the UI a
+ * single entry (one date and price proposal) is an "opzione"; "destinazioni" are the
+ * distinct origin -> destination routes, which the section lists (see countDestinations).
  */
 export const DESTINATION_LABELS = {
   sectionTitle: 'Destinazioni',
-  add: 'Aggiungi destinazione',
-  createTitle: 'Nuova destinazione',
-  editTitle: 'Modifica destinazione',
-  delete: 'Elimina destinazione',
-  empty: 'Ancora nessuna destinazione in questo viaggio.',
-  addFirst: 'Aggiungi la prima destinazione',
-  added: 'Destinazione aggiunta',
-  updated: 'Destinazione aggiornata',
-  deleted: 'Destinazione eliminata',
-  deleteConfirmTitle: 'Eliminare la destinazione?',
+  add: 'Aggiungi opzione',
+  createTitle: 'Nuova opzione',
+  editTitle: 'Modifica opzione',
+  delete: 'Elimina opzione',
+  empty: 'Ancora nessuna opzione in questo viaggio.',
+  addFirst: 'Aggiungi la prima opzione',
+  added: 'Opzione aggiunta',
+  updated: 'Opzione aggiornata',
+  deleted: 'Opzione eliminata',
+  deleteConfirmTitle: 'Eliminare l’opzione?',
 } as const;
 
-/** "1 destinazione" / "N destinazioni". */
+/** "1 destinazione" / "N destinazioni": distinct routes, never entries. */
 export function destinationsLabel(count: number): string {
   return count === 1 ? '1 destinazione' : `${count} destinazioni`;
 }
@@ -611,7 +612,7 @@ export const BACKUP_ERROR_LABELS = {
   status: 'stato non valido',
   adults: 'numero di adulti non valido (intero, almeno 1)',
   notes: 'note non valide',
-  entries: 'elenco delle destinazioni mancante',
+  entries: 'elenco delle opzioni mancante',
   airport: 'aeroporto non valido (codice IATA e fuso orario)',
   sameAirport: 'partenza e destinazione coincidono',
   departureDate: 'data di andata non valida (aaaa-mm-gg)',
@@ -632,13 +633,13 @@ export function backupTripLocation(index: number, name: unknown): string {
     : `Viaggio ${index + 1}`;
 }
 
-/** "destinazione 3". */
+/** "opzione 3": an entry of a trip in a backup. */
 export function backupEntryLocation(index: number): string {
-  return `destinazione ${index + 1}`;
+  return `opzione ${index + 1}`;
 }
 
 /**
- * "Contenuto non valido: Viaggio 2 («Lisbona»), destinazione 3: data di andata non
+ * "Contenuto non valido: Viaggio 2 («Lisbona»), opzione 3: data di andata non
  * valida (aaaa-mm-gg)." The location is left out for problems of the whole file.
  */
 export function backupProblemMessage(location: string[], problem: string): string {
@@ -668,16 +669,16 @@ export const EXPORT_LABELS = {
   /** JSON is always complete: it ignores filters and grouping. */
   jsonTrip: 'JSON (viaggio completo)',
   jsonTrips: 'JSON (viaggi completi)',
-  noDestinations: 'Nessuna destinazione da esportare',
+  noDestinations: 'Nessuna opzione da esportare',
   generating: 'Generazione del file in corso',
   failed: 'Impossibile generare il file. Riprova.',
 } as const;
 
-/** "Includerà solo le 3 destinazioni filtrate": hint of PDF / Word while filters are active. */
+/** "Includerà solo le 3 opzioni filtrate": hint of PDF / Word while filters are active. */
 export function filteredExportHint(count: number): string {
   return count === 1
-    ? 'Includerà solo la destinazione filtrata'
-    : `Includerà solo le ${count} destinazioni filtrate`;
+    ? 'Includerà solo l’opzione filtrata'
+    : `Includerà solo le ${count} opzioni filtrate`;
 }
 
 /** "Backup" menu of the trip list and the import flow. */
@@ -692,10 +693,10 @@ export const BACKUP_LABELS = {
   noneImported: 'Nessun viaggio importato.',
 } as const;
 
-/** "2 viaggi, 5 destinazioni. Verranno aggiunti come nuovi viaggi: …". */
-export function importPreviewMessage(trips: number, destinations: number): string {
+/** "2 viaggi, 5 opzioni. Verranno aggiunti come nuovi viaggi: …" (options: entries). */
+export function importPreviewMessage(trips: number, options: number): string {
   return (
-    `${tripsLabel(trips)}, ${destinationsLabel(destinations)}. ` +
+    `${tripsLabel(trips)}, ${optionsLabel(options)}. ` +
     'Verranno aggiunti come nuovi viaggi: quelli già presenti non verranno modificati.'
   );
 }
@@ -741,7 +742,7 @@ export function selectTripLabel(tripName: string): string {
 export const EXPORT_DELETE_LABELS = {
   format: 'Formato del file',
   chooseFormat:
-    'Scegli il formato del file con i viaggi selezionati (tutte le destinazioni). ' +
+    'Scegli il formato del file con i viaggi selezionati (tutte le opzioni). ' +
     'Nulla verrà eliminato prima della tua conferma.',
   jsonHint: 'Il JSON si può reimportare con “Importa backup”.',
   export: 'Esporta',

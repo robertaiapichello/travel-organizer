@@ -35,7 +35,7 @@ tap **Aggiorna** to switch to it.
   partenza" (default; then by price) or "Prezzo a persona (dal più basso)" (ties by date);
   both choices are remembered on the device. They can be searched (city, airport, IATA code,
   country, notes) and filtered by a departure date range. Search and range are not stored;
-  the result count ("3 di 8 destinazioni") is shown while a filter is active. Prices can be
+  the result count ("3 di 8 opzioni") is shown while a filter is active. Prices can be
   shown as a total or per adult.
 - **Route groups**: options with the same origin and destination airports, the same journey
   type (one-way or round trip) and a departure in the same month of the same year are shown
@@ -45,9 +45,10 @@ tap **Aggiorna** to switch to it.
   in January 2027 are two groups. After adding or editing a destination its carousel shows
   it; after deleting, the next one.
 - **Summary**: "2 destinazioni · 5 opzioni · 3 scali": destinations are the distinct
-  origin → destination pairs and options the entries, both among the visible (filtered)
-  destinations; stopovers are counted on the whole trip. Month and year headings count the
-  same way; trip cards count the whole trip.
+  origin → destination pairs, options the entries (in the app a single entry, one date
+  and price proposal, is an "opzione") and stopovers those of the options; all three are
+  counted on the visible (filtered) options, so without filters they describe the whole
+  trip. Month and year headings count the same way; trip cards count the whole trip.
 - **Price entry**: in the destination form the price can be typed as "Totale" or "Per
   adulto" (when the trip has more than one adult; the last choice is remembered on the
   device). Only the total is stored: a price per adult is multiplied by the adults and
@@ -89,7 +90,7 @@ in place of the trip's name when the file holds several trips.
 - From the **trip page** (menu **Esporta**): only the destinations matching the current
   search and date range, grouped and sorted as the page currently is (Nessuno / Per mese /
   Per anno; date or price), with the same route groups.
-  While a filter is active the menu says so ("Includerà solo le 3 destinazioni filtrate");
+  While a filter is active the menu says so ("Includerà solo le 3 opzioni filtrate");
   when the filters leave nothing, PDF and Word are disabled.
 - From the **trip list** (selection mode, see below): the selected trips with **all** their
   destinations, grouped and sorted as the trip page's remembered grouping and sort.
@@ -114,7 +115,7 @@ the restore format, so it must never be a partial copy. It contains
   time zone, legs and stopovers, the same rules as the forms, the size limit of a stored
   trip); an invalid file is refused with the first problem found (not JSON, not a Travel
   Organizer backup, unsupported version, invalid content with its location). A valid file
-  shows a preview ("2 viaggi, 5 destinazioni") to confirm. Every trip is created as a
+  shows a preview ("2 viaggi, 5 opzioni") to confirm. Every trip is created as a
   **new** trip (new id, fresh dates): existing trips are never overwritten, so importing the
   same file twice creates copies. The result says how many trips were imported and which
   failed.

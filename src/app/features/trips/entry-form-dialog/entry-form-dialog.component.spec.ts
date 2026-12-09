@@ -81,7 +81,7 @@ describe('EntryFormDialogComponent', () => {
   describe('new destination', () => {
     beforeEach(() => setup());
 
-    it('shows the "Nuova destinazione" title and only the "Andata" section', () => {
+    it('shows the "Nuova opzione" title and only the "Andata" section', () => {
       expect(form.dialog().querySelector('h2')?.textContent).toContain(
         DESTINATION_LABELS.createTitle,
       );

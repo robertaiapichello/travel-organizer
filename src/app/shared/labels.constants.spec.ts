@@ -20,6 +20,12 @@ import {
   stopoversLabel,
   tripSummaryLabel,
   entryGroupHeading,
+  DESTINATION_LABELS,
+  ENTRY_BROWSE_LABELS,
+  EXPORT_LABELS,
+  filteredDestinationsLabel,
+  filteredExportHint,
+  importPreviewMessage,
   optionLabel,
   routeGroupTitle,
   routeCarouselLabel,
@@ -37,13 +43,13 @@ describe('destination labels', () => {
   });
 
   it('names the destination in button labels and confirmation messages', () => {
-    expect(editDestinationLabel('Bari', 'Lisbona')).toBe('Modifica destinazione Bari → Lisbona');
-    expect(deleteDestinationLabel('Bari', 'Lisbona')).toBe('Elimina destinazione Bari → Lisbona');
+    expect(editDestinationLabel('Bari', 'Lisbona')).toBe('Modifica opzione Bari → Lisbona');
+    expect(deleteDestinationLabel('Bari', 'Lisbona')).toBe('Elimina opzione Bari → Lisbona');
     expect(deleteDestinationMessage('Bari', 'Lisbona')).toBe(
       'Bari → Lisbona verrà eliminata definitivamente.',
     );
     expect(deleteTripMessage('Estate')).toBe(
-      '"Estate" e tutte le sue destinazioni verranno eliminati definitivamente.',
+      '"Estate" e tutte le sue opzioni verranno eliminati definitivamente.',
     );
   });
 });
@@ -104,7 +110,7 @@ describe('backup labels', () => {
         BACKUP_ERROR_LABELS.departureDate,
       ),
     ).toBe(
-      'Contenuto non valido: Viaggio 2 («Lisbona»), destinazione 3: data di andata non valida (aaaa-mm-gg).',
+      'Contenuto non valido: Viaggio 2 («Lisbona»), opzione 3: data di andata non valida (aaaa-mm-gg).',
     );
     expect(backupTripLocation(0, 42)).toBe('Viaggio 1');
     expect(backupProblemMessage([], BACKUP_ERROR_LABELS.version)).toBe(
@@ -137,6 +143,27 @@ describe('theme and tag labels', () => {
 
   it('reads a route line', () => {
     expect(routeLineLabel('BRI', 'PRG')).toBe('Da BRI a PRG');
+  });
+});
+
+describe('entries are "opzioni"', () => {
+  it('counts filtered entries, export hints and import previews as options', () => {
+    expect(filteredDestinationsLabel(3, 8)).toBe('3 di 8 opzioni');
+    expect(filteredDestinationsLabel(1, 1)).toBe('1 di 1 opzione');
+    expect(filteredExportHint(3)).toBe('Includerà solo le 3 opzioni filtrate');
+    expect(filteredExportHint(1)).toBe('Includerà solo l’opzione filtrata');
+    expect(importPreviewMessage(2, 5)).toMatch(/^2 viaggi, 5 opzioni\. /);
+    expect(importPreviewMessage(1, 1)).toMatch(/^1 viaggio, 1 opzione\. /);
+  });
+
+  it('names a single entry "opzione" in actions, messages and empty states', () => {
+    expect(DESTINATION_LABELS.add).toBe('Aggiungi opzione');
+    expect(DESTINATION_LABELS.empty).toBe('Ancora nessuna opzione in questo viaggio.');
+    expect(DESTINATION_LABELS.deleted).toBe('Opzione eliminata');
+    expect(ENTRY_BROWSE_LABELS.noResults).toBe('Nessuna opzione trovata');
+    expect(EXPORT_LABELS.noDestinations).toBe('Nessuna opzione da esportare');
+    // Routes keep "destinazioni".
+    expect(DESTINATION_LABELS.sectionTitle).toBe('Destinazioni');
   });
 });
 
