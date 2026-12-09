@@ -99,3 +99,11 @@ repository.
   as published by Google for Material Symbols. Note: the fontsource package metadata and
   its bundled `LICENSE` file declare the SIL Open Font License 1.1 instead; both
   licences allow self-hosting and redistribution of the font.
+
+## App icon
+
+The airplane of the app icons and favicon (`scripts/icons/*.svg`) is an original
+drawing made for this project: a single hand-written SVG path. It is not taken from
+Material Symbols or any other icon set, so no third-party licence applies. The PNG and
+ICO files are rendered from it with `@resvg/resvg-js` (MPL-2.0), a build-time tool
+that is not shipped with the app.

@@ -1,7 +1,8 @@
-<!-- App icon, "any" purpose: rounded square, transparent corners. -->
+<!-- App icon, "any" purpose: the plane (original drawing for this project) in lime
+     #E6FF3A on the brand green #06392C, full square (contrast 11.5:1). -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#005cbb"/>
+  <rect width="512" height="512" fill="#06392c"/>
   <g transform="translate(256 256) rotate(45) scale(3.3) translate(-50 -50)">
-    <path fill="#ffffff" d="M50 6C54 6 56 10 56 16L56 38 92 60 92 69 56 58 56 80 66 88 66 94 50 89 34 94 34 88 44 80 44 58 8 69 8 60 44 38 44 16C44 10 46 6 50 6Z"/>
+    <path fill="#e6ff3a" d="M50 6C54 6 56 10 56 16L56 38 92 60 92 69 56 58 56 80 66 88 66 94 50 89 34 94 34 88 44 80 44 58 8 69 8 60 44 38 44 16C44 10 46 6 50 6Z"/>
   </g>
 </svg>

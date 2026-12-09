@@ -144,8 +144,8 @@ rest in **Inter** (both self-hosted).
   `--app-secondary`, `--app-accent`…) defined in `src/theme/_tokens.scss`; Angular
   Material's `--mat-sys-*` tokens are fed from them (`src/theme/_material.scss`). A unit
   test checks the WCAG contrast of every text and control colour in both themes.
-- **Not yet restyled**: the app icons (`scripts/icons/*.svg` and the PNGs) are still the
-  old blue ones.
+- **App icons**: lime plane on the brand green (see "Offline and updates" below for
+  re-rendering them).
 
 ## Firebase
 
@@ -351,11 +351,21 @@ The Angular service worker (`ngsw-config.json`) runs in production builds only:
 When the service worker has downloaded a new version, `AppUpdateService` shows the snack
 bar "Nuova versione disponibile"; **Aggiorna** reloads the page into the new version.
 
-The app icons are generated from `scripts/icons/icon.svg` ("any": rounded square) and
-`scripts/icons/icon-maskable.svg` (maskable and the 180×180 Apple touch icon: full bleed,
-the plane inside the safe zone). If you change them, render the PNG sizes listed in
-`public/manifest.webmanifest`, `public/icons/apple-touch-icon.png` and `public/favicon.ico`
-again from the SVGs.
+The app icons are a lime plane (`#E6FF3A`) on the brand green (`#06392C`), drawn for this
+project. Their sources are `scripts/icons/icon.svg` ("any" icons) and
+`scripts/icons/icon-maskable.svg`, which has the same plane at about 60% of the canvas,
+inside the safe zone. That second source is used for the maskable icons, the 180×180 Apple
+touch icon and the favicon, where the larger plane stays readable at 16 px.
+
+To re-render after changing a source:
+
+1. Run `npm run build:icons` (`scripts/build-icons.mjs`, with `@resvg/resvg-js`). It writes
+   every PNG size listed in `public/manifest.webmanifest`,
+   `public/icons/apple-touch-icon.png`, `public/favicon.ico` (16, 32 and 48 px) and
+   `public/favicon.svg`.
+2. Bump the `?v=` of every icon URL in `public/manifest.webmanifest` and `src/index.html`.
+   The file names stay the same, so this is what makes browsers and installed PWAs fetch
+   the new icons. A unit test checks that all the versions match.
 
 ## Airport data
 

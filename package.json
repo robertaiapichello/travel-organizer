@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build:airports": "node scripts/build-airports.mjs",
-    "fetch:airport-cities": "node scripts/fetch-airport-cities.mjs"
+    "fetch:airport-cities": "node scripts/fetch-airport-cities.mjs",
+    "build:icons": "node scripts/build-icons.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -41,6 +42,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/fontkit": "^2.0.9",
     "@types/pdfmake": "^0.3.5",
     "angular-eslint": "22.8.0",

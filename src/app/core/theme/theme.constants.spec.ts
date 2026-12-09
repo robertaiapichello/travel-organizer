@@ -187,3 +187,57 @@ describe('no external font host', () => {
     expect("src: url(https://cdn.example.com/x.woff2) format('woff2');").toMatch(EXTERNAL_FONT);
   });
 });
+
+/** App icons: brand colours only, files rendered at the declared sizes, one version. */
+describe('app icons', () => {
+  const indexHtml = readFileSync('src/index.html', 'utf8');
+  const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')) as {
+    icons: { src: string; sizes: string; purpose: string }[];
+  };
+  const iconUrls = [
+    ...manifest.icons.map((icon) => icon.src),
+    ...[...indexHtml.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]* href="([^"]+)"/g)].map(
+      (m) => m[1],
+    ),
+  ];
+
+  /** Width and height of a PNG, from its IHDR chunk. */
+  function pngSize(path: string): [number, number] {
+    const data = readFileSync(path);
+    expect(data.subarray(1, 4).toString('latin1')).toBe('PNG');
+    return [data.readUInt32BE(16), data.readUInt32BE(20)];
+  }
+
+  it('every icon URL carries the same cache-busting version', () => {
+    expect(iconUrls.length).toBe(manifest.icons.length + 3);
+    const versions = new Set(iconUrls.map((url) => /\?v=(\d+)$/.exec(url)?.[1]));
+    expect(versions.size).toBe(1);
+    expect([...versions][0]).toMatch(/^\d+$/);
+  });
+
+  it('every manifest icon is rendered at its declared size', () => {
+    for (const icon of manifest.icons) {
+      const [width, height] = pngSize(`public/${icon.src.split('?')[0]}`);
+      expect(`${width}x${height}`, icon.src).toBe(icon.sizes);
+    }
+    expect(pngSize('public/icons/apple-touch-icon.png')).toEqual([180, 180]);
+    expect(readFileSync('public/favicon.ico').readUInt16LE(4)).toBe(3);
+  });
+
+  it('the icon sources use only the brand green and lime (no blue left)', () => {
+    for (const file of ['icon.svg', 'icon-maskable.svg']) {
+      const svg = readFileSync(`scripts/icons/${file}`, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+      const colors = new Set(
+        [...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((m) => m[0].toLowerCase()),
+      );
+      expect([...colors].sort(), file).toEqual([tokens.light['accent'], tokens.dark['bg']].sort());
+    }
+    expect(readFileSync('public/favicon.svg', 'utf8')).toBe(
+      readFileSync('scripts/icons/icon-maskable.svg', 'utf8'),
+    );
+  });
+
+  it('the plane is readable on the background (WCAG 3:1 for graphics, 11.5:1 here)', () => {
+    expect(contrastRatio(tokens.light['accent'], tokens.dark['bg'])).toBeGreaterThan(11);
+  });
+});
