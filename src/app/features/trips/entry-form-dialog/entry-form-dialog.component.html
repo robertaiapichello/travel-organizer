@@ -176,24 +176,49 @@
     }
 
     <div class="row">
-      <mat-form-field>
-        <mat-label>{{ labels.totalPrice }}</mat-label>
-        <input
-          matInput
-          type="number"
-          inputmode="decimal"
-          min="0"
-          step="0.01"
-          formControlName="totalPrice"
-        />
-        <span matTextSuffix>&nbsp;€</span>
-        <mat-hint>{{ labels.totalPriceHint }}</mat-hint>
-        @if (form.controls.totalPrice.hasError('required')) {
-          <mat-error>{{ labels.priceRequired }}</mat-error>
-        } @else if (form.controls.totalPrice.hasError('min')) {
-          <mat-error>{{ labels.priceNegative }}</mat-error>
+      <div class="price">
+        <mat-form-field>
+          <mat-label>{{
+            price().mode === 'per-adult' ? labels.perAdultPrice : labels.totalPrice
+          }}</mat-label>
+          <input
+            matInput
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            formControlName="totalPrice"
+          />
+          <span matTextSuffix>&nbsp;€</span>
+          @if (equivalent(); as other) {
+            <mat-hint class="equivalent" aria-live="polite">{{
+              equivalentPriceLabel((other.amount | currency) ?? '', other.mode)
+            }}</mat-hint>
+          } @else {
+            <mat-hint>{{
+              price().mode === 'per-adult' ? labels.perAdultPriceHint : labels.totalPriceHint
+            }}</mat-hint>
+          }
+          @if (form.controls.totalPrice.hasError('required')) {
+            <mat-error>{{ labels.priceRequired }}</mat-error>
+          } @else if (form.controls.totalPrice.hasError('min')) {
+            <mat-error>{{ labels.priceNegative }}</mat-error>
+          }
+        </mat-form-field>
+        @if (showPriceMode) {
+          <mat-button-toggle-group
+            class="price-mode"
+            [value]="price().mode"
+            (change)="setPriceMode($event.value)"
+            [attr.aria-label]="labels.priceEntryMode"
+            hideSingleSelectionIndicator
+            data-control="price-entry-mode"
+          >
+            <mat-button-toggle value="total">{{ priceModeLabels.total }}</mat-button-toggle>
+            <mat-button-toggle value="per-adult">{{ priceModeLabels.perAdult }}</mat-button-toggle>
+          </mat-button-toggle-group>
         }
-      </mat-form-field>
+      </div>
 
       <mat-form-field>
         <mat-label>{{ labels.baggage }}</mat-label>

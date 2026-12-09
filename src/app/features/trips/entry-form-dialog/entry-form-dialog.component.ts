@@ -1,7 +1,9 @@
+import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import {
@@ -15,7 +17,20 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { formatDuration } from '../../../core/models/trip-rules.util';
+import {
+  DEFAULT_PRICE_ENTRY_MODE,
+  equivalentPrice,
+  formatDuration,
+  initialPriceEntry,
+  PRICE_ENTRY_MODE_KEY,
+  PRICE_MODES,
+  type PriceEntry,
+  type PriceMode,
+  priceModeChanged,
+  priceTyped,
+  shownPrice,
+} from '../../../core/models/trip-rules.util';
+import { storedChoice } from '../../../core/utils/stored-choice.util';
 import {
   BAGGAGE_OPTIONS,
   type TripEntry,
@@ -36,7 +51,9 @@ import {
   dayOffsetLabel,
   DESTINATION_LABELS,
   ENTRY_FORM_LABELS,
+  equivalentPriceLabel,
   FLIGHT_LABELS,
+  PRICE_MODE_LABELS,
   removeStopoverLabel,
 } from '../../../shared/labels.constants';
 import {
@@ -53,6 +70,8 @@ import {
 export interface EntryFormDialogData {
   /** Entry to edit; omit to create a new one. */
   entry?: TripEntry;
+  /** Adults of the trip: a price typed per adult is multiplied by them. */
+  adults: number;
   /**
    * Persists the draft. The dialog stays open, with Save disabled, until it settles:
    * it closes with the resolved entry, or stays open (keeping the input) if it rejects.
@@ -73,6 +92,8 @@ const LEG_KEYS: readonly LegKey[] = ['outbound', 'inbound'];
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
+    MatButtonToggleModule,
+    CurrencyPipe,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -105,8 +126,37 @@ export class EntryFormDialogComponent {
   protected readonly formatDuration = formatDuration;
   protected readonly dayOffsetLabel = dayOffsetLabel;
   protected readonly removeStopoverLabel = removeStopoverLabel;
+  protected readonly priceModeLabels = PRICE_MODE_LABELS;
+  protected readonly equivalentPriceLabel = equivalentPriceLabel;
 
   protected readonly form = createEntryForm(this.fb, this.data.entry);
+
+  /** Adults of the trip; the "Totale / Per adulto" toggle is hidden for a single adult. */
+  protected readonly adults = this.data.adults;
+  protected readonly showPriceMode = this.adults > 1;
+
+  /** Last price entry mode chosen on this device (per-device preference). */
+  private readonly storedPriceMode = storedChoice<PriceMode>(
+    PRICE_ENTRY_MODE_KEY,
+    PRICE_MODES,
+    DEFAULT_PRICE_ENTRY_MODE,
+  );
+
+  /**
+   * The price field: its mode and the total that will be saved. The total only changes
+   * when the user types a price, so an untouched price is saved exactly as stored.
+   */
+  protected readonly price = signal<PriceEntry>(
+    initialPriceEntry(
+      this.data.entry?.totalPrice,
+      this.showPriceMode ? this.storedPriceMode() : 'total',
+    ),
+  );
+
+  /** "= 99,99 € totale" / "= 33,33 € a persona" under the field, or null. */
+  protected readonly equivalent = computed(() =>
+    this.showPriceMode ? equivalentPrice(this.price(), this.adults) : null,
+  );
 
   /** Cross-field errors, each shown on the field the user has to fix. */
   protected readonly matchers = {
@@ -149,6 +199,14 @@ export class EntryFormDialogComponent {
   private lastReturnDate = this.form.controls.returnDate.value;
 
   constructor() {
+    this.showPrice();
+    // User input only: the field is written with emitEvent: false (see showPrice).
+    this.form.controls.totalPrice.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((entered) =>
+        this.price.update((state) => priceTyped(state, entered, this.adults)),
+      );
+
     this.form.events
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.formVersion.update((v) => v + 1));
@@ -190,6 +248,22 @@ export class EntryFormDialogComponent {
       }
     }
     leg.controls.stopovers.clear();
+  }
+
+  /** "Totale / Per adulto": shows the same total in the other mode, without changing it. */
+  protected setPriceMode(mode: PriceMode): void {
+    this.storedPriceMode.set(mode);
+    this.price.update((state) => priceModeChanged(state, mode));
+    this.showPrice();
+  }
+
+  /** Writes the state's value into the field, in its mode, without touching the total. */
+  private showPrice(): void {
+    const control = this.form.controls.totalPrice;
+    const shown = shownPrice(this.price(), this.adults);
+    if (shown !== control.value) {
+      control.setValue(shown, { emitEvent: false });
+    }
   }
 
   protected title(): string {
@@ -244,7 +318,7 @@ export class EntryFormDialogComponent {
       this.form.markAllAsTouched();
       return;
     }
-    const draft = toEntryDraft(this.form.getRawValue());
+    const draft = toEntryDraft(this.form.getRawValue(), this.price().total!);
 
     this.saving.set(true);
     this.dialogRef.disableClose = true;

@@ -22,7 +22,7 @@ import {
   hasActiveEntryFilters,
   queryWords,
 } from '../../../core/models/entry-filters.util';
-import { countStopovers } from '../../../core/models/trip-rules.util';
+import { countStopovers, type PriceMode } from '../../../core/models/trip-rules.util';
 import type { Trip } from '../../../core/models/trip.model';
 import { TripStore } from '../../../core/state/trip.store';
 import { toIsoDate } from '../../../core/utils/iso-date.util';
@@ -42,7 +42,7 @@ import {
 } from '../../../shared/labels.constants';
 import { STATUS_TAGS } from '../../../shared/tags/status-tag.util';
 import { TagComponent } from '../../../shared/tags/tag.component';
-import { EntryCardComponent, type PriceMode } from '../entry-card/entry-card.component';
+import { EntryCardComponent } from '../entry-card/entry-card.component';
 import { TripActionsService } from '../trip-actions.service';
 import { TripExportService } from '../export/trip-export.service';
 

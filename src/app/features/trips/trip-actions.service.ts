@@ -77,7 +77,7 @@ export class TripActionsService {
       (draft: TripEntryDraft) => this.store.addEntry(trip.id, draft),
       DESTINATION_LABELS.added,
     );
-    await this.openEntryForm({ save });
+    await this.openEntryForm({ adults: trip.adults, save });
     return saved();
   }
 
@@ -86,7 +86,7 @@ export class TripActionsService {
       (draft: TripEntryDraft) => this.store.updateEntry(trip.id, entry.id, draft),
       DESTINATION_LABELS.updated,
     );
-    await this.openEntryForm({ entry, save });
+    await this.openEntryForm({ entry, adults: trip.adults, save });
     return saved();
   }
 

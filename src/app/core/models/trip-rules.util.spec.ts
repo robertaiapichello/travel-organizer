@@ -1,10 +1,21 @@
 import { TEST_AIRPORTS } from '../airports/test-airports.fixture';
+import { readStoredChoice, STORAGE_PREFIX, writeStoredChoice } from '../utils/stored-choice.util';
 import type { Airport } from './airport.model';
 import { testEntryDraft, testLeg } from './test-entries.fixture';
 import type { FlightLeg, TripEntry } from './trip.model';
 import {
   arrivalDayOffset,
   countStopovers,
+  DEFAULT_PRICE_ENTRY_MODE,
+  enteredPriceFromTotal,
+  equivalentPrice,
+  initialPriceEntry,
+  PRICE_ENTRY_MODE_KEY,
+  PRICE_MODES,
+  priceModeChanged,
+  priceTyped,
+  shownPrice,
+  totalFromEnteredPrice,
   formatDuration,
   isFullyDirect,
   isInboundAfterOutbound,
@@ -46,6 +57,97 @@ describe('pricePerAdult', () => {
     expect(() => pricePerAdult(100, -1)).toThrow(RangeError);
     expect(() => pricePerAdult(100, 1.5)).toThrow(RangeError);
     expect(() => pricePerAdult(100, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('price entry (total or per adult)', () => {
+  it('turns a price per adult into the total, rounded to the cent', () => {
+    expect(totalFromEnteredPrice(33.33, 'per-adult', 3)).toBe(99.99);
+    expect(totalFromEnteredPrice(33.333, 'per-adult', 3)).toBe(100);
+    expect(totalFromEnteredPrice(0.1, 'per-adult', 3)).toBe(0.3);
+    expect(totalFromEnteredPrice(150, 'total', 3)).toBe(150);
+    expect(totalFromEnteredPrice(10.005, 'total', 3)).toBe(10.01);
+  });
+
+  it('turns a total into the price per adult (pricePerAdult rounding)', () => {
+    expect(enteredPriceFromTotal(99.99, 'per-adult', 3)).toBe(33.33);
+    expect(enteredPriceFromTotal(100, 'per-adult', 3)).toBe(33.33);
+    expect(enteredPriceFromTotal(100, 'total', 3)).toBe(100);
+  });
+
+  it('is the identity with a single adult', () => {
+    expect(totalFromEnteredPrice(123.45, 'per-adult', 1)).toBe(123.45);
+    expect(enteredPriceFromTotal(123.45, 'per-adult', 1)).toBe(123.45);
+    const state = priceTyped(initialPriceEntry(null, 'per-adult'), 80, 1);
+    expect(state.total).toBe(80);
+    expect(equivalentPrice(state, 1)).toEqual({ mode: 'total', amount: 80 });
+  });
+
+  it('rejects an invalid number of adults', () => {
+    expect(() => totalFromEnteredPrice(10, 'per-adult', 0)).toThrow(RangeError);
+  });
+
+  it('saves the typed price per adult times the adults', () => {
+    const typed = priceTyped(initialPriceEntry(undefined, 'per-adult'), 33.33, 3);
+    expect(typed).toEqual({ mode: 'per-adult', total: 99.99 });
+    expect(shownPrice(typed, 3)).toBe(33.33);
+    expect(equivalentPrice(typed, 3)).toEqual({ mode: 'total', amount: 99.99 });
+  });
+
+  it('shows the price per adult while typing the total', () => {
+    const typed = priceTyped(initialPriceEntry(undefined, 'total'), 100, 3);
+    expect(typed.total).toBe(100);
+    expect(equivalentPrice(typed, 3)).toEqual({ mode: 'per-adult', amount: 33.33 });
+  });
+
+  it('an emptied field has no total and no equivalent', () => {
+    const emptied = priceTyped(initialPriceEntry(100, 'total'), null, 3);
+    expect(emptied.total).toBeNull();
+    expect(shownPrice(emptied, 3)).toBeNull();
+    expect(equivalentPrice(emptied, 3)).toBeNull();
+    expect(priceTyped(emptied, Number.NaN, 3).total).toBeNull();
+  });
+
+  it('editing without touching the price keeps the stored total exactly', () => {
+    // 100 / 3 shows 33.33; 33.33 x 3 would be 99.99: the stored 100 must survive.
+    let state = initialPriceEntry(100, 'per-adult');
+    expect(shownPrice(state, 3)).toBe(33.33);
+    state = priceModeChanged(state, 'total');
+    expect(shownPrice(state, 3)).toBe(100);
+    state = priceModeChanged(state, 'per-adult');
+    expect(state.total).toBe(100);
+  });
+
+  it('changing the mode then typing recomputes the total in the new mode', () => {
+    let state = priceModeChanged(initialPriceEntry(100, 'total'), 'per-adult');
+    expect(state.total).toBe(100);
+    state = priceTyped(state, 40, 3);
+    expect(state.total).toBe(120);
+  });
+
+  describe('stored mode', () => {
+    beforeEach(() => localStorage.clear());
+
+    it('defaults to the total', () => {
+      expect(DEFAULT_PRICE_ENTRY_MODE).toBe('total');
+      expect(readStoredChoice(PRICE_ENTRY_MODE_KEY, PRICE_MODES, DEFAULT_PRICE_ENTRY_MODE)).toBe(
+        'total',
+      );
+    });
+
+    it('remembers the last chosen mode', () => {
+      writeStoredChoice(PRICE_ENTRY_MODE_KEY, 'per-adult');
+      expect(readStoredChoice(PRICE_ENTRY_MODE_KEY, PRICE_MODES, DEFAULT_PRICE_ENTRY_MODE)).toBe(
+        'per-adult',
+      );
+    });
+
+    it('falls back to the total for an invalid stored value', () => {
+      localStorage.setItem(STORAGE_PREFIX + PRICE_ENTRY_MODE_KEY, 'per-child');
+      expect(readStoredChoice(PRICE_ENTRY_MODE_KEY, PRICE_MODES, DEFAULT_PRICE_ENTRY_MODE)).toBe(
+        'total',
+      );
+    });
   });
 });
 

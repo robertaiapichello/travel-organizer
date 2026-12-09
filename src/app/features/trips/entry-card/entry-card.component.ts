@@ -13,6 +13,7 @@ import {
   type LegRoute,
   legTotalDuration,
   pricePerAdult,
+  type PriceMode,
   type ResolvedLeg,
   resolveLeg,
   stopoverDuration,
@@ -33,8 +34,6 @@ import {
 import { RouteLineComponent } from '../../../shared/route-line/route-line.component';
 import { entryTags } from '../../../shared/tags/entry-tags.util';
 import { TagComponent } from '../../../shared/tags/tag.component';
-
-export type PriceMode = 'total' | 'per-adult';
 
 /** Presentational card for a single trip entry, shown in the UI as a "destinazione". */
 @Component({

@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeIt from '@angular/common/locales/it';
-import { LOCALE_ID } from '@angular/core';
+import { DEFAULT_CURRENCY_CODE, LOCALE_ID } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -18,7 +18,10 @@ import {
   DESTINATION_LABELS,
   ENTRY_FORM_LABELS,
   FLIGHT_LABELS,
+  PRICE_MODE_LABELS,
 } from '../../../shared/labels.constants';
+import { PRICE_ENTRY_MODE_KEY } from '../../../core/models/trip-rules.util';
+import { STORAGE_PREFIX } from '../../../core/utils/stored-choice.util';
 
 registerLocaleData(localeIt);
 
@@ -30,14 +33,15 @@ describe('EntryFormDialogComponent', () => {
   let save: ReturnType<typeof vi.fn<(draft: TripEntryDraft) => Promise<TripEntry>>>;
   let form: EntryFormHarness;
 
-  async function setup(entry?: TripEntry): Promise<void> {
+  async function setup(entry?: TripEntry, adults = 1): Promise<void> {
     dialogRef = { close: vi.fn(), disableClose: false };
     save = vi.fn<(draft: TripEntryDraft) => Promise<TripEntry>>();
-    const data: EntryFormDialogData = { entry, save };
+    const data: EntryFormDialogData = { entry, adults, save };
     TestBed.configureTestingModule({
       imports: [EntryFormDialogComponent],
       providers: [
         { provide: LOCALE_ID, useValue: 'it' },
+        { provide: DEFAULT_CURRENCY_CODE, useValue: 'EUR' },
         provideItalianDates(),
         { provide: MatDialogRef, useValue: dialogRef },
         { provide: MAT_DIALOG_DATA, useValue: data },
@@ -63,6 +67,8 @@ describe('EntryFormDialogComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
   }
+
+  beforeEach(() => localStorage.clear());
 
   afterEach(() => {
     fixture?.nativeElement.remove();
@@ -479,6 +485,86 @@ describe('EntryFormDialogComponent', () => {
         .querySelector<HTMLInputElement>('input[formcontrolname="departureTime"]')!;
       expect(departure.value).toBe('');
       expect(form.saveButton().disabled).toBe(true);
+    });
+  });
+  describe('price entry mode', () => {
+    const priceInput = () =>
+      form.dialog().querySelector<HTMLInputElement>('input[formcontrolname="totalPrice"]')!;
+    const modeToggle = () =>
+      form.dialog().querySelector('mat-button-toggle-group[data-control="price-entry-mode"]');
+    const priceHint = () =>
+      form.dialog().querySelector('mat-hint.equivalent')?.textContent?.replace(/\s+/g, ' ').trim();
+    const chooseMode = async (label: string) => {
+      const button = [...modeToggle()!.querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => b.textContent?.trim() === label,
+      )!;
+      button.click();
+      await form.settle();
+    };
+    const submit = async () => {
+      form.saveButton().click();
+      await fixture.whenStable();
+    };
+    const stored = () => localStorage.getItem(STORAGE_PREFIX + PRICE_ENTRY_MODE_KEY);
+
+    it('is hidden for a trip with one adult', async () => {
+      await setup(undefined, 1);
+      expect(modeToggle()).toBeNull();
+    });
+
+    it('saves a price typed per adult as the total, with a live hint', async () => {
+      await setup(undefined, 3);
+      save.mockResolvedValue(ENTRY);
+      await form.fillValidOneWay();
+      await chooseMode(PRICE_MODE_LABELS.perAdult);
+      expect(stored()).toBe('per-adult');
+      await form.type('input[formcontrolname="totalPrice"]', '33.33');
+
+      expect(form.dialog().textContent).toContain(ENTRY_FORM_LABELS.perAdultPrice);
+      expect(priceHint()).toBe(`= 99,99 € ${PRICE_MODE_LABELS.totalHint}`);
+      await submit();
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ totalPrice: 99.99 }));
+    });
+
+    it('shows the price per adult while typing the total', async () => {
+      await setup(undefined, 3);
+      await form.fillValidOneWay();
+      expect(priceHint()).toBe(`= 100,00 € ${PRICE_MODE_LABELS.perAdultHint}`);
+    });
+
+    it('starts in the last chosen mode', async () => {
+      localStorage.setItem(STORAGE_PREFIX + PRICE_ENTRY_MODE_KEY, 'per-adult');
+      await setup({ ...ENTRY, totalPrice: 300 }, 3);
+      expect(priceInput().value).toBe('100');
+      expect(priceHint()).toBe(`= 300,00 € ${PRICE_MODE_LABELS.totalHint}`);
+    });
+
+    it('falls back to the total for an invalid stored mode', async () => {
+      localStorage.setItem(STORAGE_PREFIX + PRICE_ENTRY_MODE_KEY, 'bogus');
+      await setup({ ...ENTRY, totalPrice: 300 }, 3);
+      expect(priceInput().value).toBe('300');
+    });
+
+    it('keeps the stored total exactly when the price is not edited', async () => {
+      localStorage.setItem(STORAGE_PREFIX + PRICE_ENTRY_MODE_KEY, 'per-adult');
+      await setup({ ...ENTRY, totalPrice: 100 }, 3);
+      save.mockResolvedValue(ENTRY);
+      expect(priceInput().value).toBe('33.33');
+
+      await chooseMode(PRICE_MODE_LABELS.total);
+      expect(priceInput().value).toBe('100');
+      await chooseMode(PRICE_MODE_LABELS.perAdult);
+      await submit();
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ totalPrice: 100 }));
+    });
+
+    it('recomputes the total once the price is edited after a mode change', async () => {
+      await setup({ ...ENTRY, totalPrice: 100 }, 3);
+      save.mockResolvedValue(ENTRY);
+      await chooseMode(PRICE_MODE_LABELS.perAdult);
+      await form.type('input[formcontrolname="totalPrice"]', '40');
+      await submit();
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ totalPrice: 120 }));
     });
   });
 });

@@ -374,6 +374,11 @@ export const ENTRY_FORM_LABELS = {
   returnBeforeDeparture: "Il ritorno non può precedere l'andata",
   totalPrice: 'Prezzo totale',
   totalPriceHint: 'Totale per tutti gli adulti del viaggio',
+  /** Label of the price field while it is typed per adult. */
+  perAdultPrice: 'Prezzo per adulto',
+  perAdultPriceHint: 'Prezzo di un adulto: il totale è calcolato per tutti gli adulti',
+  /** Accessible name of the "Totale / Per adulto" toggle next to the price field. */
+  priceEntryMode: 'Inserisci il prezzo come',
   priceRequired: 'Il prezzo è obbligatorio',
   priceNegative: 'Il prezzo non può essere negativo',
   baggage: 'Bagaglio',
@@ -382,6 +387,14 @@ export const ENTRY_FORM_LABELS = {
   linkInvalid: 'Inserisci un indirizzo valido (http:// o https://)',
   notes: COMMON_LABELS.notes,
 } as const;
+
+/**
+ * "= 99,99 € totale" / "= 33,33 € a persona": live hint under the price field with the
+ * other value. `amount` is already formatted.
+ */
+export function equivalentPriceLabel(amount: string, mode: 'total' | 'per-adult'): string {
+  return `= ${amount} ${mode === 'total' ? PRICE_MODE_LABELS.totalHint : PRICE_MODE_LABELS.perAdultHint}`;
+}
 
 // ---------------------------------------------------------------------------------------
 // Flight legs and stopovers

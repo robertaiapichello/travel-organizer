@@ -38,6 +38,90 @@ export function pricePerAdult(totalPrice: number, adults: number): number {
   return roundToCents(totalPrice / adults);
 }
 
+/** How a price is shown or typed: the entry total, or the share of one adult. */
+export type PriceMode = 'total' | 'per-adult';
+
+/** Accepted stored price entry modes (anything else falls back to the default). */
+export const PRICE_MODES: readonly PriceMode[] = ['total', 'per-adult'];
+
+export const DEFAULT_PRICE_ENTRY_MODE: PriceMode = 'total';
+
+/** localStorage key (see storedChoice) of the last price entry mode of the destination form. */
+export const PRICE_ENTRY_MODE_KEY = 'entry-form.price-mode';
+
+/**
+ * The entry total for a price typed in `mode`: unchanged for 'total', times `adults`
+ * for 'per-adult'; always rounded to the cent (33.33 per adult x 3 = 99.99).
+ */
+export function totalFromEnteredPrice(entered: number, mode: PriceMode, adults: number): number {
+  if (!isValidAdults(adults)) {
+    throw new RangeError(`adults must be an integer >= 1, got ${adults}`);
+  }
+  return roundToCents(mode === 'per-adult' ? entered * adults : entered);
+}
+
+/** The value the price field shows for an entry total in `mode` (see pricePerAdult). */
+export function enteredPriceFromTotal(total: number, mode: PriceMode, adults: number): number {
+  return mode === 'per-adult' ? pricePerAdult(total, adults) : roundToCents(total);
+}
+
+/**
+ * State of the price field of the destination form. `total` is what gets saved: it
+ * changes ONLY when the user types a price, never when the mode changes, so an entry
+ * whose price is not edited keeps its stored total exactly (no rounding drift from
+ * total -> per adult -> total).
+ */
+export interface PriceEntry {
+  mode: PriceMode;
+  /** The entry total (all adults), or null while the field is empty. */
+  total: number | null;
+}
+
+/** The field's starting state: the stored total (if any), shown in `mode`. */
+export function initialPriceEntry(
+  storedTotal: number | null | undefined,
+  mode: PriceMode,
+): PriceEntry {
+  return { mode, total: storedTotal ?? null };
+}
+
+/** The user typed `entered` (null: emptied or not a number) in the current mode. */
+export function priceTyped(state: PriceEntry, entered: number | null, adults: number): PriceEntry {
+  return {
+    mode: state.mode,
+    total:
+      entered === null || !Number.isFinite(entered)
+        ? null
+        : totalFromEnteredPrice(entered, state.mode, adults),
+  };
+}
+
+/** The user switched mode: the total is kept as is, only the shown value changes. */
+export function priceModeChanged(state: PriceEntry, mode: PriceMode): PriceEntry {
+  return { mode, total: state.total };
+}
+
+/** The value to show in the price field, in the state's mode. */
+export function shownPrice(state: PriceEntry, adults: number): number | null {
+  return state.total === null ? null : enteredPriceFromTotal(state.total, state.mode, adults);
+}
+
+/**
+ * The other value, shown live under the field: the total while typing per adult, the
+ * price per adult while typing the total. Null while the field is empty.
+ */
+export function equivalentPrice(
+  state: PriceEntry,
+  adults: number,
+): { mode: PriceMode; amount: number } | null {
+  if (state.total === null) {
+    return null;
+  }
+  return state.mode === 'per-adult'
+    ? { mode: 'total', amount: state.total }
+    : { mode: 'per-adult', amount: pricePerAdult(state.total, adults) };
+}
+
 /** Above this a leg's total duration is almost certainly a wrong time (form validation). */
 export const MAX_LEG_DURATION_MINUTES = 48 * 60;
 

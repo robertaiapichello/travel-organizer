@@ -257,8 +257,15 @@ export function legInfo(form: EntryForm, key: LegKey): LegInfo {
   };
 }
 
-/** The TripEntryDraft of a VALID form. */
-export function toEntryDraft(value: EntryFormValue): TripEntryDraft {
+/**
+ * The TripEntryDraft of a VALID form. `totalPrice` is the entry total to save when the
+ * price field holds something else (a price per adult, see PriceEntry); by default the
+ * field's value is the total.
+ */
+export function toEntryDraft(
+  value: EntryFormValue,
+  totalPrice: number = value.totalPrice!,
+): TripEntryDraft {
   const returnDate = value.returnDate ? toIsoDate(value.returnDate) : undefined;
   return {
     origin: value.origin as Airport,
@@ -267,7 +274,7 @@ export function toEntryDraft(value: EntryFormValue): TripEntryDraft {
     returnDate,
     outbound: toFlightLeg(value.outbound),
     inbound: returnDate ? toFlightLeg(value.inbound) : undefined,
-    totalPrice: roundToCents(value.totalPrice!),
+    totalPrice: roundToCents(totalPrice),
     baggage: value.baggage,
     notes: value.notes.trim() || undefined,
     link: value.link.trim() || undefined,
