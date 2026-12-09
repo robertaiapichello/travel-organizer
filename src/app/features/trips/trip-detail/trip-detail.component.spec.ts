@@ -12,7 +12,8 @@ import { testEntryDraft, testLeg } from '../../../core/models/test-entries.fixtu
 import type { Trip, TripEntry } from '../../../core/models/trip.model';
 import { STORAGE_PREFIX } from '../../../core/utils/stored-choice.util';
 import { TripActionsService } from '../trip-actions.service';
-import { ENTRY_GROUPING_KEY, TripDetailComponent } from './trip-detail.component';
+import { ENTRY_GROUPING_KEY } from '../../../core/models/entry-filters.util';
+import { TripDetailComponent } from './trip-detail.component';
 import {
   COMMON_LABELS,
   ENTRY_BROWSE_LABELS,

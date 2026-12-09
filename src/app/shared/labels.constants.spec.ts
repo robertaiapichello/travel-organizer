@@ -1,6 +1,10 @@
 import {
   accountMenuLabel,
   arrivalOffsetLabel,
+  dateRangeFilterLabel,
+  generatedAtLabel,
+  pageLabel,
+  searchFilterLabel,
   deleteTripLabel,
   editTripLabel,
   deleteDestinationLabel,
@@ -60,5 +64,21 @@ describe('account labels', () => {
   it('names the signed-in email on the account menu button', () => {
     expect(accountMenuLabel('anna@example.com')).toBe('Account: anna@example.com');
     expect(accountMenuLabel(null)).toBe('Account');
+  });
+});
+
+describe('exported document labels', () => {
+  it('dates the document and numbers its pages', () => {
+    expect(generatedAtLabel('9 dicembre 2026', '12:39')).toBe(
+      'Generato il 9 dicembre 2026 alle 12:39',
+    );
+    expect(pageLabel(2, 5)).toBe('Pagina 2 di 5');
+  });
+
+  it('describes the applied filters', () => {
+    expect(searchFilterLabel('praga')).toBe('ricerca «praga»');
+    expect(dateRangeFilterLabel('01/02/2027', '28/02/2027')).toBe('dal 01/02/2027 al 28/02/2027');
+    expect(dateRangeFilterLabel('01/02/2027', null)).toBe('dal 01/02/2027');
+    expect(dateRangeFilterLabel(null, '28/02/2027')).toBe('fino al 28/02/2027');
   });
 });

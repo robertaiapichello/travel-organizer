@@ -2,9 +2,14 @@ import { TEST_AIRPORTS } from '../airports/test-airports.fixture';
 import {
   compareEntries,
   filterByDateRange,
+  filterEntries,
   groupByMonth,
   groupByYear,
+  groupEntries,
+  hasActiveEntryFilters,
   monthLabel,
+  NO_ENTRY_FILTERS,
+  normalizeDateRange,
   searchEntries,
   sortEntries,
 } from './entry-filters.util';
@@ -239,5 +244,50 @@ describe('searchEntries', () => {
       destination: { ...TEST_AIRPORTS.FCO, aliases: ['Rome'] } as TripEntry['destination'],
     });
     expect(ids(searchEntries([withAlias, prague], 'rome'))).toEqual([withAlias.id]);
+  });
+});
+
+describe('groupEntries', () => {
+  const list = [entry('2027-02-12', 300), entry('2027-01-31'), entry('2028-02-01')];
+
+  it('without grouping: one group "all" without label, sorted', () => {
+    const groups = groupEntries(list, 'none');
+    expect(groups.map((g) => [g.key, g.label])).toEqual([['all', '']]);
+    expect(ids(groups[0].entries)).toEqual(ids(sortEntries(list)));
+  });
+
+  it('by month and by year, as groupByMonth / groupByYear', () => {
+    expect(groupEntries(list, 'month')).toEqual(groupByMonth(list));
+    expect(groupEntries(list, 'year')).toEqual(groupByYear(list));
+  });
+
+  it('gives no groups for no entries', () => {
+    expect(groupEntries([], 'none')).toEqual([]);
+    expect(groupEntries([], 'month')).toEqual([]);
+  });
+});
+
+describe('normalizeDateRange / hasActiveEntryFilters / filterEntries', () => {
+  it('drops malformed bounds and swaps reversed ones', () => {
+    expect(normalizeDateRange('2027-03-01', '2027-02-01')).toEqual({
+      from: '2027-02-01',
+      to: '2027-03-01',
+    });
+    expect(normalizeDateRange('03/01/2027', null)).toEqual({ from: undefined, to: undefined });
+  });
+
+  it('is active with a search word or a valid bound', () => {
+    expect(hasActiveEntryFilters(NO_ENTRY_FILTERS)).toBe(false);
+    expect(hasActiveEntryFilters({ query: '  ', from: 'x', to: null })).toBe(false);
+    expect(hasActiveEntryFilters({ query: 'bari', from: null, to: null })).toBe(true);
+    expect(hasActiveEntryFilters({ query: '', from: null, to: '2027-01-01' })).toBe(true);
+  });
+
+  it('applies search AND date range', () => {
+    const prague = entry('2027-02-10');
+    const london = entry('2027-02-11', 100, { destination: TEST_AIRPORTS.LHR });
+    const late = entry('2027-05-01');
+    const filters = { query: 'praga', from: '2027-02-01', to: '2027-02-28' };
+    expect(ids(filterEntries([prague, london, late], filters))).toEqual([prague.id]);
   });
 });

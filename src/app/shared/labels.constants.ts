@@ -402,3 +402,74 @@ export const AIRPORT_FIELD_LABELS = {
   noResults: 'Nessun aeroporto trovato',
   placeholder: 'Città, aeroporto o codice (es. BRI)',
 } as const;
+
+// ---------------------------------------------------------------------------------------
+// Exported documents (PDF and Word)
+// ---------------------------------------------------------------------------------------
+
+/** Fixed wording of the exported PDF and Word documents. */
+export const EXPORT_DOCUMENT_LABELS = {
+  /** Title of a document with several trips (one trip: its name). */
+  severalTripsTitle: 'Viaggi',
+  /** File name part for several trips: travel-organizer_viaggi_2026-12-09.pdf. */
+  severalTripsSlug: 'viaggi',
+  /** File name part when a trip name has no usable characters. */
+  fallbackSlug: 'viaggio',
+  status: COMMON_LABELS.status,
+  adults: TRIP_FORM_LABELS.adults,
+  notes: COMMON_LABELS.notes,
+  summary: 'Riepilogo',
+  noDestinations: 'Nessuna destinazione.',
+  route: 'Tratta',
+  journey: 'Tipo',
+  departureDate: 'Andata',
+  returnDate: 'Ritorno',
+  baggage: ENTRY_FORM_LABELS.baggage,
+  totalPrice: ENTRY_FORM_LABELS.totalPrice,
+  pricePerAdult: 'Prezzo per adulto',
+  link: ENTRY_FORM_LABELS.link,
+  times: 'Orari',
+  connection: 'Collegamento',
+  totalDuration: FLIGHT_LABELS.totalDuration,
+  stopover: FLIGHT_LABELS.stopover,
+  stopoverAirport: 'Aeroporto',
+  stopoverArrival: 'Arrivo',
+  stopoverDeparture: FLIGHT_LABELS.stopoverDeparture,
+  layover: FLIGHT_LABELS.layover,
+  /** A non-direct leg whose stopovers were not entered. */
+  unknownStopovers: 'Con scali (non indicati)',
+  /** Footer of every PDF page. */
+  page: 'Pagina',
+  pageOf: 'di',
+} as const;
+
+/** "Generato il 9 dicembre 2026 alle 12:39". */
+export function generatedAtLabel(date: string, time: string): string {
+  return `Generato il ${date} alle ${time}`;
+}
+
+/** "Pagina 2 di 5": footer of the PDF pages. */
+export function pageLabel(page: number, pages: number): string {
+  return `${EXPORT_DOCUMENT_LABELS.page} ${page} ${EXPORT_DOCUMENT_LABELS.pageOf} ${pages}`;
+}
+
+/** Wording of the "applied filters" line that opens a partial export. */
+export const EXPORT_FILTER_LABELS = {
+  prefix: 'Filtri applicati: ',
+  separator: '; ',
+  /** Status filter of the trip list: "stato: Organizzato". */
+  status: 'stato: ',
+} as const;
+
+/** "ricerca «praga»". */
+export function searchFilterLabel(query: string): string {
+  return `ricerca «${query}»`;
+}
+
+/** "dal 01/02/2027 al 28/02/2027", "dal 01/02/2027", "fino al 28/02/2027". */
+export function dateRangeFilterLabel(from: string | null, to: string | null): string {
+  if (from && to) {
+    return `dal ${from} al ${to}`;
+  }
+  return from ? `dal ${from}` : `fino al ${to}`;
+}

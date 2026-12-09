@@ -11,13 +11,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import {
+  DEFAULT_ENTRY_GROUPING,
+  type EntryFilters,
   type EntryGroup,
-  filterByDateRange,
-  groupByMonth,
-  groupByYear,
+  type EntryGrouping,
+  ENTRY_GROUPING_KEY,
+  ENTRY_GROUPINGS,
+  filterEntries,
+  groupEntries,
   queryWords,
-  searchEntries,
-  sortEntries,
 } from '../../../core/models/entry-filters.util';
 import { countStopovers } from '../../../core/models/trip-rules.util';
 import type { Trip } from '../../../core/models/trip.model';
@@ -38,20 +40,6 @@ import {
 } from '../../../shared/labels.constants';
 import { EntryCardComponent, type PriceMode } from '../entry-card/entry-card.component';
 import { TripActionsService } from '../trip-actions.service';
-
-export type EntryGrouping = 'none' | 'month' | 'year';
-
-/**
- * Accepted stored groupings. A value written by an older version (e.g. the removed
- * "day") is not listed, so it falls back to the default 'none'.
- */
-export const ENTRY_GROUPINGS: readonly EntryGrouping[] = ['none', 'month', 'year'];
-
-/**
- * localStorage key (see storedChoice) of the per-device grouping. The former view-mode
- * key ("trip-detail.view") is no longer read nor written: cards are the only view.
- */
-export const ENTRY_GROUPING_KEY = 'trip-detail.grouping';
 
 /** A group as shown: heading (absent without grouping) and its entries. */
 interface ShownGroup extends EntryGroup {
@@ -101,7 +89,7 @@ export class TripDetailComponent {
   protected readonly grouping = storedChoice<EntryGrouping>(
     ENTRY_GROUPING_KEY,
     ENTRY_GROUPINGS,
-    'none',
+    DEFAULT_ENTRY_GROUPING,
   );
 
   /** Filters of this visit only (not persisted). */
@@ -126,13 +114,16 @@ export class TripDetailComponent {
     () => this.rangeActive() || queryWords(this.query()).length > 0,
   );
 
+  /** The page's filters, dates as ISO strings (null when empty or invalid). */
+  protected readonly entryFilters = computed<EntryFilters>(() => ({
+    query: this.query(),
+    from: dateOrNull(this.from()),
+    to: dateOrNull(this.to()),
+  }));
+
   /** Search AND date range. */
-  private readonly filtered = computed(() =>
-    filterByDateRange(
-      searchEntries(this.allEntries(), this.query()),
-      dateOrNull(this.from()),
-      dateOrNull(this.to()),
-    ),
+  protected readonly filtered = computed(() =>
+    filterEntries(this.allEntries(), this.entryFilters()),
   );
 
   protected readonly countLabel = computed(() =>
@@ -140,20 +131,13 @@ export class TripDetailComponent {
   );
 
   /** The filtered entries, grouped (or one group without heading), chronologically. */
-  protected readonly groups = computed<ShownGroup[]>(() => {
-    const entries = this.filtered();
-    if (!entries.length) {
-      return [];
-    }
-    switch (this.grouping()) {
-      case 'month':
-        return withHeadings(groupByMonth(entries));
-      case 'year':
-        return withHeadings(groupByYear(entries));
-      default:
-        return [{ key: 'all', label: '', heading: null, entries: sortEntries(entries) }];
-    }
-  });
+  protected readonly groups = computed<ShownGroup[]>(() =>
+    groupEntries(this.filtered(), this.grouping()).map((group) => ({
+      ...group,
+      heading:
+        this.grouping() === 'none' ? null : entryGroupHeading(group.label, group.entries.length),
+    })),
+  );
 
   constructor() {
     if (!this.store.loaded()) {
@@ -180,11 +164,4 @@ export class TripDetailComponent {
       await this.router.navigate(['/trips']);
     }
   }
-}
-
-function withHeadings(groups: EntryGroup[]): ShownGroup[] {
-  return groups.map((group) => ({
-    ...group,
-    heading: entryGroupHeading(group.label, group.entries.length),
-  }));
 }
