@@ -47,7 +47,7 @@ describe('renderDocx', () => {
     expect(xml).toContain('Città d’Europa: Praga &amp; Zurigo');
     expect(xml).toContain('Bari → Praga');
     expect(xml).toContain('22:00 → 16:00 +1');
-    expect(xml).toMatch(/1\.?234,56\s€/);
+    expect(xml).toMatch(/1\.234,56\s€/);
     expect(xml).toContain(EXPORT_DOCUMENT_LABELS.unknownStopovers);
     expect(xml).toContain(EXPORT_DOCUMENT_LABELS.noDestinations);
     expect(xml).toContain('<w:hyperlink');

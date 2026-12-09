@@ -62,7 +62,13 @@ export interface ExportClock {
 /** Separator of origin and destination in routes and titles. */
 export const ROUTE_ARROW = '→';
 
-const PRICE_FORMAT = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+// Grouping always on, as the app's CurrencyPipe: "1.234,56 €" (Intl's Italian default
+// leaves 4-digit amounts ungrouped). `true` means "always" since Intl.NumberFormat v3.
+const PRICE_FORMAT = new Intl.NumberFormat('it-IT', {
+  style: 'currency',
+  currency: 'EUR',
+  useGrouping: true,
+});
 
 // Calendar dates are formatted at noon UTC, in UTC: never shifted by the device's zone.
 const LONG_DATE_FORMAT = new Intl.DateTimeFormat('it-IT', {

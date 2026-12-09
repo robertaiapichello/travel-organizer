@@ -52,6 +52,12 @@ const HEADER_FILL = '#eeeeee';
 const NOTICE_FILL = '#fff4e5';
 const LINK = '#1a56c4';
 
+/**
+ * A destination block is kept on one page unless its notes are this long: a block
+ * taller than a page cannot be kept together.
+ */
+const UNBREAKABLE_NOTES_MAX_LENGTH = 600;
+
 let fontsPromise: Promise<PdfFontFiles> | undefined;
 
 /**
@@ -199,6 +205,7 @@ function destinationContent(destination: ExportDestination): Content {
   }
 
   return {
+    unbreakable: (destination.notes?.length ?? 0) <= UNBREAKABLE_NOTES_MAX_LENGTH,
     stack: [
       { text: t(destination.title), style: 'destination', headlineLevel: 3 },
       { text: t(destination.route), style: 'muted', margin: [0, 0, 0, 4] },
@@ -218,6 +225,7 @@ function legsTable(legs: ExportLeg[]): Content {
   return {
     table: {
       headerRows: 1,
+      dontBreakRows: true,
       widths: [52, 90, 60, '*', 60, 90],
       body: [
         [
@@ -251,6 +259,7 @@ function stopoversTable(leg: ExportLeg): Content {
       {
         table: {
           headerRows: 1,
+          dontBreakRows: true,
           widths: ['*', 60, 60, 60],
           body: [
             [

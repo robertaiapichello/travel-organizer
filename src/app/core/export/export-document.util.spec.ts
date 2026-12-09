@@ -194,7 +194,7 @@ describe('buildExportDocument', () => {
     it('formats prices with decimals and thousands', () => {
       const t = trip({ adults: 2, entries: [entry('e1', { totalPrice: 1234.5 })] });
       const d = firstDestination(tripPage(t));
-      expect(plain(d.totalPrice)).toMatch(/^1\.?234,50 €$/);
+      expect(plain(d.totalPrice)).toBe('1.234,50 €');
       expect(plain(d.pricePerAdult)).toBe('617,25 €');
     });
 
