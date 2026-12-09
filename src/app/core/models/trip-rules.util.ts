@@ -7,7 +7,7 @@ import {
   nextOccurrence,
 } from '../utils/zoned-time.util';
 import type { Airport } from './airport.model';
-import type { FlightLeg, Stopover, Trip, TripEntryDraft } from './trip.model';
+import type { FlightLeg, Stopover, Trip, TripEntry, TripEntryDraft } from './trip.model';
 
 /** True when `adults` is a valid number of adults for a trip (integer >= 1). */
 export function isValidAdults(adults: number): boolean {
@@ -235,6 +235,17 @@ export function countStopovers(trip: Pick<Trip, 'entries'>): number {
       total + entry.outbound.stopovers.length + (entry.inbound?.stopovers.length ?? 0),
     0,
   );
+}
+
+/**
+ * Distinct destinations among `entries`: the number of different origin -> destination
+ * airport pairs, whatever the dates, prices and journey type ("2 destinazioni" for 2
+ * Bari-Sofia and 3 Bari-Bucarest entries). Every entry is an option of one of them.
+ */
+export function countDestinations(
+  entries: readonly Pick<TripEntry, 'origin' | 'destination'>[],
+): number {
+  return new Set(entries.map((entry) => `${entry.origin.iata}>${entry.destination.iata}`)).size;
 }
 
 /** True when every existing leg of the entry is direct. */

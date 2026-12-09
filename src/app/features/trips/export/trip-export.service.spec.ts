@@ -77,7 +77,13 @@ describe('TripExportService', () => {
       const pending = service().export({
         kind: 'document',
         format: 'pdf',
-        request: { scope: 'trip', trip: trips[1], filters: NO_ENTRY_FILTERS, grouping: 'none' },
+        request: {
+          scope: 'trip',
+          trip: trips[1],
+          filters: NO_ENTRY_FILTERS,
+          grouping: 'none',
+          sort: 'date',
+        },
       });
       expect(service().busy()).toBe(true);
 
@@ -98,6 +104,7 @@ describe('TripExportService', () => {
           trips,
           filters: { query: '', status: 'all' },
           grouping: 'none',
+          sort: 'date',
         },
       });
       expect(fake.delivered[0].name).toMatch(/^travel-organizer_viaggi_\d{4}-\d{2}-\d{2}\.docx$/);
@@ -113,6 +120,7 @@ describe('TripExportService', () => {
           trip: trips[0],
           filters: { query: 'tokyo', from: null, to: null },
           grouping: 'none',
+          sort: 'date',
         },
       });
       expect(outcome).toBeNull();
@@ -135,7 +143,13 @@ describe('TripExportService', () => {
       const outcome = await service().export({
         kind: 'document',
         format: 'pdf',
-        request: { scope: 'trip', trip: trips[0], filters: NO_ENTRY_FILTERS, grouping: 'none' },
+        request: {
+          scope: 'trip',
+          trip: trips[0],
+          filters: NO_ENTRY_FILTERS,
+          grouping: 'none',
+          sort: 'date',
+        },
       });
       await settle();
       expect(outcome).toBeNull();
@@ -159,6 +173,7 @@ describe('TripExportService', () => {
       trips: trips.slice(0, 2),
       filters: { query: '', status: 'all' as const },
       grouping: 'none' as const,
+      sort: 'date' as const,
     });
 
     /** Opens the dialog; the pending result is wrapped, so awaiting this does not wait for it. */
@@ -195,7 +210,7 @@ describe('TripExportService', () => {
       expect(fake.delivered).toHaveLength(1);
       expect(fake.documents[0].trips.map((t) => t.name)).toEqual([trips[0].name, 'Thailandia']);
       // All destinations: the PDF of "Esporta e cancella" is never filtered.
-      expect(fake.documents[0].trips[0].counters.destinations).toBe(2);
+      expect(fake.documents[0].trips[0].counters.options).toBe(3);
       expect(dialogText()).toContain(EXPORT_DELETE_LABELS.savedPrompt);
       expect(confirmButton()!.textContent!.trim()).toBe(confirmExportDeleteLabel(2));
       expect(await remainingIds()).toEqual(['bangkok', 'praga', 'vuoto']);
@@ -324,7 +339,7 @@ describe('TripExportService', () => {
 
     it('imports nothing when the preview is cancelled', async () => {
       const { result } = await startImport(backupFile(validBackup()));
-      expect(dialogText()).toContain(importPreviewMessage(2, 3));
+      expect(dialogText()).toContain(importPreviewMessage(2, 4));
       dialogButton(COMMON_LABELS.cancel)!.click();
       await settle();
       await expect(result).resolves.toBe(0);

@@ -155,12 +155,23 @@ export const TRIP_FORM_LABELS = {
 } as const;
 
 /**
- * "3 destinazioni · 2 scali" / "1 destinazione · 1 scalo": size of a whole trip. The
- * stopover part is left out when there are none ("3 destinazioni").
+ * "2 destinazioni · 5 opzioni · 2 scali" / "1 destinazione · 1 opzione · 1 scalo": size
+ * of a trip. Destinations are the distinct origin -> destination pairs, options the
+ * entries (see countDestinations). The stopover part is left out when there are none.
  */
-export function tripSummaryLabel(destinations: number, stopovers: number): string {
-  const label = destinationsLabel(destinations);
+export function tripSummaryLabel(destinations: number, options: number, stopovers: number): string {
+  const label = destinationsAndOptionsLabel(destinations, options);
   return stopovers > 0 ? `${label} · ${stopoversLabel(stopovers)}` : label;
+}
+
+/** "2 destinazioni · 5 opzioni". */
+export function destinationsAndOptionsLabel(destinations: number, options: number): string {
+  return `${destinationsLabel(destinations)} · ${optionsLabel(options)}`;
+}
+
+/** "1 opzione" / "N opzioni": the entries (flight options) of a trip or a route. */
+export function optionsLabel(count: number): string {
+  return count === 1 ? '1 opzione' : `${count} opzioni`;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -225,13 +236,16 @@ export const PRICE_MODE_LABELS = {
   perAdultHint: 'a persona',
 } as const;
 
-/** Controls to browse the destinations of a trip (grouping, filters). */
+/** Controls to browse the destinations of a trip (grouping, sort, filters). */
 export const ENTRY_BROWSE_LABELS = {
   controls: 'Opzioni di visualizzazione',
   grouping: 'Raggruppa',
   groupNone: 'Nessuno',
   groupMonth: 'Per mese',
   groupYear: 'Per anno',
+  sort: 'Ordina per',
+  sortDate: 'Data di partenza',
+  sortPrice: 'Prezzo a persona (dal più basso)',
   search: 'Cerca destinazione',
   searchPlaceholder: 'Città, aeroporto, note…',
   clearSearch: 'Cancella ricerca',
@@ -249,9 +263,45 @@ export function filteredDestinationsLabel(shown: number, total: number): string 
   return `${shown} di ${destinationsLabel(total)}`;
 }
 
-/** "febbraio 2027 · 3 destinazioni" / "2027 · 1 destinazione": heading of a group of destinations. */
-export function entryGroupHeading(label: string, count: number): string {
-  return `${label} · ${destinationsLabel(count)}`;
+/**
+ * "febbraio 2027 · 2 destinazioni · 3 opzioni": heading of a month or year section,
+ * counted as the trip summary (see tripSummaryLabel).
+ */
+export function entryGroupHeading(label: string, destinations: number, options: number): string {
+  return `${label} · ${destinationsAndOptionsLabel(destinations, options)}`;
+}
+
+/**
+ * "Bari → Bucarest · Solo andata · dicembre 2026": a route group, i.e. the options of
+ * one route and journey type in one month (carousel of the trip page, exports).
+ */
+export function routeGroupTitle(
+  origin: string,
+  destination: string,
+  journey: string,
+  month: string,
+): string {
+  return `${origin} → ${destination} · ${journey} · ${month}`;
+}
+
+/** "Opzione 2 di 3": one option of a route group (carousel slide, export block). */
+export function optionLabel(index: number, count: number): string {
+  return `Opzione ${index + 1} di ${count}`;
+}
+
+/** Carousel of the options of a route group (trip page). */
+export const CAROUSEL_LABELS = {
+  /** aria-roledescription of the carousel and of its slides. */
+  carousel: 'carosello',
+  slide: 'opzione',
+  previous: 'Opzione precedente',
+  next: 'Opzione successiva',
+  pager: 'Scegli l’opzione',
+} as const;
+
+/** "Bari → Bucarest · Solo andata · dicembre 2026 · 3 opzioni": name of a carousel. */
+export function routeCarouselLabel(title: string, count: number): string {
+  return `${title} · ${optionsLabel(count)}`;
 }
 
 // ---------------------------------------------------------------------------------------

@@ -1,10 +1,11 @@
-import { TEST_AIRPORTS } from '../airports/test-airports.fixture';
+import { ROUTE_TEST_AIRPORTS, TEST_AIRPORTS } from '../airports/test-airports.fixture';
 import { readStoredChoice, STORAGE_PREFIX, writeStoredChoice } from '../utils/stored-choice.util';
 import type { Airport } from './airport.model';
-import { testEntryDraft, testLeg } from './test-entries.fixture';
+import { testEntryDraft, testLeg, testRouteEntry } from './test-entries.fixture';
 import type { FlightLeg, TripEntry } from './trip.model';
 import {
   arrivalDayOffset,
+  countDestinations,
   countStopovers,
   DEFAULT_PRICE_ENTRY_MODE,
   enteredPriceFromTotal,
@@ -410,5 +411,40 @@ describe('countStopovers', () => {
       entry(),
     ];
     expect(countStopovers({ entries })).toBe(2);
+  });
+});
+
+describe('countDestinations', () => {
+  const { BRI } = TEST_AIRPORTS;
+  const { SOF, OTP } = ROUTE_TEST_AIRPORTS;
+
+  it('counts distinct origin -> destination pairs (2 Bari-Sofia + 3 Bari-Bucarest = 2)', () => {
+    const entries = [
+      testRouteEntry('s1', BRI, SOF, '2026-12-01', 100),
+      testRouteEntry('s2', BRI, SOF, '2026-12-09', 100, true),
+      testRouteEntry('o1', BRI, OTP, '2026-12-02', 100),
+      testRouteEntry('o2', BRI, OTP, '2027-01-03', 100),
+      testRouteEntry('o3', BRI, OTP, '2027-03-04', 100, true),
+    ];
+    expect(countDestinations(entries)).toBe(2);
+  });
+
+  it('counts one destination for the same route in December and January', () => {
+    expect(
+      countDestinations([
+        testRouteEntry('dec', BRI, OTP, '2026-12-20', 100),
+        testRouteEntry('jan', BRI, OTP, '2027-01-10', 100),
+      ]),
+    ).toBe(1);
+  });
+
+  it('tells the two directions apart, and counts 0 for no entries', () => {
+    expect(
+      countDestinations([
+        testRouteEntry('out', BRI, OTP, '2026-12-20', 100),
+        testRouteEntry('back', OTP, BRI, '2026-12-27', 100),
+      ]),
+    ).toBe(2);
+    expect(countDestinations([])).toBe(0);
   });
 });

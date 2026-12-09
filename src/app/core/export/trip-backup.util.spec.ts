@@ -45,7 +45,7 @@ describe('createBackup / serializeBackup', () => {
       trips,
     });
     expect(backup.trips).not.toBe(trips);
-    expect(backup.trips.map((t) => t.entries.length)).toEqual([2, 1, 0]);
+    expect(backup.trips.map((t) => t.entries.length)).toEqual([3, 1, 0]);
   });
 
   it('serializes readable JSON without undefined fields', () => {

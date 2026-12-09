@@ -1,6 +1,12 @@
-import { TEST_AIRPORTS } from '../airports/test-airports.fixture';
+import { ROUTE_TEST_AIRPORTS, TEST_AIRPORTS } from '../airports/test-airports.fixture';
 import {
   compareEntries,
+  compareEntriesByPrice,
+  type EntryItem,
+  groupRoutes,
+  itemEntries,
+  journeyType,
+  routeKey,
   filterByDateRange,
   filterEntries,
   groupByMonth,
@@ -13,7 +19,7 @@ import {
   searchEntries,
   sortEntries,
 } from './entry-filters.util';
-import { testEntryDraft } from './test-entries.fixture';
+import { testEntryDraft, testRouteEntry } from './test-entries.fixture';
 import type { TripEntry } from './trip.model';
 
 let nextId = 0;
@@ -289,5 +295,174 @@ describe('normalizeDateRange / hasActiveEntryFilters / filterEntries', () => {
     const late = entry('2027-05-01');
     const filters = { query: 'praga', from: '2027-02-01', to: '2027-02-28' };
     expect(ids(filterEntries([prague, london, late], filters))).toEqual([prague.id]);
+  });
+});
+
+const { BRI, PRG } = TEST_AIRPORTS;
+const { SOF, OTP } = ROUTE_TEST_AIRPORTS;
+
+/** Item shapes, compactly: an id for a plain entry, an array of ids for a route group. */
+const shape = (items: EntryItem[]) =>
+  items.map((item) => (item.kind === 'entry' ? item.entry.id : ids(item.entries)));
+
+describe('sorting by price per adult', () => {
+  const cheapLate = testRouteEntry('cheap-late', BRI, PRG, '2027-03-01', 90);
+  const cheapEarly = testRouteEntry('cheap-early', BRI, PRG, '2027-01-10', 90);
+  const dear = testRouteEntry('dear', BRI, PRG, '2026-12-01', 400);
+
+  it('orders by price, ties broken by departure date', () => {
+    expect(ids(sortEntries([dear, cheapLate, cheapEarly], 'price'))).toEqual([
+      'cheap-early',
+      'cheap-late',
+      'dear',
+    ]);
+    expect(compareEntriesByPrice(cheapEarly, cheapEarly)).toBe(0);
+  });
+
+  it('defaults to the date sort', () => {
+    expect(ids(sortEntries([cheapLate, dear, cheapEarly]))).toEqual([
+      'dear',
+      'cheap-early',
+      'cheap-late',
+    ]);
+  });
+
+  it('applies inside each section, sections staying chronological', () => {
+    const jan = testRouteEntry('jan', BRI, SOF, '2027-01-20', 50);
+    const sections = groupEntries([dear, cheapLate, cheapEarly, jan], 'year', 'price');
+    expect(sections.map((s) => s.key)).toEqual(['2026', '2027']);
+    expect(ids(sections[1].entries)).toEqual(['jan', 'cheap-early', 'cheap-late']);
+  });
+});
+
+describe('routeKey / journeyType', () => {
+  it('combines the airports, the journey type and the year-month', () => {
+    const oneWay = testRouteEntry('a', BRI, OTP, '2026-12-05', 100);
+    const roundTrip = testRouteEntry('b', BRI, OTP, '2026-12-05', 100, true);
+    expect(journeyType(oneWay)).toBe('one-way');
+    expect(journeyType(roundTrip)).toBe('round-trip');
+    expect(routeKey(oneWay)).toBe('BRI>OTP|one-way|2026-12');
+    expect(routeKey(roundTrip)).toBe('BRI>OTP|round-trip|2026-12');
+  });
+});
+
+describe('groupRoutes', () => {
+  it('keeps a single entry as a plain entry', () => {
+    const only = testRouteEntry('only', BRI, OTP, '2026-12-05', 100);
+    expect(groupRoutes([only])).toEqual([{ kind: 'entry', key: 'only', entry: only }]);
+  });
+
+  it('merges two dates in the same month and year into one group', () => {
+    const a = testRouteEntry('a', BRI, OTP, '2026-12-05', 100);
+    const b = testRouteEntry('b', BRI, OTP, '2026-12-28', 80);
+    const items = groupRoutes([b, a]);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: 'route', key: 'BRI>OTP|one-way|2026-12' });
+    expect(shape(items)).toEqual([['a', 'b']]);
+  });
+
+  it('keeps December 2026 and December 2027 apart (same month, other year)', () => {
+    const items = groupRoutes([
+      testRouteEntry('dec26', BRI, OTP, '2026-12-05', 100),
+      testRouteEntry('dec27', BRI, OTP, '2027-12-05', 100),
+    ]);
+    expect(shape(items)).toEqual(['dec26', 'dec27']);
+  });
+
+  it('keeps December 2026 and January 2027 apart (year boundary)', () => {
+    const items = groupRoutes([
+      testRouteEntry('dec-a', BRI, OTP, '2026-12-20', 100),
+      testRouteEntry('dec-b', BRI, OTP, '2026-12-30', 120),
+      testRouteEntry('jan-a', BRI, OTP, '2027-01-02', 90),
+      testRouteEntry('jan-b', BRI, OTP, '2027-01-09', 95),
+    ]);
+    expect(items.map((item) => item.key)).toEqual([
+      'BRI>OTP|one-way|2026-12',
+      'BRI>OTP|one-way|2027-01',
+    ]);
+    expect(shape(items)).toEqual([
+      ['dec-a', 'dec-b'],
+      ['jan-a', 'jan-b'],
+    ]);
+  });
+
+  it('separates one-way and round-trip entries of the same route and month', () => {
+    const items = groupRoutes([
+      testRouteEntry('ow', BRI, OTP, '2026-12-05', 100),
+      testRouteEntry('rt', BRI, OTP, '2026-12-06', 100, true),
+    ]);
+    expect(shape(items)).toEqual(['ow', 'rt']);
+  });
+
+  it('separates other airports, in either direction', () => {
+    const items = groupRoutes([
+      testRouteEntry('bri-sof', BRI, SOF, '2026-12-05', 100),
+      testRouteEntry('bri-otp', BRI, OTP, '2026-12-06', 100),
+      testRouteEntry('otp-bri', OTP, BRI, '2026-12-07', 100),
+    ]);
+    expect(shape(items)).toEqual(['bri-sof', 'bri-otp', 'otp-bri']);
+  });
+
+  it('date sort: cards by date, groups placed by their earliest card', () => {
+    const items = groupRoutes(
+      [
+        testRouteEntry('otp-2', BRI, OTP, '2026-12-20', 50),
+        testRouteEntry('sof-1', BRI, SOF, '2026-12-10', 300),
+        testRouteEntry('otp-1', BRI, OTP, '2026-12-03', 200),
+        testRouteEntry('sof-2', BRI, SOF, '2026-12-11', 100),
+      ],
+      'date',
+    );
+    expect(shape(items)).toEqual([
+      ['otp-1', 'otp-2'],
+      ['sof-1', 'sof-2'],
+    ]);
+  });
+
+  it('price sort: cards by price, groups placed by their cheapest card', () => {
+    const items = groupRoutes(
+      [
+        testRouteEntry('otp-dear', BRI, OTP, '2026-12-03', 200),
+        testRouteEntry('sof-mid', BRI, SOF, '2026-12-10', 120),
+        testRouteEntry('otp-cheap', BRI, OTP, '2026-12-20', 50),
+        testRouteEntry('lone', BRI, PRG, '2026-12-01', 80),
+        testRouteEntry('sof-dear', BRI, SOF, '2026-12-11', 300),
+      ],
+      'price',
+    );
+    expect(shape(items)).toEqual([['otp-cheap', 'otp-dear'], 'lone', ['sof-mid', 'sof-dear']]);
+  });
+
+  it('price ties inside a group are broken by date', () => {
+    const items = groupRoutes(
+      [
+        testRouteEntry('late', BRI, OTP, '2026-12-20', 100),
+        testRouteEntry('early', BRI, OTP, '2026-12-02', 100),
+      ],
+      'price',
+    );
+    expect(shape(items)).toEqual([['early', 'late']]);
+  });
+
+  it('itemEntries gives the entries of either kind', () => {
+    const [group, lone] = groupRoutes([
+      testRouteEntry('a', BRI, OTP, '2026-12-01', 100),
+      testRouteEntry('b', BRI, OTP, '2026-12-02', 100),
+      testRouteEntry('c', BRI, SOF, '2026-12-03', 100),
+    ]);
+    expect(ids(itemEntries(group))).toEqual(['a', 'b']);
+    expect(ids(itemEntries(lone))).toEqual(['c']);
+  });
+
+  it('runs after the sections: route groups never cross a section', () => {
+    const sections = groupEntries(
+      [
+        testRouteEntry('dec', BRI, OTP, '2026-12-30', 100),
+        testRouteEntry('jan-1', BRI, OTP, '2027-01-02', 100),
+        testRouteEntry('jan-2', BRI, OTP, '2027-01-05', 100),
+      ],
+      'none',
+    );
+    expect(shape(sections[0].items)).toEqual(['dec', ['jan-1', 'jan-2']]);
   });
 });

@@ -1,4 +1,4 @@
-import type { EntryFilters, EntryGrouping } from '../models/entry-filters.util';
+import type { EntryFilters, EntryGrouping, EntrySort } from '../models/entry-filters.util';
 import type { TripStatusFilter } from '../models/trip-filters.util';
 import type { Trip } from '../models/trip.model';
 
@@ -12,19 +12,26 @@ import type { Trip } from '../models/trip.model';
 export type ExportRequest =
   /**
    * The trip page: only the destinations matching the page's search and date range,
-   * grouped as the page shows them.
+   * grouped and sorted as the page shows them.
    */
-  | { scope: 'trip'; trip: Trip; filters: EntryFilters; grouping: EntryGrouping }
+  | {
+      scope: 'trip';
+      trip: Trip;
+      filters: EntryFilters;
+      grouping: EntryGrouping;
+      sort: EntrySort;
+    }
   /**
    * The trip list: the selected trips with ALL their destinations. `filters` are the
    * list's search and status filter that limited the selection, reported in the
-   * document; `grouping` is the stored grouping of the trip page.
+   * document; `grouping` and `sort` are the stored ones of the trip page.
    */
   | {
       scope: 'trips';
       trips: readonly Trip[];
       filters: TripListFilters;
       grouping: EntryGrouping;
+      sort: EntrySort;
     };
 
 /** Search and status filter of the trip list. */
@@ -54,19 +61,43 @@ export interface ExportTrip {
   /** "2 adulti". */
   adults: string;
   notes: string | null;
-  /** Computed on the EXPORTED destinations, not on the whole trip. */
-  counters: { destinations: number; stopovers: number };
-  /** "3 destinazioni · 2 scali", from `counters`. */
+  /**
+   * Computed on the EXPORTED entries, not on the whole trip: distinct routes
+   * (destinations), entries (options) and stopovers.
+   */
+  counters: { destinations: number; options: number; stopovers: number };
+  /** "2 destinazioni · 5 opzioni · 2 scali", from `counters`. */
   summary: string;
   /** Empty when no destination is exported. Without grouping: one group, heading null. */
   groups: ExportGroup[];
 }
 
 export interface ExportGroup {
-  /** "febbraio 2027 · 3 destinazioni"; null without grouping. */
+  /** "febbraio 2027 · 2 destinazioni · 3 opzioni"; null without grouping. */
   heading: string | null;
-  /** Sorted by departure date, then price. */
-  destinations: ExportDestination[];
+  /** In the chosen sort order, as the trip page shows them (see groupRoutes). */
+  items: ExportItem[];
+}
+
+/**
+ * A single destination, laid out as always, or a route group: ONE block with a heading
+ * and its options one after the other, each laid out as a single destination.
+ */
+export type ExportItem =
+  | { kind: 'destination'; destination: ExportDestination }
+  | { kind: 'route'; route: ExportRouteGroup };
+
+export interface ExportRouteGroup {
+  /** "Bari → Bucarest · Solo andata · dicembre 2026". */
+  title: string;
+  /** In the chosen sort order. */
+  options: ExportOption[];
+}
+
+export interface ExportOption {
+  /** "Opzione 1 di 3". */
+  label: string;
+  destination: ExportDestination;
 }
 
 export interface ExportAirport {

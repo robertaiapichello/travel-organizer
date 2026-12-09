@@ -4,6 +4,7 @@ import { EXPORT_DOCUMENT_LABELS as L, pageLabel } from '../../shared/labels.cons
 import type {
   ExportDestination,
   ExportDocument,
+  ExportItem,
   ExportLeg,
   ExportTrip,
 } from './export-document.model';
@@ -127,6 +128,8 @@ export function pdfDocumentDefinition(doc: ExportDocument): TDocumentDefinitions
       trip: { fontSize: 16, bold: true, margin: [0, 0, 0, 4] },
       group: { fontSize: 13, bold: true, margin: [0, 12, 0, 4] },
       destination: { fontSize: 12, bold: true, margin: [0, 12, 0, 2] },
+      route: { fontSize: 12, bold: true, margin: [0, 14, 0, 0] },
+      option: { fontSize: 11, bold: true, margin: [0, 8, 0, 2] },
       muted: { color: MUTED },
       tableHeader: { bold: true, fillColor: HEADER_FILL },
       label: { color: MUTED },
@@ -176,12 +179,34 @@ function tripContent(trip: ExportTrip, withHeading: boolean, newPage: boolean): 
     if (group.heading) {
       content.push({ text: t(group.heading), style: 'group', headlineLevel: 2 });
     }
-    content.push(...group.destinations.map(destinationContent));
+    content.push(...group.items.map(itemContent));
   }
   return content;
 }
 
-function destinationContent(destination: ExportDestination): Content {
+/**
+ * A single destination, or a route group as ONE block: its heading, then each option
+ * with the same layout as a single destination, titled "Opzione 1 di 3".
+ */
+function itemContent(item: ExportItem): Content {
+  if (item.kind === 'destination') {
+    return destinationContent(item.destination);
+  }
+  return {
+    stack: [
+      { text: t(item.route.title), style: 'route', headlineLevel: 3 },
+      ...item.route.options.map((option) =>
+        destinationContent(option.destination, { text: option.label, style: 'option' }),
+      ),
+    ],
+  };
+}
+
+/** `title` replaces the destination's own title (the options of a route group). */
+function destinationContent(
+  destination: ExportDestination,
+  title: { text: string; style: string } = { text: destination.title, style: 'destination' },
+): Content {
   const details: TableCell[][] = [
     [label(L.journey), destination.journey],
     [label(L.departureDate), t(destination.departureDate)],
@@ -207,7 +232,7 @@ function destinationContent(destination: ExportDestination): Content {
   return {
     unbreakable: (destination.notes?.length ?? 0) <= UNBREAKABLE_NOTES_MAX_LENGTH,
     stack: [
-      { text: t(destination.title), style: 'destination', headlineLevel: 3 },
+      { text: t(title.text), style: title.style, headlineLevel: 3 },
       { text: t(destination.route), style: 'muted', margin: [0, 0, 0, 4] },
       {
         table: { widths: [110, '*'], body: details },

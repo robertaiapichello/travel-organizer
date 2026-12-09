@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { inflateRawSync } from 'node:zlib';
-import { EXPORT_DOCUMENT_LABELS } from '../../shared/labels.constants';
+import { EXPORT_DOCUMENT_LABELS, optionLabel } from '../../shared/labels.constants';
 import { EXPORT_MIME_TYPES } from './export-file-name.util';
 import { renderDocx } from './docx-renderer.util';
 import { sampleExportDocument } from './sample-export.fixture';
@@ -53,6 +53,22 @@ describe('renderDocx', () => {
     expect(xml).toContain('<w:hyperlink');
     // Multi-line notes become explicit line breaks.
     expect(xml).toContain('<w:br/>');
+  });
+
+  it('renders a route group as a Heading 3 and its options as Heading 4, with real tables', async () => {
+    const { xml } = await render();
+    const route = xml.indexOf('Bari → Praga · Andata e ritorno · maggio 2026');
+    const first = xml.indexOf(optionLabel(0, 2));
+    const second = xml.indexOf(optionLabel(1, 2));
+    expect(route).toBeGreaterThan(0);
+    expect(first).toBeGreaterThan(route);
+    expect(second).toBeGreaterThan(first);
+    expect(xml).toContain('w:val="Heading4"');
+    // Both options have the tables of a single destination (details and legs).
+    expect(xml.slice(first, second).match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(2);
+    // The heading sits right before the first option (Heading 3 style).
+    const headingStyle = xml.lastIndexOf('<w:pStyle', route);
+    expect(xml.slice(headingStyle, route)).toContain('w:val="Heading3"');
   });
 
   it('numbers the pages in the footer', async () => {

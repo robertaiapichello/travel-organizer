@@ -1,7 +1,7 @@
-import { TEST_AIRPORTS } from '../airports/test-airports.fixture';
+import { ROUTE_TEST_AIRPORTS, TEST_AIRPORTS } from '../airports/test-airports.fixture';
 import { airportLabel } from '../airports/airport-format.util';
-import { NO_ENTRY_FILTERS } from '../models/entry-filters.util';
-import { testEntryDraft, testLeg } from '../models/test-entries.fixture';
+import { type EntrySort, NO_ENTRY_FILTERS } from '../models/entry-filters.util';
+import { testEntryDraft, testLeg, testRouteEntry } from '../models/test-entries.fixture';
 import type { FlightLeg, Trip, TripEntry } from '../models/trip.model';
 import {
   BAGGAGE_LABELS,
@@ -9,9 +9,15 @@ import {
   EXPORT_DOCUMENT_LABELS,
   FLIGHT_LABELS,
   JOURNEY_LABELS,
+  routeGroupTitle,
   TRIP_STATUS_LABELS,
 } from '../../shared/labels.constants';
-import type { ExportDocument, ExportRequest } from './export-document.model';
+import type {
+  ExportDestination,
+  ExportDocument,
+  ExportGroup,
+  ExportRequest,
+} from './export-document.model';
 import {
   buildExportDocument,
   entryFiltersSummary,
@@ -53,11 +59,20 @@ function tripPage(
   t: Trip,
   filters = NO_ENTRY_FILTERS,
   grouping: 'none' | 'month' | 'year' = 'none',
+  sort: EntrySort = 'date',
 ) {
-  return buildExportDocument({ scope: 'trip', trip: t, filters, grouping }, CLOCK)!;
+  return buildExportDocument({ scope: 'trip', trip: t, filters, grouping, sort }, CLOCK)!;
 }
 
-const firstDestination = (doc: ExportDocument) => doc.trips[0].groups[0].destinations[0];
+/** Every destination of a group, route group options included, in document order. */
+const destinations = (group: ExportGroup): ExportDestination[] =>
+  group.items.flatMap((item) =>
+    item.kind === 'destination'
+      ? [item.destination]
+      : item.route.options.map((option) => option.destination),
+  );
+
+const firstDestination = (doc: ExportDocument) => destinations(doc.trips[0].groups[0])[0];
 
 describe('buildExportDocument', () => {
   describe('document header', () => {
@@ -72,7 +87,13 @@ describe('buildExportDocument', () => {
 
     it('dates the document in the given zone, also across midnight', () => {
       const doc = buildExportDocument(
-        { scope: 'trip', trip: trip(), filters: NO_ENTRY_FILTERS, grouping: 'none' },
+        {
+          scope: 'trip',
+          trip: trip(),
+          filters: NO_ENTRY_FILTERS,
+          grouping: 'none',
+          sort: 'date',
+        },
         { now: new Date('2026-12-31T23:30:00Z'), timeZone: 'Europe/Rome' },
       )!;
       expect(doc.generatedOn).toBe('2027-01-01');
@@ -86,8 +107,8 @@ describe('buildExportDocument', () => {
       expect(exported.status).toBe(TRIP_STATUS_LABELS.organized);
       expect(exported.adults).toBe('3 adulti');
       expect(exported.notes).toBe('Prenotare il museo');
-      expect(exported.counters).toEqual({ destinations: 1, stopovers: 0 });
-      expect(exported.summary).toBe('1 destinazione');
+      expect(exported.counters).toEqual({ destinations: 1, options: 1, stopovers: 0 });
+      expect(exported.summary).toBe('1 destinazione · 1 opzione');
     });
   });
 
@@ -224,12 +245,12 @@ describe('buildExportDocument', () => {
     ];
     const t = trip({ entries });
     const prices = (doc: ExportDocument) =>
-      doc.trips[0].groups.map((g) => g.destinations.map((d) => plain(d.totalPrice)));
+      doc.trips[0].groups.map((g) => destinations(g).map((d) => plain(d.totalPrice)));
 
     it('without grouping: one group without heading, by date then price', () => {
       const doc = tripPage(t, NO_ENTRY_FILTERS, 'none');
       expect(doc.trips[0].groups.map((g) => g.heading)).toEqual([null]);
-      expect(doc.trips[0].groups[0].destinations.map((d) => d.departureDate)).toEqual([
+      expect(destinations(doc.trips[0].groups[0]).map((d) => d.departureDate)).toEqual([
         '10 maggio 2026',
         '10 maggio 2026',
         '1 giugno 2026',
@@ -241,9 +262,9 @@ describe('buildExportDocument', () => {
     it('by month: one heading per month, chronologically', () => {
       const doc = tripPage(t, NO_ENTRY_FILTERS, 'month');
       expect(doc.trips[0].groups.map((g) => g.heading)).toEqual([
-        'maggio 2026 · 2 destinazioni',
-        'giugno 2026 · 1 destinazione',
-        'gennaio 2027 · 1 destinazione',
+        'maggio 2026 · 1 destinazione · 2 opzioni',
+        'giugno 2026 · 1 destinazione · 1 opzione',
+        'gennaio 2027 · 1 destinazione · 1 opzione',
       ]);
       expect(prices(doc)[0]).toEqual(['100,00 €', '500,00 €']);
     });
@@ -251,8 +272,8 @@ describe('buildExportDocument', () => {
     it('by year: one heading per year', () => {
       const doc = tripPage(t, NO_ENTRY_FILTERS, 'year');
       expect(doc.trips[0].groups.map((g) => g.heading)).toEqual([
-        '2026 · 3 destinazioni',
-        '2027 · 1 destinazione',
+        '2026 · 1 destinazione · 3 opzioni',
+        '2027 · 1 destinazione · 1 opzione',
       ]);
     });
   });
@@ -275,23 +296,23 @@ describe('buildExportDocument', () => {
       const filters = { query: 'praga', from: '2027-02-01', to: '2027-02-28' };
       expect(exportedEntries(t, filters).map((e) => e.id)).toEqual(['praga-feb']);
       const doc = tripPage(t, filters);
-      expect(doc.trips[0].groups[0].destinations.map((d) => d.departureDate)).toEqual([
+      expect(destinations(doc.trips[0].groups[0]).map((d) => d.departureDate)).toEqual([
         '10 febbraio 2027',
       ]);
     });
 
     it('computes the counters on the exported destinations only', () => {
       const all = tripPage(t).trips[0];
-      expect(all.counters).toEqual({ destinations: 3, stopovers: 2 });
-      expect(all.summary).toBe('3 destinazioni · 2 scali');
+      expect(all.counters).toEqual({ destinations: 2, options: 3, stopovers: 2 });
+      expect(all.summary).toBe('2 destinazioni · 3 opzioni · 2 scali');
 
       const london = tripPage(t, { query: 'londra', from: null, to: null }).trips[0];
-      expect(london.counters).toEqual({ destinations: 1, stopovers: 2 });
-      expect(london.summary).toBe('1 destinazione · 2 scali');
+      expect(london.counters).toEqual({ destinations: 1, options: 1, stopovers: 2 });
+      expect(london.summary).toBe('1 destinazione · 1 opzione · 2 scali');
 
       const prague = tripPage(t, { query: 'praga', from: null, to: null }).trips[0];
-      expect(prague.counters).toEqual({ destinations: 2, stopovers: 0 });
-      expect(prague.summary).toBe('2 destinazioni');
+      expect(prague.counters).toEqual({ destinations: 1, options: 2, stopovers: 0 });
+      expect(prague.summary).toBe('1 destinazione · 2 opzioni');
     });
 
     it('opens with the applied filters', () => {
@@ -305,6 +326,7 @@ describe('buildExportDocument', () => {
         trip: t,
         filters: { query: 'tokyo', from: null, to: null },
         grouping: 'none',
+        sort: 'date',
       };
       expect(buildExportDocument(request, CLOCK)).toBeNull();
       expect(buildExportDocument({ ...request, trip: trip({ entries: [] }) }, CLOCK)).toBeNull();
@@ -329,7 +351,7 @@ describe('buildExportDocument', () => {
 
     function listExport(trips: Trip[], query = '', status: 'all' | 'organized' = 'all') {
       return buildExportDocument(
-        { scope: 'trips', trips, filters: { query, status }, grouping: 'month' },
+        { scope: 'trips', trips, filters: { query, status }, grouping: 'month', sort: 'date' },
         CLOCK,
       );
     }
@@ -340,14 +362,16 @@ describe('buildExportDocument', () => {
       expect(doc.fileSlug).toBe('viaggi');
       expect(doc.trips.map((t) => t.name)).toEqual(['Lisbona', 'Praga', 'Atene']);
       expect(doc.trips.map((t) => t.counters)).toEqual([
-        { destinations: 2, stopovers: 0 },
-        { destinations: 1, stopovers: 1 },
-        { destinations: 0, stopovers: 0 },
+        { destinations: 1, options: 2, stopovers: 0 },
+        { destinations: 1, options: 1, stopovers: 1 },
+        { destinations: 0, options: 0, stopovers: 0 },
       ]);
-      expect(doc.trips[0].groups.map((g) => g.heading)).toEqual(['maggio 2026 · 2 destinazioni']);
+      expect(doc.trips[0].groups.map((g) => g.heading)).toEqual([
+        'maggio 2026 · 1 destinazione · 2 opzioni',
+      ]);
       expect(doc.trips[2].groups).toEqual([]);
       // Per adult uses each trip's own adults.
-      expect(plain(doc.trips[1].groups[0].destinations[0].pricePerAdult)).toBe('300,00 €');
+      expect(plain(destinations(doc.trips[1].groups[0])[0].pricePerAdult)).toBe('300,00 €');
     });
 
     it('uses the trip name for a single selected trip', () => {
@@ -366,6 +390,91 @@ describe('buildExportDocument', () => {
     it('returns null without trips', () => {
       expect(listExport([])).toBeNull();
     });
+  });
+});
+
+describe('route groups and sort in exports', () => {
+  const { BRI } = TEST_AIRPORTS;
+  const { SOF, OTP } = ROUTE_TEST_AIRPORTS;
+  const t = trip({
+    adults: 2,
+    entries: [
+      testRouteEntry('otp-dec-dear', BRI, OTP, '2026-12-05', 400),
+      testRouteEntry('sof-dec', BRI, SOF, '2026-12-10', 150),
+      testRouteEntry('otp-dec-cheap', BRI, OTP, '2026-12-20', 100),
+      testRouteEntry('otp-jan', BRI, OTP, '2027-01-03', 120),
+    ],
+  });
+  const shape = (doc: ExportDocument) =>
+    doc.trips[0].groups.map((g) =>
+      g.items.map((item) =>
+        item.kind === 'destination'
+          ? plain(item.destination.totalPrice)
+          : item.route.options.map((o) => `${o.label}: ${plain(o.destination.totalPrice)}`),
+      ),
+    );
+
+  it('makes a route group ONE item: title, then "Opzione n di N" options', () => {
+    const doc = tripPage(t);
+    const [route] = doc.trips[0].groups[0].items;
+    expect(route.kind).toBe('route');
+    if (route.kind === 'route') {
+      expect(route.route.title).toBe(
+        routeGroupTitle('Bari', 'Bucarest', JOURNEY_LABELS.oneWay, 'dicembre 2026'),
+      );
+      // Each option is a complete destination, laid out as a single one.
+      expect(route.route.options[0].destination.title).toBe('Bari → Bucarest');
+      expect(route.route.options[0].destination.legs).toHaveLength(1);
+    }
+    expect(shape(doc)).toEqual([
+      [['Opzione 1 di 2: 400,00 €', 'Opzione 2 di 2: 100,00 €'], '150,00 €', '120,00 €'],
+    ]);
+  });
+
+  it('follows the price sort inside groups and to place them', () => {
+    expect(shape(tripPage(t, NO_ENTRY_FILTERS, 'none', 'price'))).toEqual([
+      [['Opzione 1 di 2: 100,00 €', 'Opzione 2 di 2: 400,00 €'], '120,00 €', '150,00 €'],
+    ]);
+  });
+
+  it('never merges across months: December and January stay apart', () => {
+    expect(shape(tripPage(t, NO_ENTRY_FILTERS, 'year'))).toEqual([
+      [['Opzione 1 di 2: 400,00 €', 'Opzione 2 di 2: 100,00 €'], '150,00 €'],
+      ['120,00 €'],
+    ]);
+  });
+
+  it('keeps single destinations as plain items, and follows the filters', () => {
+    const doc = tripPage(t, { query: 'sofia', from: null, to: null });
+    expect(doc.trips[0].groups[0].items.map((item) => item.kind)).toEqual(['destination']);
+    expect(doc.trips[0].summary).toBe('1 destinazione · 1 opzione');
+  });
+
+  it('counts routes and options: 2 Bari-Sofia + 3 Bari-Bucarest', () => {
+    const counted = trip({
+      entries: [
+        testRouteEntry('s1', BRI, SOF, '2026-12-01', 100),
+        testRouteEntry('s2', BRI, SOF, '2026-12-02', 100),
+        testRouteEntry('o1', BRI, OTP, '2026-12-03', 100),
+        testRouteEntry('o2', BRI, OTP, '2026-12-04', 100),
+        testRouteEntry('o3', BRI, OTP, '2027-01-04', 100),
+      ],
+    });
+    expect(tripPage(counted).trips[0].summary).toBe('2 destinazioni · 5 opzioni');
+  });
+
+  it('applies the stored sort to the trip list export too', () => {
+    const doc = buildExportDocument(
+      {
+        scope: 'trips',
+        trips: [t],
+        filters: { query: '', status: 'all' },
+        grouping: 'none',
+        sort: 'price',
+      },
+      CLOCK,
+    )!;
+    expect(shape(doc)[0][0]).toEqual(['Opzione 1 di 2: 100,00 €', 'Opzione 2 di 2: 400,00 €']);
   });
 });
 

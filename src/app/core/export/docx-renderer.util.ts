@@ -19,6 +19,7 @@ import { EXPORT_DOCUMENT_LABELS as L } from '../../shared/labels.constants';
 import type {
   ExportDestination,
   ExportDocument,
+  ExportItem,
   ExportLeg,
   ExportTrip,
 } from './export-document.model';
@@ -28,8 +29,10 @@ import { EXPORT_MIME_TYPES } from './export-file-name.util';
  * ExportDocument -> editable Word document (.docx), with the docx library. Loaded with
  * a dynamic import only when the user exports (see export-renderers.token.ts).
  *
- * Built to be edited: real headings (Title, Heading 1-3, so Word's navigation pane and
- * table of contents work), real tables, no images, A4 with 2 cm margins.
+ * Built to be edited: real headings (Title, Heading 1-4, so Word's navigation pane and
+ * table of contents work), real tables, no images, A4 with 2 cm margins. A route group
+ * is a Heading 3 followed by its options, each a Heading 4 with the tables of a single
+ * destination.
  */
 
 /** A4 in twentieths of a point, and 2 cm margins. */
@@ -89,6 +92,10 @@ export function docxDocument(doc: ExportDocument): Document {
         heading3: {
           run: { font: FONT, size: 24, bold: true },
           paragraph: { spacing: { before: 240, after: 60 }, keepNext: true },
+        },
+        heading4: {
+          run: { font: FONT, size: 22, bold: true },
+          paragraph: { spacing: { before: 160, after: 60 }, keepNext: true },
         },
       },
     },
@@ -152,14 +159,32 @@ function tripContent(
     if (group.heading) {
       content.push(new Paragraph({ text: group.heading, heading: HeadingLevel.HEADING_2 }));
     }
-    for (const destination of group.destinations) {
-      content.push(...destinationContent(destination));
+    for (const item of group.items) {
+      content.push(...itemContent(item));
     }
   }
   return content;
 }
 
-function destinationContent(destination: ExportDestination): (Paragraph | Table)[] {
+/** A single destination, or a route group: its heading, then each option. */
+function itemContent(item: ExportItem): (Paragraph | Table)[] {
+  if (item.kind === 'destination') {
+    return destinationContent(item.destination);
+  }
+  return [
+    new Paragraph({ text: item.route.title, heading: HeadingLevel.HEADING_3 }),
+    ...item.route.options.flatMap((option) =>
+      destinationContent(option.destination, option.label, HeadingLevel.HEADING_4),
+    ),
+  ];
+}
+
+/** `title` and `heading` replace the destination's own (the options of a route group). */
+function destinationContent(
+  destination: ExportDestination,
+  title: string = destination.title,
+  heading: (typeof HeadingLevel)[keyof typeof HeadingLevel] = HeadingLevel.HEADING_3,
+): (Paragraph | Table)[] {
   const details: [string, string | Paragraph][] = [
     [L.journey, destination.journey],
     [L.departureDate, destination.departureDate],
@@ -180,7 +205,7 @@ function destinationContent(destination: ExportDestination): (Paragraph | Table)
   }
 
   const content: (Paragraph | Table)[] = [
-    new Paragraph({ text: destination.title, heading: HeadingLevel.HEADING_3 }),
+    new Paragraph({ text: title, heading }),
     new Paragraph({
       children: [new TextRun({ text: destination.route, color: MUTED })],
       spacing: { after: 120 },

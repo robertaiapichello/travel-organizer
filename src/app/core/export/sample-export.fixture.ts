@@ -10,7 +10,8 @@ function entry(id: string, overrides: Partial<TripEntry> = {}): TripEntry {
 
 /**
  * Trips exercising every part of an export: accents, "€", stopovers, an overnight
- * "+1" arrival, unknown stopovers, multi-line notes, links, one-way and round trips.
+ * "+1" arrival, unknown stopovers, multi-line notes, links, one-way and round trips,
+ * and a route group (two options of the same route in the same month).
  */
 export function sampleTrips(): Trip[] {
   return [
@@ -36,6 +37,13 @@ export function sampleTrips(): Trip[] {
           baggage: 'both',
           notes: 'Volo più economico, però lungo',
           link: 'https://example.com/voli?da=BRI&a=PRG',
+        }),
+        // Same route, journey type and month as "via-zurigo": a route group of 2 options.
+        entry('alternativa', {
+          departureDate: '2026-05-20',
+          returnDate: '2026-05-27',
+          totalPrice: 450,
+          notes: 'Diretto, più comodo',
         }),
         entry('scali-ignoti', {
           departureDate: '2026-06-01',
@@ -84,6 +92,7 @@ export function sampleExportDocument(): ExportDocument {
       trips: sampleTrips(),
       filters: { query: 'città', status: 'all' },
       grouping: 'month',
+      sort: 'date',
     },
     { now: new Date('2026-12-09T11:39:00Z'), timeZone: 'Europe/Rome' },
   )!;

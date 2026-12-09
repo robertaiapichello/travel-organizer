@@ -15,12 +15,16 @@ import {
   TRIP_STATUS_LABELS,
   tripSummaryLabel,
   entryGroupHeading,
+  optionLabel,
 } from '../../shared/labels.constants';
+import { routeGroupTitleOf } from '../../shared/route-group/route-group.util';
 import { airportCity, airportLabel, countryName } from '../airports/airport-format.util';
 import type { Airport } from '../models/airport.model';
 import {
   type EntryFilters,
   type EntryGrouping,
+  type EntryItem,
+  type EntrySort,
   filterEntries,
   groupEntries,
   hasActiveEntryFilters,
@@ -29,6 +33,7 @@ import {
 } from '../models/entry-filters.util';
 import {
   arrivalDayOffset,
+  countDestinations,
   countStopovers,
   formatDuration,
   type LegRoute,
@@ -45,6 +50,7 @@ import type {
   ExportDestination,
   ExportDocument,
   ExportGroup,
+  ExportItem,
   ExportLeg,
   ExportRequest,
   ExportTrip,
@@ -94,12 +100,13 @@ export function buildExportDocument(
   request: ExportRequest,
   clock: ExportClock = { now: new Date() },
 ): ExportDocument | null {
+  const { grouping, sort } = request;
   const trips =
     request.scope === 'trip'
-      ? [exportTrip(request.trip, exportedEntries(request.trip, request.filters), request.grouping)]
-      : request.trips.map((trip) => exportTrip(trip, trip.entries, request.grouping));
+      ? [exportTrip(request.trip, exportedEntries(request.trip, request.filters), grouping, sort)]
+      : request.trips.map((trip) => exportTrip(trip, trip.entries, grouping, sort));
 
-  if (!trips.length || (request.scope === 'trip' && !trips[0].counters.destinations)) {
+  if (!trips.length || (request.scope === 'trip' && !trips[0].counters.options)) {
     return null;
   }
 
@@ -154,19 +161,49 @@ export function tripListFiltersSummary(filters: TripListFilters): string | null 
     : null;
 }
 
-function exportTrip(trip: Trip, entries: TripEntry[], grouping: EntryGrouping): ExportTrip {
-  const counters = { destinations: entries.length, stopovers: countStopovers({ entries }) };
+function exportTrip(
+  trip: Trip,
+  entries: TripEntry[],
+  grouping: EntryGrouping,
+  sort: EntrySort,
+): ExportTrip {
+  const counters = {
+    destinations: countDestinations(entries),
+    options: entries.length,
+    stopovers: countStopovers({ entries }),
+  };
   return {
     name: trip.name,
     status: TRIP_STATUS_LABELS[trip.status],
     adults: adultsLabel(trip.adults),
     notes: trip.notes?.trim() || null,
     counters,
-    summary: tripSummaryLabel(counters.destinations, counters.stopovers),
-    groups: groupEntries(entries, grouping).map((group): ExportGroup => ({
-      heading: grouping === 'none' ? null : entryGroupHeading(group.label, group.entries.length),
-      destinations: group.entries.map((entry) => exportDestination(entry, trip.adults)),
+    summary: tripSummaryLabel(counters.destinations, counters.options, counters.stopovers),
+    // The same sections, sort and route groups as the trip page.
+    groups: groupEntries(entries, grouping, sort).map((group): ExportGroup => ({
+      heading:
+        grouping === 'none'
+          ? null
+          : entryGroupHeading(group.label, countDestinations(group.entries), group.entries.length),
+      items: group.items.map((item) => exportItem(item, trip.adults)),
     })),
+  };
+}
+
+function exportItem(item: EntryItem, adults: number): ExportItem {
+  if (item.kind === 'entry') {
+    return { kind: 'destination', destination: exportDestination(item.entry, adults) };
+  }
+  const count = item.entries.length;
+  return {
+    kind: 'route',
+    route: {
+      title: routeGroupTitleOf(item.entries[0]),
+      options: item.entries.map((entry, index) => ({
+        label: optionLabel(index, count),
+        destination: exportDestination(entry, adults),
+      })),
+    },
   };
 }
 

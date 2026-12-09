@@ -320,10 +320,10 @@ describe('TripListComponent', () => {
 
       const [doc] = exportFake.documents;
       expect(doc.trips.map((t) => t.name)).toEqual(['Lisbona', 'Praga']);
-      expect(doc.trips[1].counters.destinations).toBe(2);
+      expect(doc.trips[1].counters.options).toBe(2);
       expect(doc.trips[1].groups.map((g) => g.heading)).toEqual([
-        '2026 · 1 destinazione',
-        '2027 · 1 destinazione',
+        '2026 · 1 destinazione · 1 opzione',
+        '2027 · 1 destinazione · 1 opzione',
       ]);
       expect(doc.filters).toBe('Filtri applicati: stato: Attivi');
       expect(exportFake.delivered[0].name).toMatch(/^travel-organizer_viaggi_.*\.pdf$/);
@@ -443,23 +443,28 @@ describe('TripListComponent', () => {
           ?.querySelector('mat-card-subtitle'),
       );
 
-    it('shows destinations and stopovers ("3 destinazioni · 2 scali")', async () => {
+    it('shows routes, options and stopovers ("2 destinazioni · 3 opzioni · 2 scali")', async () => {
       await render([
         {
           ...TRIPS[0],
           entries: [
             entry('a', { outbound: legWithStops(1), inbound: legWithStops(1) }),
             entry('b'),
-            entry('c', { returnDate: undefined, inbound: undefined }),
+            entry('c', {
+              destination: TEST_AIRPORTS.LHR,
+              returnDate: undefined,
+              inbound: undefined,
+            }),
           ],
         },
       ]);
-      expect(subtitle('Lisbona')).toBe('2 adulti · 3 destinazioni · 2 scali');
+      // a and b are two options of the same route (BRI -> PRG), c another destination.
+      expect(subtitle('Lisbona')).toBe('2 adulti · 2 destinazioni · 3 opzioni · 2 scali');
     });
 
     it('uses the singular "1 scalo"', async () => {
       await render([{ ...TRIPS[0], entries: [entry('a', { outbound: legWithStops(1) })] }]);
-      expect(subtitle('Lisbona')).toBe('2 adulti · 1 destinazione · 1 scalo');
+      expect(subtitle('Lisbona')).toBe('2 adulti · 1 destinazione · 1 opzione · 1 scalo');
     });
 
     it('hides the stopovers when there are none (direct or unknown stops)', async () => {
@@ -467,8 +472,8 @@ describe('TripListComponent', () => {
         { ...TRIPS[0], entries: [entry('a'), entry('b', { outbound: legWithStops(0) })] },
         TRIPS[1],
       ]);
-      expect(subtitle('Lisbona')).toBe('2 adulti · 2 destinazioni');
-      expect(subtitle('Praga')).toBe('2 adulti · 0 destinazioni');
+      expect(subtitle('Lisbona')).toBe('2 adulti · 1 destinazione · 2 opzioni');
+      expect(subtitle('Praga')).toBe('2 adulti · 0 destinazioni · 0 opzioni');
     });
   });
 });

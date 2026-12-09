@@ -19,8 +19,11 @@ import { RouterLink } from '@angular/router';
 import type { ExportRequest } from '../../../core/export/export-document.model';
 import {
   DEFAULT_ENTRY_GROUPING,
+  DEFAULT_ENTRY_SORT,
   ENTRY_GROUPING_KEY,
   ENTRY_GROUPINGS,
+  ENTRY_SORT_KEY,
+  ENTRY_SORTS,
 } from '../../../core/models/entry-filters.util';
 import {
   DEFAULT_TRIP_STATUS_FILTER,
@@ -28,7 +31,7 @@ import {
   TRIP_STATUS_FILTERS,
   type TripStatusFilter,
 } from '../../../core/models/trip-filters.util';
-import { countStopovers } from '../../../core/models/trip-rules.util';
+import { countDestinations, countStopovers } from '../../../core/models/trip-rules.util';
 import { TripStore } from '../../../core/state/trip.store';
 import { readStoredChoice, storedChoice } from '../../../core/utils/stored-choice.util';
 import {
@@ -102,8 +105,12 @@ export class TripListComponent {
   protected readonly cards = computed(() =>
     filterTrips(this.store.trips(), this.statusFilter(), this.query()).map((trip) => ({
       trip,
-      // Every entry is a "destinazione" in the UI, so the count matches the detail page list.
-      summary: tripSummaryLabel(trip.entries.length, countStopovers(trip)),
+      // Counted as the trip page counts an unfiltered trip: routes, entries, stopovers.
+      summary: tripSummaryLabel(
+        countDestinations(trip.entries),
+        trip.entries.length,
+        countStopovers(trip),
+      ),
     })),
   );
 
@@ -190,7 +197,7 @@ export class TripListComponent {
 
   /**
    * Selected trips with ALL their destinations, the list filters that limited the
-   * selection, and the trip page's stored grouping (safe default when missing).
+   * selection, and the trip page's stored grouping and sort (safe defaults when missing).
    */
   private selectionRequest(): Extract<ExportRequest, { scope: 'trips' }> {
     return {
@@ -198,6 +205,7 @@ export class TripListComponent {
       trips: this.selectedTrips(),
       filters: { query: this.query(), status: this.statusFilter() },
       grouping: readStoredChoice(ENTRY_GROUPING_KEY, ENTRY_GROUPINGS, DEFAULT_ENTRY_GROUPING),
+      sort: readStoredChoice(ENTRY_SORT_KEY, ENTRY_SORTS, DEFAULT_ENTRY_SORT),
     };
   }
 

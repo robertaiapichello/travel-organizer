@@ -19,6 +19,10 @@ import {
   editDestinationLabel,
   stopoversLabel,
   tripSummaryLabel,
+  entryGroupHeading,
+  optionLabel,
+  routeGroupTitle,
+  routeCarouselLabel,
   themeToggleLabel,
   connectionTagLabel,
   legConnectionTagLabel,
@@ -51,10 +55,10 @@ describe('trip summary labels', () => {
   });
 
   it('adds the stopovers to the destinations, and hides them when there are none', () => {
-    expect(tripSummaryLabel(3, 2)).toBe('3 destinazioni · 2 scali');
-    expect(tripSummaryLabel(1, 1)).toBe('1 destinazione · 1 scalo');
-    expect(tripSummaryLabel(3, 0)).toBe('3 destinazioni');
-    expect(tripSummaryLabel(0, 0)).toBe('0 destinazioni');
+    expect(tripSummaryLabel(2, 5, 2)).toBe('2 destinazioni · 5 opzioni · 2 scali');
+    expect(tripSummaryLabel(1, 1, 1)).toBe('1 destinazione · 1 opzione · 1 scalo');
+    expect(tripSummaryLabel(1, 2, 0)).toBe('1 destinazione · 2 opzioni');
+    expect(tripSummaryLabel(0, 0, 0)).toBe('0 destinazioni · 0 opzioni');
   });
 });
 
@@ -133,5 +137,23 @@ describe('theme and tag labels', () => {
 
   it('reads a route line', () => {
     expect(routeLineLabel('BRI', 'PRG')).toBe('Da BRI a PRG');
+  });
+});
+
+describe('route groups and options', () => {
+  it('names a route group, its options and its carousel', () => {
+    const title = routeGroupTitle('Bari', 'Bucarest', 'Solo andata', 'dicembre 2026');
+    expect(title).toBe('Bari → Bucarest · Solo andata · dicembre 2026');
+    expect(optionLabel(0, 3)).toBe('Opzione 1 di 3');
+    expect(routeCarouselLabel(title, 3)).toBe(
+      'Bari → Bucarest · Solo andata · dicembre 2026 · 3 opzioni',
+    );
+  });
+
+  it('counts destinations and options in section headings', () => {
+    expect(entryGroupHeading('febbraio 2027', 2, 3)).toBe(
+      'febbraio 2027 · 2 destinazioni · 3 opzioni',
+    );
+    expect(entryGroupHeading('2027', 1, 1)).toBe('2027 · 1 destinazione · 1 opzione');
   });
 });

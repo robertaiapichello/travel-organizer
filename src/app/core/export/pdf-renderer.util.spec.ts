@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import * as fontkit from 'fontkit';
-import { pageLabel } from '../../shared/labels.constants';
+import { optionLabel, pageLabel } from '../../shared/labels.constants';
 import { ROUTE_ARROW } from './export-document.util';
 import {
   loadPdfFonts,
@@ -71,6 +71,36 @@ describe('renderPdf', () => {
       );
       expect(missing).toEqual([]);
     }
+  });
+});
+
+describe('route groups in the PDF', () => {
+  /** The content of the first trip's route group block (May 2026: two options). */
+  function routeBlock() {
+    const definition = pdfDocumentDefinition(sampleExportDocument());
+    const blocks = definition.content as { stack?: unknown[] }[];
+    const route = blocks.find(
+      (block) =>
+        Array.isArray(block.stack) &&
+        (block.stack[0] as { style?: string } | undefined)?.style === 'route',
+    );
+    if (!route?.stack) {
+      throw new Error('No route group block');
+    }
+    return route.stack as { text?: string; style?: string; stack?: unknown[] }[];
+  }
+
+  it('renders a route group as ONE block: heading, then its options in order', () => {
+    const [heading, ...options] = routeBlock();
+    expect(heading.text).toBe('Bari › Praga · Andata e ritorno · maggio 2026');
+    expect(options).toHaveLength(2);
+    // Each option keeps the layout of a single destination, titled "Opzione n di N".
+    const titles = options.map((option) => (option.stack![0] as { text: string }).text);
+    expect(titles).toEqual([optionLabel(0, 2), optionLabel(1, 2)]);
+    const singleLayout = (option: { stack?: unknown[] }) =>
+      option.stack!.slice(1, 3).map((part) => Object.keys(part as object).sort());
+    expect(singleLayout(options[0])).toEqual(singleLayout(options[1]));
+    expect(allStrings(options[0])).toEqual(expect.arrayContaining(['1.234,56 €']));
   });
 });
 

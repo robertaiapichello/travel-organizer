@@ -89,3 +89,18 @@ export function testAirportDataset(
     ]),
   };
 }
+
+/**
+ * More real airports for route tests (Sofia, Bucharest). Not part of
+ * testAirportDataset(), so the search tests keep their dataset.
+ */
+export const ROUTE_TEST_AIRPORTS = {
+  SOF: { iata: 'SOF', name: 'Sofia Airport', city: 'Sofia', country: 'BG', tz: 'Europe/Sofia' },
+  OTP: {
+    iata: 'OTP',
+    name: 'Henri Coandă International Airport',
+    city: 'Bucarest',
+    country: 'RO',
+    tz: 'Europe/Bucharest',
+  },
+} satisfies Record<string, Airport>;

@@ -15,8 +15,30 @@ export interface EntryGroup {
   key: string;
   /** Italian label: "febbraio 2027" for a month, "2027" for a year. */
   label: string;
+  /** Every entry of the section, in the chosen sort order. */
   entries: TripEntry[];
+  /** The same entries as shown: plain entries and route groups (see groupRoutes). */
+  items: EntryItem[];
 }
+
+/**
+ * One item of a section: a plain entry, or a route group of at least two entries
+ * with the same route, journey type and month of departure (see routeKey).
+ */
+export type EntryItem =
+  | { kind: 'entry'; key: string; entry: TripEntry }
+  | { kind: 'route'; key: string; entries: TripEntry[] };
+
+/** How the destinations of a trip are sorted inside each section. */
+export type EntrySort = 'date' | 'price';
+
+/** Accepted stored sorts; anything else falls back to the default. */
+export const ENTRY_SORTS: readonly EntrySort[] = ['date', 'price'];
+
+export const DEFAULT_ENTRY_SORT: EntrySort = 'date';
+
+/** localStorage key (see storedChoice) of the per-device sort of the trip page. */
+export const ENTRY_SORT_KEY = 'trip-detail.sort';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,9 +47,76 @@ export function compareEntries(a: TripEntry, b: TripEntry): number {
   return a.departureDate.localeCompare(b.departureDate) || a.totalPrice - b.totalPrice;
 }
 
-/** A sorted copy (see compareEntries). */
-export function sortEntries(entries: readonly TripEntry[]): TripEntry[] {
-  return [...entries].sort(compareEntries);
+/**
+ * Cheapest price per adult first, ties broken by departure date. Every entry of a
+ * trip shares the trip's adults, so comparing the totals gives the same order as
+ * comparing the prices per adult, without their rounding.
+ */
+export function compareEntriesByPrice(a: TripEntry, b: TripEntry): number {
+  return a.totalPrice - b.totalPrice || a.departureDate.localeCompare(b.departureDate);
+}
+
+/** The comparator of a sort. */
+export function entryComparator(sort: EntrySort): (a: TripEntry, b: TripEntry) => number {
+  return sort === 'price' ? compareEntriesByPrice : compareEntries;
+}
+
+/** A sorted copy, by date (default) or by price (see entryComparator). */
+export function sortEntries(entries: readonly TripEntry[], sort: EntrySort = 'date'): TripEntry[] {
+  return [...entries].sort(entryComparator(sort));
+}
+
+/** One-way (no inbound leg) or round trip (an inbound leg). */
+export type JourneyType = 'one-way' | 'round-trip';
+
+export function journeyType(entry: Pick<TripEntry, 'inbound'>): JourneyType {
+  return entry.inbound ? 'round-trip' : 'one-way';
+}
+
+/**
+ * "BRI>OTP|one-way|2026-12": entries with the same key form one route group: same
+ * origin and destination airports, same journey type and same YEAR AND MONTH of
+ * departure. A group therefore never spans two months, nor the same month of two years.
+ */
+export function routeKey(entry: TripEntry): string {
+  return [
+    `${entry.origin.iata}>${entry.destination.iata}`,
+    journeyType(entry),
+    entry.departureDate.slice(0, 7),
+  ].join('|');
+}
+
+/**
+ * The entries as shown: entries sharing a routeKey are merged into one route group,
+ * a lone entry stays a plain entry. Inside a group the entries follow `sort`; the
+ * items are ordered by their first entry under the same sort (the earliest for the
+ * date sort, the cheapest for the price sort).
+ */
+export function groupRoutes(entries: readonly TripEntry[], sort: EntrySort = 'date'): EntryItem[] {
+  const compare = entryComparator(sort);
+  const routes = new Map<string, TripEntry[]>();
+  for (const entry of sortEntries(entries, sort)) {
+    const key = routeKey(entry);
+    const route = routes.get(key);
+    if (route) {
+      route.push(entry);
+    } else {
+      routes.set(key, [entry]);
+    }
+  }
+  // Entries were sorted, so each group's first entry is its best one; groups are
+  // created in the order of their first entry, which is already the right order.
+  return [...routes].map(([key, items]): EntryItem => {
+    items.sort(compare);
+    return items.length === 1
+      ? { kind: 'entry', key: items[0].id, entry: items[0] }
+      : { kind: 'route', key, entries: items };
+  });
+}
+
+/** The entries of an item: one for a plain entry, every option of a route group. */
+export function itemEntries(item: EntryItem): TripEntry[] {
+  return item.kind === 'entry' ? [item.entry] : item.entries;
 }
 
 // Labels are formatted at noon UTC of the date, in UTC: the result never depends on the
@@ -47,10 +136,16 @@ export function monthLabel(monthKey: string): string {
   return MONTH_FORMAT.format(utcNoon(year, month));
 }
 
+function section(key: string, label: string, entries: TripEntry[], sort: EntrySort): EntryGroup {
+  const sorted = sortEntries(entries, sort);
+  return { key, label, entries: sorted, items: groupRoutes(sorted, sort) };
+}
+
 function groupBy(
   entries: readonly TripEntry[],
   keyOf: (entry: TripEntry) => string,
   labelOf: (key: string) => string,
+  sort: EntrySort,
 ): EntryGroup[] {
   const groups = new Map<string, TripEntry[]>();
   for (const entry of sortEntries(entries)) {
@@ -63,20 +158,24 @@ function groupBy(
     }
   }
   // Entries were sorted by date, so the groups already are in chronological order.
-  return [...groups].map(([key, items]) => ({ key, label: labelOf(key), entries: items }));
+  return [...groups].map(([key, items]) => section(key, labelOf(key), items, sort));
 }
 
-/** Groups by month of departure, chronologically; entries by date, then price. */
-export function groupByMonth(entries: readonly TripEntry[]): EntryGroup[] {
-  return groupBy(entries, (entry) => entry.departureDate.slice(0, 7), monthLabel);
+/** Groups by month of departure, chronologically; entries by `sort` (date by default). */
+export function groupByMonth(
+  entries: readonly TripEntry[],
+  sort: EntrySort = 'date',
+): EntryGroup[] {
+  return groupBy(entries, (entry) => entry.departureDate.slice(0, 7), monthLabel, sort);
 }
 
-/** Groups by year of departure ("2027"), chronologically; entries by date, then price. */
-export function groupByYear(entries: readonly TripEntry[]): EntryGroup[] {
+/** Groups by year of departure ("2027"), chronologically; entries by `sort`. */
+export function groupByYear(entries: readonly TripEntry[], sort: EntrySort = 'date'): EntryGroup[] {
   return groupBy(
     entries,
     (entry) => entry.departureDate.slice(0, 4),
     (year) => year,
+    sort,
   );
 }
 
@@ -99,21 +198,26 @@ export const DEFAULT_ENTRY_GROUPING: EntryGrouping = 'none';
 export const ENTRY_GROUPING_KEY = 'trip-detail.grouping';
 
 /**
- * The entries grouped as the trip page shows them: by month, by year, or (for 'none')
- * a single group with key 'all' and an empty label. Entries are sorted by date, then
- * price; an empty input gives no groups.
+ * The entries grouped as the trip page shows them: sections by month, by year, or (for
+ * 'none') a single section with key 'all' and an empty label, always in chronological
+ * order. Inside each section the entries follow `sort` (date, then price by default)
+ * and are merged into route groups (see groupRoutes). An empty input gives no sections.
  */
-export function groupEntries(entries: readonly TripEntry[], grouping: EntryGrouping): EntryGroup[] {
+export function groupEntries(
+  entries: readonly TripEntry[],
+  grouping: EntryGrouping,
+  sort: EntrySort = 'date',
+): EntryGroup[] {
   if (!entries.length) {
     return [];
   }
   switch (grouping) {
     case 'month':
-      return groupByMonth(entries);
+      return groupByMonth(entries, sort);
     case 'year':
-      return groupByYear(entries);
+      return groupByYear(entries, sort);
     default:
-      return [{ key: 'all', label: '', entries: sortEntries(entries) }];
+      return [section('all', '', [...entries], sort)];
   }
 }
 

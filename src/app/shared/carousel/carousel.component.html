@@ -1,0 +1,69 @@
+<section class="carousel" [attr.aria-roledescription]="labels.carousel" [attr.aria-label]="label()">
+  <div class="track" #track (scroll)="onScroll()">
+    @for (item of items(); track keyOf()(item); let i = $index) {
+      <div
+        class="slide"
+        role="group"
+        [attr.aria-roledescription]="labels.slide"
+        [attr.aria-label]="optionLabel(i, count())"
+        [attr.data-slide]="i"
+        [attr.inert]="i === activeIndex() ? null : ''"
+        [class.active]="i === activeIndex()"
+      >
+        <ng-container
+          [ngTemplateOutlet]="slide()"
+          [ngTemplateOutletContext]="{ $implicit: item, index: i }"
+        />
+      </div>
+    }
+  </div>
+
+  @if (count() > 1) {
+    <div
+      class="pager"
+      role="group"
+      [attr.aria-label]="labels.pager"
+      (keydown)="onPagerKeydown($event)"
+    >
+      <button
+        mat-icon-button
+        type="button"
+        data-action="previous"
+        disabledInteractive
+        [disabled]="activeIndex() === 0"
+        [attr.aria-label]="labels.previous"
+        (click)="previous()"
+      >
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <div class="pages">
+        @for (key of keys(); track key; let i = $index) {
+          <button
+            #page
+            type="button"
+            class="page"
+            [attr.aria-label]="optionLabel(i, count())"
+            [attr.aria-current]="i === activeIndex() ? 'true' : null"
+            (click)="go(i)"
+          >
+            {{ i + 1 }}
+          </button>
+        }
+      </div>
+      <button
+        mat-icon-button
+        type="button"
+        data-action="next"
+        disabledInteractive
+        [disabled]="activeIndex() === count() - 1"
+        [attr.aria-label]="labels.next"
+        (click)="next()"
+      >
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+    <p class="app-visually-hidden" aria-live="polite" aria-atomic="true" data-role="status">
+      {{ optionLabel(activeIndex(), count()) }}
+    </p>
+  }
+</section>

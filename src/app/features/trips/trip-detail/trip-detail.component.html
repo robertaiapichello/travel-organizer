@@ -84,7 +84,7 @@
   <section aria-labelledby="entries-title">
     <div class="entries-toolbar">
       <h2 id="entries-title">{{ destinationLabels.sectionTitle }}</h2>
-      <button mat-flat-button (click)="actions.addEntry(trip)">
+      <button mat-flat-button (click)="addEntry(trip)">
         <mat-icon>add</mat-icon>
         {{ destinationLabels.add }}
       </button>
@@ -157,6 +157,18 @@
         </div>
 
         <div class="toggles">
+          <mat-form-field class="sort" subscriptSizing="dynamic">
+            <mat-label>{{ browseLabels.sort }}</mat-label>
+            <mat-select
+              [value]="sort()"
+              (selectionChange)="sort.set($event.value)"
+              data-control="sort"
+            >
+              <mat-option value="date">{{ browseLabels.sortDate }}</mat-option>
+              <mat-option value="price">{{ browseLabels.sortPrice }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
           <mat-button-toggle-group
             [value]="grouping()"
             (change)="grouping.set($event.value)"
@@ -198,15 +210,28 @@
             <h3 class="group-heading" [id]="'group-' + group.key">{{ group.heading }}</h3>
           }
           <div class="entries">
-            @for (entry of group.entries; track entry.id) {
-              <app-entry-card
-                [entry]="entry"
-                [adults]="trip.adults"
-                [priceMode]="priceMode()"
-                [headingLevel]="group.heading ? 4 : 3"
-                (edit)="actions.editEntry(trip, entry)"
-                (remove)="actions.removeEntry(trip, entry)"
-              />
+            @for (item of group.items; track item.key) {
+              @if (item.kind === 'entry') {
+                <ng-container
+                  [ngTemplateOutlet]="card"
+                  [ngTemplateOutletContext]="{ $implicit: item.entry, heading: !!group.heading }"
+                />
+              } @else {
+                <app-carousel
+                  [items]="item.entries"
+                  [keyOf]="entryKey"
+                  [label]="item.label"
+                  [reveal]="revealed()"
+                  [attr.data-route]="item.key"
+                >
+                  <ng-template let-entry>
+                    <ng-container
+                      [ngTemplateOutlet]="card"
+                      [ngTemplateOutletContext]="{ $implicit: entry, heading: !!group.heading }"
+                    />
+                  </ng-template>
+                </app-carousel>
+              }
             }
           </div>
         </section>
@@ -221,12 +246,7 @@
     } @else {
       <div class="empty-state">
         <p class="message">{{ destinationLabels.empty }}</p>
-        <button
-          mat-stroked-button
-          type="button"
-          data-action="add-first"
-          (click)="actions.addEntry(trip)"
-        >
+        <button mat-stroked-button type="button" data-action="add-first" (click)="addEntry(trip)">
           <mat-icon>add</mat-icon>
           {{ destinationLabels.addFirst }}
         </button>
@@ -241,3 +261,17 @@
     <button mat-button (click)="store.load()">{{ common.retry }}</button>
   </p>
 }
+
+<!-- One destination card: alone, or as a slide of a route group's carousel. -->
+<ng-template #card let-entry let-heading="heading">
+  @if (trip(); as trip) {
+    <app-entry-card
+      [entry]="entry"
+      [adults]="trip.adults"
+      [priceMode]="priceMode()"
+      [headingLevel]="heading ? 4 : 3"
+      (edit)="editEntry(trip, entry)"
+      (remove)="actions.removeEntry(trip, entry)"
+    />
+  }
+</ng-template>
