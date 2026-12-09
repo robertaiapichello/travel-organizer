@@ -16,7 +16,7 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth != null
         && request.auth.uid == userId
-        && request.auth.uid == 'REPLACE_WITH_YOUR_UID';
+        && request.auth.uid == '6WmrJDbYD8ZSI2onPoqa8OmHXts2';
     }
 
     match /users/{userId}/trips/{tripId} {

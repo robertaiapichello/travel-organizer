@@ -12,12 +12,12 @@ import type { FirebaseOptions } from 'firebase/app';
  * With the placeholders the app builds and starts, but signing in fails.
  */
 export const FIREBASE_WEB_CONFIG: FirebaseOptions = {
-  apiKey: 'REPLACE_WITH_YOUR_API_KEY',
-  authDomain: 'REPLACE_WITH_YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'REPLACE_WITH_YOUR_PROJECT_ID',
-  storageBucket: 'REPLACE_WITH_YOUR_PROJECT_ID.firebasestorage.app',
-  messagingSenderId: 'REPLACE_WITH_YOUR_SENDER_ID',
-  appId: 'REPLACE_WITH_YOUR_APP_ID',
+  apiKey: 'AIzaSyAcMHOb1pJvWVspS6v1Djj6iX2sIm0cvtw',
+  authDomain: 'travel-organizer-48878.firebaseapp.com',
+  projectId: 'travel-organizer-48878',
+  storageBucket: 'travel-organizer-48878.firebasestorage.app',
+  messagingSenderId: '755133911907',
+  appId: '1:755133911907:web:3500dfb4b58bafa70df956',
 };
 
 /** False while FIREBASE_WEB_CONFIG still holds the placeholder values. */
