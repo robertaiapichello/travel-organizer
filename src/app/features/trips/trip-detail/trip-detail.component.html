@@ -29,6 +29,45 @@
       }
     </div>
     <div class="header-actions">
+      <button
+        mat-stroked-button
+        data-action="export"
+        [matMenuTriggerFor]="exportMenu"
+        [disabled]="exporter.busy()"
+      >
+        <mat-icon>download</mat-icon>
+        {{ exportLabels.menu }}
+      </button>
+      <mat-menu #exportMenu="matMenu">
+        <button
+          mat-menu-item
+          data-format="pdf"
+          [disabled]="!filtered().length"
+          (click)="exportDocument(trip, 'pdf')"
+        >
+          <mat-icon>picture_as_pdf</mat-icon>
+          <span>{{ exportLabels.pdf }}</span>
+          @if (documentExportHint(); as hint) {
+            <span class="menu-hint">{{ hint }}</span>
+          }
+        </button>
+        <button
+          mat-menu-item
+          data-format="docx"
+          [disabled]="!filtered().length"
+          (click)="exportDocument(trip, 'docx')"
+        >
+          <mat-icon>description</mat-icon>
+          <span>{{ exportLabels.docx }}</span>
+          @if (documentExportHint(); as hint) {
+            <span class="menu-hint">{{ hint }}</span>
+          }
+        </button>
+        <button mat-menu-item data-format="json" (click)="exportJson(trip)">
+          <mat-icon>data_object</mat-icon>
+          <span>{{ exportLabels.jsonTrip }}</span>
+        </button>
+      </mat-menu>
       <button mat-stroked-button (click)="actions.editTrip(trip)">
         <mat-icon>edit</mat-icon>
         {{ common.edit }}
@@ -39,6 +78,10 @@
       </button>
     </div>
   </header>
+
+  @if (exporter.busy()) {
+    <mat-progress-bar mode="indeterminate" [attr.aria-label]="exportLabels.generating" />
+  }
 
   <section aria-labelledby="entries-title">
     <div class="entries-toolbar">

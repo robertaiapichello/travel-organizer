@@ -1,12 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { type MatChipListboxChange, MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import type { ExportRequest } from '../../../core/export/export-document.model';
+import {
+  DEFAULT_ENTRY_GROUPING,
+  ENTRY_GROUPING_KEY,
+  ENTRY_GROUPINGS,
+} from '../../../core/models/entry-filters.util';
 import {
   DEFAULT_TRIP_STATUS_FILTER,
   filterTrips,
@@ -15,18 +30,24 @@ import {
 } from '../../../core/models/trip-filters.util';
 import { countStopovers } from '../../../core/models/trip-rules.util';
 import { TripStore } from '../../../core/state/trip.store';
-import { storedChoice } from '../../../core/utils/stored-choice.util';
+import { readStoredChoice, storedChoice } from '../../../core/utils/stored-choice.util';
 import {
   adultsLabel,
+  BACKUP_LABELS,
   COMMON_LABELS,
   deleteTripLabel,
   editTripLabel,
+  EXPORT_LABELS,
+  SELECTION_LABELS,
+  selectedTripsLabel,
+  selectTripLabel,
   TRIP_LIST_LABELS,
   TRIP_STATUS_FILTER_LABELS,
   TRIP_STATUS_LABELS,
   tripSummaryLabel,
 } from '../../../shared/labels.constants';
 import { TripActionsService } from '../trip-actions.service';
+import { TripExportService } from '../export/trip-export.service';
 
 /** localStorage key (see storedChoice) of the status filter. */
 export const TRIP_LIST_STATUS_KEY = 'trip-list.status';
@@ -37,10 +58,12 @@ export const TRIP_LIST_STATUS_KEY = 'trip-list.status';
     RouterLink,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressBarModule,
   ],
   templateUrl: './trip-list.component.html',
@@ -50,6 +73,7 @@ export const TRIP_LIST_STATUS_KEY = 'trip-list.status';
 export class TripListComponent {
   protected readonly store = inject(TripStore);
   protected readonly actions = inject(TripActionsService);
+  protected readonly exporter = inject(TripExportService);
 
   protected readonly statusLabels = TRIP_STATUS_LABELS;
   protected readonly adultsLabel = adultsLabel;
@@ -59,6 +83,10 @@ export class TripListComponent {
   protected readonly deleteTripLabel = deleteTripLabel;
   protected readonly statusFilters = TRIP_STATUS_FILTERS;
   protected readonly statusFilterLabels = TRIP_STATUS_FILTER_LABELS;
+  protected readonly exportLabels = EXPORT_LABELS;
+  protected readonly backupLabels = BACKUP_LABELS;
+  protected readonly selectionLabels = SELECTION_LABELS;
+  protected readonly selectTripLabel = selectTripLabel;
 
   /** Persisted per device; archived trips are hidden by default. */
   protected readonly statusFilter = storedChoice<TripStatusFilter>(
@@ -76,6 +104,100 @@ export class TripListComponent {
       summary: tripSummaryLabel(trip.entries.length, countStopovers(trip)),
     })),
   );
+
+  /** Ids of the trips shown, in their order. */
+  private readonly visibleIds = computed(() => this.cards().map((card) => card.trip.id));
+
+  /** Selection mode: a checkbox on each visible card and the selection action bar. */
+  protected readonly selecting = signal(false);
+
+  /**
+   * Selected trip ids. Only visible trips can be selected: when the search, the status
+   * filter or the trips change, the trips no longer visible leave the selection.
+   */
+  protected readonly selectedIds = linkedSignal<readonly string[], ReadonlySet<string>>({
+    source: this.visibleIds,
+    computation: (visible, previous) => new Set(visible.filter((id) => previous?.value.has(id))),
+  });
+
+  /** The selected trips, in the order shown. */
+  protected readonly selectedTrips = computed(() =>
+    this.cards()
+      .map((card) => card.trip)
+      .filter((trip) => this.selectedIds().has(trip.id)),
+  );
+
+  protected readonly selectedLabel = computed(() =>
+    selectedTripsLabel(this.selectedTrips().length),
+  );
+
+  protected readonly allVisibleSelected = computed(
+    () => this.visibleIds().length > 0 && this.selectedIds().size === this.visibleIds().length,
+  );
+
+  protected toggleSelecting(): void {
+    this.selecting.update((on) => !on);
+    this.selectedIds.set(new Set());
+  }
+
+  protected toggleSelected(id: string, selected: boolean): void {
+    const next = new Set(this.selectedIds());
+    if (selected) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    this.selectedIds.set(next);
+  }
+
+  /** Selects every VISIBLE trip (those matching the search and the status filter). */
+  protected selectAll(): void {
+    this.selectedIds.set(new Set(this.visibleIds()));
+  }
+
+  /** PDF or Word of the selected trips: ONE file, every destination, nothing deleted. */
+  protected exportSelection(format: 'pdf' | 'docx'): void {
+    void this.exporter.export({ kind: 'document', format, request: this.selectionRequest() });
+  }
+
+  /** JSON of the selected trips, complete. */
+  protected exportSelectionJson(): void {
+    void this.exporter.export({ kind: 'backup', trips: this.selectedTrips() });
+  }
+
+  protected async exportAndDelete(): Promise<void> {
+    const { deleted } = await this.exporter.exportAndDelete(this.selectionRequest());
+    if (deleted.length) {
+      this.selecting.set(false);
+    }
+  }
+
+  /** "Backup completo": every trip, complete, whatever the filters and the selection. */
+  protected backupAll(): void {
+    void this.exporter.export({ kind: 'backup', trips: this.store.trips() });
+  }
+
+  protected async importBackup(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    // Reset first, so picking the same file again triggers a new import.
+    input.value = '';
+    if (file) {
+      await this.exporter.importBackup(file);
+    }
+  }
+
+  /**
+   * Selected trips with ALL their destinations, the list filters that limited the
+   * selection, and the trip page's stored grouping (safe default when missing).
+   */
+  private selectionRequest(): Extract<ExportRequest, { scope: 'trips' }> {
+    return {
+      scope: 'trips',
+      trips: this.selectedTrips(),
+      filters: { query: this.query(), status: this.statusFilter() },
+      grouping: readStoredChoice(ENTRY_GROUPING_KEY, ENTRY_GROUPINGS, DEFAULT_ENTRY_GROUPING),
+    };
+  }
 
   protected onStatusChange(event: MatChipListboxChange): void {
     // The selected chip is not deselectable, but never leave the filter empty.

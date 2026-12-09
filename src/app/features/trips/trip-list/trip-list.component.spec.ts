@@ -8,8 +8,20 @@ import { testEntryDraft, testLeg } from '../../../core/models/test-entries.fixtu
 import type { FlightLeg, Trip, TripEntry, TripStatus } from '../../../core/models/trip.model';
 import { STORAGE_PREFIX } from '../../../core/utils/stored-choice.util';
 import { TripActionsService } from '../trip-actions.service';
+import { deliveredText, fakeExport } from '../export/export-fakes.fixture';
+import { TripExportService } from '../export/trip-export.service';
+import { ENTRY_GROUPING_KEY } from '../../../core/models/entry-filters.util';
 import { TRIP_LIST_STATUS_KEY, TripListComponent } from './trip-list.component';
-import { TRIP_LIST_LABELS, TRIP_STATUS_FILTER_LABELS } from '../../../shared/labels.constants';
+import {
+  BACKUP_LABELS,
+  confirmExportDeleteLabel,
+  exportDeleteTitle,
+  SELECTION_LABELS,
+  selectedTripsLabel,
+  selectTripLabel,
+  TRIP_LIST_LABELS,
+  TRIP_STATUS_FILTER_LABELS,
+} from '../../../shared/labels.constants';
 
 function trip(name: string, status: TripStatus, updatedAt: string, notes?: string): Trip {
   return {
@@ -35,8 +47,15 @@ const STATUS_KEY = `${STORAGE_PREFIX}${TRIP_LIST_STATUS_KEY}`;
 
 describe('TripListComponent', () => {
   let fixture: ComponentFixture<TripListComponent>;
+  let exportFake: ReturnType<typeof fakeExport>;
+  let repository: InMemoryTripRepository;
 
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    exportFake = fakeExport();
+  });
+
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((n) => n.remove()));
 
   async function render(trips: Trip[] = TRIPS): Promise<HTMLElement> {
     TestBed.configureTestingModule({
@@ -44,7 +63,12 @@ describe('TripListComponent', () => {
       providers: [
         provideRouter([]),
         TripActionsService,
-        { provide: TRIP_REPOSITORY, useValue: new InMemoryTripRepository(trips) },
+        TripExportService,
+        ...exportFake.providers,
+        {
+          provide: TRIP_REPOSITORY,
+          useFactory: () => (repository = new InMemoryTripRepository(trips)),
+        },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
@@ -187,6 +211,202 @@ describe('TripListComponent', () => {
     expect(el().querySelector('.filters')).toBeNull();
     expect(el().querySelector('.no-results')).toBeNull();
     expect(text(el().querySelector('.message'))).toBe(TRIP_LIST_LABELS.noTrips);
+  });
+
+  describe('selection mode', () => {
+    const button = (action: string) =>
+      el().querySelector<HTMLButtonElement>(`button[data-action="${action}"]`);
+    const checkbox = (name: string) =>
+      el().querySelector<HTMLInputElement>(
+        `mat-checkbox input[aria-label="${selectTripLabel(name)}"]`,
+      );
+    const selectedCount = () => text(el().querySelector('.selection-count'));
+
+    async function click(target: HTMLElement | null): Promise<void> {
+      target!.click();
+      await settle();
+    }
+
+    async function exportSelectionAs(format: string): Promise<void> {
+      await click(button('export-selection'));
+      await click(
+        document.querySelector<HTMLElement>(`.mat-mdc-menu-panel [data-format="${format}"]`),
+      );
+      await new Promise((resolve) => setTimeout(resolve));
+      await settle();
+    }
+
+    it('shows a checkbox on each visible trip, and disabled actions with nothing selected', async () => {
+      await render();
+      expect(el().querySelector('mat-checkbox')).toBeNull();
+
+      await click(button('select'));
+      expect(el().querySelectorAll('mat-checkbox')).toHaveLength(2);
+      expect(selectedCount()).toBe(selectedTripsLabel(0));
+      expect(button('export-selection')!.disabled).toBe(true);
+      expect(button('export-delete')!.disabled).toBe(true);
+      expect(text(el().querySelector('.selection-hint'))).toBe(SELECTION_LABELS.nothingSelected);
+
+      await click(checkbox('Praga'));
+      expect(selectedCount()).toBe(selectedTripsLabel(1));
+      expect(button('export-selection')!.disabled).toBe(false);
+      expect(button('export-delete')!.disabled).toBe(false);
+    });
+
+    it('"Seleziona tutti" selects only the visible trips', async () => {
+      await render();
+      await click(button('select'));
+      await click(button('select-all'));
+      expect(selectedCount()).toBe(selectedTripsLabel(2)); // Atene is archived, hidden
+      expect(button('select-all')!.disabled).toBe(true);
+
+      await search('lisbona');
+      await click(button('select-all'));
+      expect(selectedCount()).toBe(selectedTripsLabel(1));
+    });
+
+    it('drops the trips hidden by a new search or status filter from the selection', async () => {
+      await render();
+      await click(button('select'));
+      await click(button('select-all'));
+
+      await search('praga');
+      expect(selectedCount()).toBe(selectedTripsLabel(1));
+      await search('');
+      expect(selectedCount()).toBe(selectedTripsLabel(1)); // Lisbona does not come back
+      expect(checkbox('Lisbona')!.checked).toBe(false);
+      expect(checkbox('Praga')!.checked).toBe(true);
+
+      await pickStatus('to-organize');
+      expect(selectedCount()).toBe(selectedTripsLabel(0));
+    });
+
+    it('clears the selection when leaving selection mode', async () => {
+      await render();
+      await click(button('select'));
+      await click(button('select-all'));
+      expect(text(button('select'))).toContain(SELECTION_LABELS.stop);
+      await click(button('select'));
+      expect(el().querySelector('mat-checkbox')).toBeNull();
+      await click(button('select'));
+      expect(selectedCount()).toBe(selectedTripsLabel(0));
+    });
+
+    it('exports ONE document with the selected trips, complete, grouped as stored; deletes nothing', async () => {
+      localStorage.setItem(`${STORAGE_PREFIX}${ENTRY_GROUPING_KEY}`, 'year');
+      const withEntries: Trip = {
+        ...TRIPS[1],
+        entries: [
+          { ...testEntryDraft(), id: 'a' },
+          { ...testEntryDraft({ departureDate: '2027-01-02', returnDate: '2027-01-05' }), id: 'b' },
+        ],
+      };
+      await render([TRIPS[0], withEntries, TRIPS[2]]);
+      await click(button('select'));
+      await click(button('select-all'));
+      await exportSelectionAs('pdf');
+
+      const [doc] = exportFake.documents;
+      expect(doc.trips.map((t) => t.name)).toEqual(['Lisbona', 'Praga']);
+      expect(doc.trips[1].counters.destinations).toBe(2);
+      expect(doc.trips[1].groups.map((g) => g.heading)).toEqual([
+        '2026 · 1 destinazione',
+        '2027 · 1 destinazione',
+      ]);
+      expect(doc.filters).toBe('Filtri applicati: stato: Attivi');
+      expect(exportFake.delivered[0].name).toMatch(/^travel-organizer_viaggi_.*\.pdf$/);
+      expect((await repository.getAll()).map((t) => t.id).sort()).toEqual([
+        'atene',
+        'lisbona',
+        'praga',
+      ]);
+    });
+
+    it('exports the selected trips as complete JSON', async () => {
+      await render();
+      await click(button('select'));
+      await click(checkbox('Lisbona'));
+      await exportSelectionAs('json');
+      const backup = JSON.parse(await deliveredText(exportFake.delivered[0]));
+      expect(backup.trips.map((t: Trip) => t.id)).toEqual(['lisbona']);
+      expect(exportFake.delivered[0].name).toMatch(/^travel-organizer_lisbona_.*\.json$/);
+    });
+  });
+
+  describe('export and delete', () => {
+    const button = (selector: string) => document.querySelector<HTMLButtonElement>(selector)!;
+
+    async function step(selector: string): Promise<void> {
+      button(selector).click();
+      for (let i = 0; i < 3; i++) {
+        await settle();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
+
+    it('deletes the selected trips only after the explicit confirmation, then leaves selection mode', async () => {
+      await render();
+      await step('button[data-action="select"]');
+      await step('mat-checkbox input[aria-label="' + selectTripLabel('Praga') + '"]');
+      await step('button[data-action="export-delete"]');
+      expect(text(document.querySelector('mat-dialog-container h2'))).toBe(exportDeleteTitle(1));
+
+      await step('mat-dialog-container button[data-action="export"]');
+      expect(exportFake.delivered).toHaveLength(1);
+      expect(names()).toEqual(['Lisbona', 'Praga']);
+      expect(text(button('button[data-action="confirm-delete"]'))).toBe(
+        confirmExportDeleteLabel(1),
+      );
+
+      await step('button[data-action="confirm-delete"]');
+      expect(names()).toEqual(['Lisbona']);
+      expect((await repository.getAll()).map((t) => t.id).sort()).toEqual(['atene', 'lisbona']);
+      expect(el().querySelector('mat-checkbox')).toBeNull();
+    });
+  });
+
+  describe('backup menu', () => {
+    const backupItem = (which: string) =>
+      document.querySelector<HTMLButtonElement>(`.mat-mdc-menu-panel [data-backup="${which}"]`)!;
+
+    async function openBackupMenu(): Promise<void> {
+      el().querySelector<HTMLButtonElement>('button[data-action="backup"]')!.click();
+      await settle();
+    }
+
+    it('"Backup completo" saves every trip, ignoring search, status filter and selection', async () => {
+      await render();
+      await search('praga');
+      await openBackupMenu();
+      expect(text(backupItem('full'))).toContain(BACKUP_LABELS.full);
+      backupItem('full').click();
+      await settle();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      const backup = JSON.parse(await deliveredText(exportFake.delivered[0]));
+      expect(backup.trips.map((t: Trip) => t.id).sort()).toEqual(['atene', 'lisbona', 'praga']);
+    });
+
+    it('offers the import even without trips, and imports the picked file', async () => {
+      await render([]);
+      const importBackup = vi
+        .spyOn(TestBed.inject(TripExportService), 'importBackup')
+        .mockResolvedValue(0);
+      await openBackupMenu();
+      expect(backupItem('full').disabled).toBe(true);
+      expect(text(backupItem('import'))).toContain(BACKUP_LABELS.import);
+
+      const input = el().querySelector<HTMLInputElement>('input[type="file"]')!;
+      const click = vi.spyOn(input, 'click').mockImplementation(() => undefined);
+      backupItem('import').click();
+      expect(click).toHaveBeenCalled();
+
+      const file = new File(['{}'], 'backup.json', { type: 'application/json' });
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await settle();
+      expect(importBackup).toHaveBeenCalledWith(file);
+    });
   });
 
   describe('trip summary on the cards', () => {

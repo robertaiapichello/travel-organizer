@@ -538,3 +538,113 @@ export function backupProblemMessage(location: string[], problem: string): strin
 export function unsupportedBackupVersionMessage(version: number): string {
   return `Versione del backup non supportata (${version}). Aggiorna l’app e riprova.`;
 }
+
+// ---------------------------------------------------------------------------------------
+// Export, backup and selection (UI)
+// ---------------------------------------------------------------------------------------
+
+/** "1 viaggio" / "N viaggi". */
+export function tripsLabel(count: number): string {
+  return count === 1 ? '1 viaggio' : `${count} viaggi`;
+}
+
+/** Export menus of the trip page and of the selection. */
+export const EXPORT_LABELS = {
+  menu: 'Esporta',
+  pdf: 'PDF',
+  docx: 'Word (.docx)',
+  /** JSON is always complete: it ignores filters and grouping. */
+  jsonTrip: 'JSON (viaggio completo)',
+  jsonTrips: 'JSON (viaggi completi)',
+  noDestinations: 'Nessuna destinazione da esportare',
+  generating: 'Generazione del file in corso',
+  failed: 'Impossibile generare il file. Riprova.',
+} as const;
+
+/** "Includerà solo le 3 destinazioni filtrate": hint of PDF / Word while filters are active. */
+export function filteredExportHint(count: number): string {
+  return count === 1
+    ? 'Includerà solo la destinazione filtrata'
+    : `Includerà solo le ${count} destinazioni filtrate`;
+}
+
+/** "Backup" menu of the trip list and the import flow. */
+export const BACKUP_LABELS = {
+  menu: 'Backup',
+  full: 'Backup completo (JSON)',
+  import: 'Importa backup',
+  fileInput: 'File di backup da importare',
+  importTitle: 'Importare il backup?',
+  importConfirm: 'Importa',
+  importing: 'Importazione in corso',
+  noneImported: 'Nessun viaggio importato.',
+} as const;
+
+/** "2 viaggi, 5 destinazioni. Verranno aggiunti come nuovi viaggi: …". */
+export function importPreviewMessage(trips: number, destinations: number): string {
+  return (
+    `${tripsLabel(trips)}, ${destinationsLabel(destinations)}. ` +
+    'Verranno aggiunti come nuovi viaggi: quelli già presenti non verranno modificati.'
+  );
+}
+
+/** "3 viaggi importati" / "2 viaggi importati, 1 non importato: «Praga»". */
+export function importResultMessage(imported: number, failed: readonly string[]): string {
+  const done = imported === 1 ? '1 viaggio importato' : `${imported} viaggi importati`;
+  return failed.length ? `${done}, ${notDoneLabel(failed, 'importato', 'importati')}` : done;
+}
+
+/** "3 viaggi eliminati" / "2 viaggi eliminati, 1 non eliminato: «Praga»". */
+export function deleteResultMessage(deleted: number, failed: readonly string[]): string {
+  const done = deleted === 1 ? '1 viaggio eliminato' : `${deleted} viaggi eliminati`;
+  return failed.length ? `${done}, ${notDoneLabel(failed, 'eliminato', 'eliminati')}` : done;
+}
+
+function notDoneLabel(names: readonly string[], singular: string, plural: string): string {
+  const list = names.map((name) => `«${name}»`).join(', ');
+  return `${names.length} non ${names.length === 1 ? singular : plural}: ${list}`;
+}
+
+/** Selection mode of the trip list. */
+export const SELECTION_LABELS = {
+  start: 'Seleziona',
+  stop: 'Fine selezione',
+  toolbar: 'Azioni sui viaggi selezionati',
+  selectAll: 'Seleziona tutti',
+  exportAndDelete: 'Esporta e cancella',
+  nothingSelected: 'Seleziona almeno un viaggio',
+} as const;
+
+/** "1 viaggio selezionato" / "3 viaggi selezionati". */
+export function selectedTripsLabel(count: number): string {
+  return count === 1 ? '1 viaggio selezionato' : `${count} viaggi selezionati`;
+}
+
+/** "Seleziona Lisbona": accessible name of a trip card's checkbox. */
+export function selectTripLabel(tripName: string): string {
+  return `${SELECTION_LABELS.start} ${tripName}`;
+}
+
+/** "Esporta e cancella" dialog: choose the format, save the file, then confirm. */
+export const EXPORT_DELETE_LABELS = {
+  format: 'Formato del file',
+  chooseFormat:
+    'Scegli il formato del file con i viaggi selezionati (tutte le destinazioni). ' +
+    'Nulla verrà eliminato prima della tua conferma.',
+  jsonHint: 'Il JSON si può reimportare con “Importa backup”.',
+  export: 'Esporta',
+  generating: EXPORT_LABELS.generating,
+  savedPrompt:
+    'File pronto. Controlla di averlo salvato: i viaggi eliminati non si possono recuperare.',
+  exportAgain: 'Esporta di nuovo',
+} as const;
+
+/** "Esporta e cancella 3 viaggi": title of the dialog. */
+export function exportDeleteTitle(count: number): string {
+  return `${SELECTION_LABELS.exportAndDelete} ${tripsLabel(count)}`;
+}
+
+/** "Ho salvato il file: elimina 3 viaggi": the only button that deletes. */
+export function confirmExportDeleteLabel(count: number): string {
+  return `Ho salvato il file: elimina ${tripsLabel(count)}`;
+}

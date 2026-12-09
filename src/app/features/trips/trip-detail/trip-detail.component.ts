@@ -8,6 +8,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -19,6 +20,7 @@ import {
   ENTRY_GROUPINGS,
   filterEntries,
   groupEntries,
+  hasActiveEntryFilters,
   queryWords,
 } from '../../../core/models/entry-filters.util';
 import { countStopovers } from '../../../core/models/trip-rules.util';
@@ -32,7 +34,9 @@ import {
   DESTINATION_LABELS,
   ENTRY_BROWSE_LABELS,
   entryGroupHeading,
+  EXPORT_LABELS,
   filteredDestinationsLabel,
+  filteredExportHint,
   PRICE_MODE_LABELS,
   TRIP_DETAIL_LABELS,
   TRIP_STATUS_LABELS,
@@ -40,6 +44,7 @@ import {
 } from '../../../shared/labels.constants';
 import { EntryCardComponent, type PriceMode } from '../entry-card/entry-card.component';
 import { TripActionsService } from '../trip-actions.service';
+import { TripExportService } from '../export/trip-export.service';
 
 /** A group as shown: heading (absent without grouping) and its entries. */
 interface ShownGroup extends EntryGroup {
@@ -61,6 +66,7 @@ const dateOrNull = (date: Date | null) =>
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressBarModule,
     EntryCardComponent,
   ],
@@ -74,6 +80,7 @@ export class TripDetailComponent {
 
   protected readonly store = inject(TripStore);
   protected readonly actions = inject(TripActionsService);
+  protected readonly exporter = inject(TripExportService);
   private readonly router = inject(Router);
 
   protected readonly statusLabels = TRIP_STATUS_LABELS;
@@ -83,6 +90,7 @@ export class TripDetailComponent {
   protected readonly pageLabels = TRIP_DETAIL_LABELS;
   protected readonly priceLabels = PRICE_MODE_LABELS;
   protected readonly common = COMMON_LABELS;
+  protected readonly exportLabels = EXPORT_LABELS;
   protected readonly priceMode = signal<PriceMode>('total');
 
   /** Per-device preference. */
@@ -126,6 +134,18 @@ export class TripDetailComponent {
     filterEntries(this.allEntries(), this.entryFilters()),
   );
 
+  /**
+   * Hint of the PDF and Word entries: why they are disabled (nothing to export), or
+   * that they include only the filtered destinations. Null for a complete export.
+   */
+  protected readonly documentExportHint = computed(() => {
+    const count = this.filtered().length;
+    if (!count) {
+      return EXPORT_LABELS.noDestinations;
+    }
+    return hasActiveEntryFilters(this.entryFilters()) ? filteredExportHint(count) : null;
+  });
+
   protected readonly countLabel = computed(() =>
     filteredDestinationsLabel(this.filtered().length, this.allEntries().length),
   );
@@ -157,6 +177,20 @@ export class TripDetailComponent {
   protected resetFilters(): void {
     this.clearSearch();
     this.resetRange();
+  }
+
+  /** PDF or Word: the destinations the page shows (filters), grouped as on the page. */
+  protected exportDocument(trip: Trip, format: 'pdf' | 'docx'): void {
+    void this.exporter.export({
+      kind: 'document',
+      format,
+      request: { scope: 'trip', trip, filters: this.entryFilters(), grouping: this.grouping() },
+    });
+  }
+
+  /** JSON: always the complete trip, whatever the filters. */
+  protected exportJson(trip: Trip): void {
+    void this.exporter.export({ kind: 'backup', trips: [trip] });
   }
 
   protected async deleteTrip(trip: Trip): Promise<void> {

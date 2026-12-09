@@ -1,10 +1,56 @@
 <header class="page-header">
   <h1>{{ labels.title }}</h1>
-  <button mat-flat-button (click)="actions.createTrip()">
-    <mat-icon>add</mat-icon>
-    {{ labels.newTrip }}
-  </button>
+  <div class="header-actions">
+    @if (store.loaded()) {
+      @if (store.trips().length) {
+        <button mat-stroked-button data-action="select" (click)="toggleSelecting()">
+          <mat-icon>{{ selecting() ? 'close' : 'checklist' }}</mat-icon>
+          {{ selecting() ? selectionLabels.stop : selectionLabels.start }}
+        </button>
+      }
+      <button
+        mat-stroked-button
+        data-action="backup"
+        [matMenuTriggerFor]="backupMenu"
+        [disabled]="exporter.busy()"
+      >
+        <mat-icon>backup</mat-icon>
+        {{ backupLabels.menu }}
+      </button>
+      <mat-menu #backupMenu="matMenu">
+        <button
+          mat-menu-item
+          data-backup="full"
+          [disabled]="!store.trips().length"
+          (click)="backupAll()"
+        >
+          <mat-icon>download</mat-icon>
+          <span>{{ backupLabels.full }}</span>
+        </button>
+        <button mat-menu-item data-backup="import" (click)="backupFile.click()">
+          <mat-icon>upload</mat-icon>
+          <span>{{ backupLabels.import }}</span>
+        </button>
+      </mat-menu>
+      <input
+        #backupFile
+        type="file"
+        accept=".json,application/json"
+        hidden
+        [attr.aria-label]="backupLabels.fileInput"
+        (change)="importBackup(backupFile)"
+      />
+    }
+    <button mat-flat-button (click)="actions.createTrip()">
+      <mat-icon>add</mat-icon>
+      {{ labels.newTrip }}
+    </button>
+  </div>
 </header>
+
+@if (exporter.busy()) {
+  <mat-progress-bar mode="indeterminate" [attr.aria-label]="exportLabels.generating" />
+}
 
 @if (store.loading()) {
   <mat-progress-bar mode="indeterminate" [attr.aria-label]="labels.loading" />
@@ -61,6 +107,58 @@
     </div>
   }
 
+  @if (selecting()) {
+    <div class="selection-bar" role="toolbar" [attr.aria-label]="selectionLabels.toolbar">
+      <span class="selection-count" role="status">{{ selectedLabel() }}</span>
+      <button
+        mat-button
+        type="button"
+        data-action="select-all"
+        [disabled]="allVisibleSelected()"
+        (click)="selectAll()"
+      >
+        {{ selectionLabels.selectAll }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        data-action="export-selection"
+        [matMenuTriggerFor]="selectionExportMenu"
+        [disabled]="!selectedTrips().length || exporter.busy()"
+      >
+        <mat-icon>download</mat-icon>
+        {{ exportLabels.menu }}
+      </button>
+      <mat-menu #selectionExportMenu="matMenu">
+        <button mat-menu-item data-format="pdf" (click)="exportSelection('pdf')">
+          <mat-icon>picture_as_pdf</mat-icon>
+          <span>{{ exportLabels.pdf }}</span>
+        </button>
+        <button mat-menu-item data-format="docx" (click)="exportSelection('docx')">
+          <mat-icon>description</mat-icon>
+          <span>{{ exportLabels.docx }}</span>
+        </button>
+        <button mat-menu-item data-format="json" (click)="exportSelectionJson()">
+          <mat-icon>data_object</mat-icon>
+          <span>{{ exportLabels.jsonTrips }}</span>
+        </button>
+      </mat-menu>
+      <button
+        mat-stroked-button
+        type="button"
+        data-action="export-delete"
+        [disabled]="!selectedTrips().length || exporter.busy()"
+        (click)="exportAndDelete()"
+      >
+        <mat-icon>delete_sweep</mat-icon>
+        {{ selectionLabels.exportAndDelete }}
+      </button>
+      @if (!selectedTrips().length) {
+        <span class="selection-hint">{{ selectionLabels.nothingSelected }}</span>
+      }
+    </div>
+  }
+
   <section class="grid" [attr.aria-label]="labels.list">
     @for (card of cards(); track card.trip.id) {
       <mat-card appearance="outlined" class="trip-card">
@@ -81,6 +179,14 @@
           }
         </mat-card-content>
         <mat-card-actions align="end">
+          @if (selecting()) {
+            <mat-checkbox
+              class="select"
+              [checked]="selectedIds().has(card.trip.id)"
+              [aria-label]="selectTripLabel(card.trip.name)"
+              (change)="toggleSelected(card.trip.id, $event.checked)"
+            />
+          }
           <button
             mat-icon-button
             (click)="actions.editTrip(card.trip)"

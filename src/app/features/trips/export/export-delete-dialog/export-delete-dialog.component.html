@@ -1,0 +1,53 @@
+<h2 mat-dialog-title>{{ title }}</h2>
+<mat-dialog-content>
+  @switch (step()) {
+    @case ('confirm') {
+      <p role="status">{{ labels.savedPrompt }}</p>
+      <ul>
+        @for (name of data.names; track $index) {
+          <li>{{ name }}</li>
+        }
+      </ul>
+    }
+    @default {
+      <p id="export-delete-format">{{ labels.chooseFormat }}</p>
+      <mat-radio-group
+        aria-labelledby="export-delete-format"
+        [ngModel]="format()"
+        (ngModelChange)="format.set($event)"
+        [disabled]="step() === 'exporting'"
+      >
+        <mat-radio-button value="pdf">{{ exportLabels.pdf }}</mat-radio-button>
+        <mat-radio-button value="docx">{{ exportLabels.docx }}</mat-radio-button>
+        <mat-radio-button value="json">{{ exportLabels.jsonTrips }}</mat-radio-button>
+      </mat-radio-group>
+      @if (format() === 'json') {
+        <p>{{ labels.jsonHint }}</p>
+      }
+      @if (step() === 'exporting') {
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="labels.generating" />
+      }
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>{{ common.cancel }}</button>
+  @if (step() === 'confirm') {
+    <button mat-button type="button" (click)="step.set('choose')">
+      {{ labels.exportAgain }}
+    </button>
+    <button mat-flat-button type="button" data-action="confirm-delete" (click)="confirmDeletion()">
+      {{ confirmLabel }}
+    </button>
+  } @else {
+    <button
+      mat-flat-button
+      type="button"
+      data-action="export"
+      [disabled]="step() === 'exporting'"
+      (click)="exportFile()"
+    >
+      {{ labels.export }}
+    </button>
+  }
+</mat-dialog-actions>

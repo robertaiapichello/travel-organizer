@@ -12,6 +12,27 @@
   }
 }
 
+.header-actions,
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.selection-bar {
+  margin-bottom: 16px;
+}
+
+.selection-hint {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// The checkbox sits at the start of the card's actions, the buttons stay at the end.
+.select {
+  margin-right: auto;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));

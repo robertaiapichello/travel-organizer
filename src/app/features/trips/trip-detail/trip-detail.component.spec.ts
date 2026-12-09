@@ -12,11 +12,15 @@ import { testEntryDraft, testLeg } from '../../../core/models/test-entries.fixtu
 import type { Trip, TripEntry } from '../../../core/models/trip.model';
 import { STORAGE_PREFIX } from '../../../core/utils/stored-choice.util';
 import { TripActionsService } from '../trip-actions.service';
+import { deliveredText, fakeExport } from '../export/export-fakes.fixture';
+import { TripExportService } from '../export/trip-export.service';
 import { ENTRY_GROUPING_KEY } from '../../../core/models/entry-filters.util';
 import { TripDetailComponent } from './trip-detail.component';
 import {
   COMMON_LABELS,
   ENTRY_BROWSE_LABELS,
+  EXPORT_LABELS,
+  filteredExportHint,
   PRICE_MODE_LABELS,
 } from '../../../shared/labels.constants';
 
@@ -55,15 +59,19 @@ const TRIP: Trip = {
 
 describe('TripDetailComponent', () => {
   let fixture: ComponentFixture<TripDetailComponent>;
+  let exportFake: ReturnType<typeof fakeExport>;
 
   beforeEach(() => {
     localStorage.clear();
+    exportFake = fakeExport();
     TestBed.configureTestingModule({
       imports: [TripDetailComponent],
       providers: [
         provideRouter([]),
         provideItalianDates(),
         TripActionsService,
+        TripExportService,
+        ...exportFake.providers,
         { provide: TRIP_REPOSITORY, useValue: new InMemoryTripRepository([TRIP]) },
         { provide: LOCALE_ID, useValue: 'it' },
         { provide: DEFAULT_CURRENCY_CODE, useValue: 'EUR' },
@@ -147,6 +155,73 @@ describe('TripDetailComponent', () => {
     button.click();
     await settle();
   }
+
+  describe('export menu', () => {
+    async function openExportMenu(): Promise<void> {
+      el().querySelector<HTMLButtonElement>('button[data-action="export"]')!.click();
+      await settle();
+    }
+    const item = (format: string) =>
+      document.querySelector<HTMLButtonElement>(`.mat-mdc-menu-panel [data-format="${format}"]`)!;
+    const hint = (format: string) => text(item(format).querySelector('.menu-hint')) || null;
+
+    async function choose(format: string): Promise<void> {
+      item(format).click();
+      await settle();
+      await new Promise((resolve) => setTimeout(resolve));
+      await settle();
+    }
+
+    it('offers PDF, Word and the complete trip as JSON, without hints when nothing is filtered', async () => {
+      await render();
+      await openExportMenu();
+      expect(text(item('pdf'))).toContain(EXPORT_LABELS.pdf);
+      expect(text(item('docx'))).toContain(EXPORT_LABELS.docx);
+      expect(text(item('json'))).toContain(EXPORT_LABELS.jsonTrip);
+      expect(hint('pdf')).toBeNull();
+      expect(item('pdf').disabled).toBe(false);
+    });
+
+    it('PDF and Word include only the filtered destinations, grouped as on the page', async () => {
+      await render();
+      await toggle('grouping', ENTRY_BROWSE_LABELS.groupMonth);
+      await search('praga');
+      await openExportMenu();
+      expect(hint('pdf')).toBe(filteredExportHint(2));
+      expect(hint('docx')).toBe(filteredExportHint(2));
+
+      await choose('pdf');
+      const [doc] = exportFake.documents;
+      expect(doc.filters).toBe('Filtri applicati: ricerca «praga»');
+      expect(doc.trips[0].counters.destinations).toBe(2);
+      expect(doc.trips[0].groups.map((g) => g.heading)).toEqual(['febbraio 2027 · 2 destinazioni']);
+      expect(exportFake.delivered[0].name).toMatch(/^travel-organizer_primavera_.*.pdf$/);
+    });
+
+    it('JSON stays complete while filters are active', async () => {
+      await render();
+      await search('praga');
+      await setRange('from', '01/02/2027');
+      await openExportMenu();
+      expect(hint('json')).toBeNull();
+
+      await choose('json');
+      const backup = JSON.parse(await deliveredText(exportFake.delivered[0]));
+      expect(backup.trips).toHaveLength(1);
+      expect(backup.trips[0].entries.map((e: TripEntry) => e.id)).toEqual(ENTRIES.map((e) => e.id));
+      expect(exportFake.documents).toEqual([]);
+    });
+
+    it('disables PDF and Word, with a hint, when the filters leave nothing to export', async () => {
+      await render();
+      await search('tokyo');
+      await openExportMenu();
+      expect(item('pdf').disabled).toBe(true);
+      expect(item('docx').disabled).toBe(true);
+      expect(hint('pdf')).toBe(EXPORT_LABELS.noDestinations);
+      expect(item('json').disabled).toBe(false);
+    });
+  });
 
   describe('cards', () => {
     it('shows only cards, chronologically and cheapest first on the same day', async () => {
