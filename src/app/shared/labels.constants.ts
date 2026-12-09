@@ -238,7 +238,8 @@ export const PRICE_MODE_LABELS = {
 
 /** Controls to browse the destinations of a trip (grouping, sort, filters). */
 export const ENTRY_BROWSE_LABELS = {
-  controls: 'Opzioni di visualizzazione',
+  /** Accessible name of the filter / display controls (settings, not entries). */
+  controls: 'Impostazioni di visualizzazione',
   grouping: 'Raggruppa',
   groupNone: 'Nessuno',
   groupMonth: 'Per mese',

@@ -161,6 +161,8 @@ describe('entries are "opzioni"', () => {
     expect(DESTINATION_LABELS.empty).toBe('Ancora nessuna opzione in questo viaggio.');
     expect(DESTINATION_LABELS.deleted).toBe('Opzione eliminata');
     expect(ENTRY_BROWSE_LABELS.noResults).toBe('Nessuna opzione trovata');
+    // Settings, not entries: never "opzioni".
+    expect(ENTRY_BROWSE_LABELS.controls).toBe('Impostazioni di visualizzazione');
     expect(EXPORT_LABELS.noDestinations).toBe('Nessuna opzione da esportare');
     // Routes keep "destinazioni".
     expect(DESTINATION_LABELS.sectionTitle).toBe('Destinazioni');

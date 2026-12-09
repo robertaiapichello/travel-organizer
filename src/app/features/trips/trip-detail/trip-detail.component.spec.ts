@@ -417,6 +417,9 @@ describe('TripDetailComponent', () => {
 
     it('labels the search, range and toggle controls', async () => {
       await render();
+      expect(el().querySelector('.browse')!.getAttribute('aria-label')).toBe(
+        ENTRY_BROWSE_LABELS.controls,
+      );
       const labels = [...el().querySelectorAll('.browse mat-label')].map(text);
       expect(labels).toEqual([
         ENTRY_BROWSE_LABELS.search,
