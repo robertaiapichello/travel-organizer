@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal, type Signal } from '@angular/core
 import { TRIP_REPOSITORY } from '../data/trip.repository';
 import { entryLegsProblem, isValidAdults, isValidDateRange } from '../models/trip-rules.util';
 import type { Trip, TripDraft, TripEntry, TripEntryDraft } from '../models/trip.model';
+import type { TripImport } from '../export/trip-backup.model';
 
 /** Application state for trips. Persists every change through TRIP_REPOSITORY before updating state. */
 @Injectable({ providedIn: 'root' })
@@ -92,6 +93,28 @@ export class TripStore {
       ...draft,
       id: crypto.randomUUID(),
       entries: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.persist(trip);
+    this.changes++;
+    this._trips.update((trips) => [...trips, trip]);
+    return trip;
+  }
+
+  /**
+   * Creates a trip from an imported backup, always as a NEW trip: new trip and
+   * destination ids, fresh createdAt / updatedAt. Never overwrites an existing trip.
+   * The same rules as createTrip and addEntry apply.
+   */
+  async importTrip({ trip: draft, entries }: TripImport): Promise<Trip> {
+    assertValidAdults(draft.adults);
+    entries.forEach(assertValidEntry);
+    const now = timestamp();
+    const trip: Trip = {
+      ...draft,
+      id: crypto.randomUUID(),
+      entries: entries.map((entry) => ({ ...entry, id: crypto.randomUUID() })),
       createdAt: now,
       updatedAt: now,
     };

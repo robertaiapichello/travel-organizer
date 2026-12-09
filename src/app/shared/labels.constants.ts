@@ -475,3 +475,66 @@ export function dateRangeFilterLabel(from: string | null, to: string | null): st
   }
   return from ? `dal ${from}` : `fino al ${to}`;
 }
+
+// ---------------------------------------------------------------------------------------
+// JSON backup and import
+// ---------------------------------------------------------------------------------------
+
+/** Why a backup file cannot be imported (the first problem found is shown). */
+export const BACKUP_ERROR_LABELS = {
+  tooLarge: 'Il file è troppo grande per essere un backup.',
+  unreadable: 'Impossibile leggere il file.',
+  notJson: 'Il file non è un JSON valido.',
+  wrongApp: 'Il file non è un backup di Travel Organizer.',
+  noTrips: 'Il backup non contiene viaggi.',
+  invalidContent: 'Contenuto non valido',
+  // Problems, completed by their location (see backupProblemMessage).
+  version: 'versione mancante o non valida',
+  exportedAt: 'data di esportazione non valida',
+  trips: 'elenco dei viaggi mancante',
+  object: 'dati mancanti o non validi',
+  id: 'identificativo mancante',
+  timestamps: 'date di creazione o modifica non valide',
+  name: 'nome mancante',
+  status: 'stato non valido',
+  adults: 'numero di adulti non valido (intero, almeno 1)',
+  notes: 'note non valide',
+  entries: 'elenco delle destinazioni mancante',
+  airport: 'aeroporto non valido (codice IATA e fuso orario)',
+  sameAirport: 'partenza e destinazione coincidono',
+  departureDate: 'data di andata non valida (aaaa-mm-gg)',
+  returnDate: 'data di ritorno non valida o precedente all’andata',
+  leg: 'volo non valido (orari hh:mm, scali solo se non diretto)',
+  inboundMismatch: 'volo di ritorno presente senza data di ritorno, o viceversa',
+  legTimes: 'orari dei voli non coerenti (il ritorno deve partire dopo l’arrivo dell’andata)',
+  price: 'prezzo non valido (numero non negativo)',
+  baggage: 'bagaglio non valido',
+  link: 'link non valido (http:// o https://)',
+  tripTooLarge: 'viaggio troppo grande per essere salvato',
+} as const;
+
+/** "Viaggio 2 («Lisbona»)": where a problem is, inside a backup. */
+export function backupTripLocation(index: number, name: unknown): string {
+  return typeof name === 'string' && name.trim()
+    ? `Viaggio ${index + 1} («${name.trim()}»)`
+    : `Viaggio ${index + 1}`;
+}
+
+/** "destinazione 3". */
+export function backupEntryLocation(index: number): string {
+  return `destinazione ${index + 1}`;
+}
+
+/**
+ * "Contenuto non valido: Viaggio 2 («Lisbona»), destinazione 3: data di andata non
+ * valida (aaaa-mm-gg)." The location is left out for problems of the whole file.
+ */
+export function backupProblemMessage(location: string[], problem: string): string {
+  const where = location.length ? `${location.join(', ')}: ` : '';
+  return `${BACKUP_ERROR_LABELS.invalidContent}: ${where}${problem}.`;
+}
+
+/** "Versione del backup non supportata (2). Aggiorna l'app e riprova." */
+export function unsupportedBackupVersionMessage(version: number): string {
+  return `Versione del backup non supportata (${version}). Aggiorna l’app e riprova.`;
+}

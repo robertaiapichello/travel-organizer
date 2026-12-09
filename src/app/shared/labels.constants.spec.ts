@@ -1,6 +1,11 @@
 import {
   accountMenuLabel,
   arrivalOffsetLabel,
+  BACKUP_ERROR_LABELS,
+  backupEntryLocation,
+  backupProblemMessage,
+  backupTripLocation,
+  unsupportedBackupVersionMessage,
   dateRangeFilterLabel,
   generatedAtLabel,
   pageLabel,
@@ -80,5 +85,28 @@ describe('exported document labels', () => {
     expect(dateRangeFilterLabel('01/02/2027', '28/02/2027')).toBe('dal 01/02/2027 al 28/02/2027');
     expect(dateRangeFilterLabel('01/02/2027', null)).toBe('dal 01/02/2027');
     expect(dateRangeFilterLabel(null, '28/02/2027')).toBe('fino al 28/02/2027');
+  });
+});
+
+describe('backup labels', () => {
+  it('locates and explains the first problem of an invalid backup', () => {
+    expect(
+      backupProblemMessage(
+        [backupTripLocation(1, ' Lisbona '), backupEntryLocation(2)],
+        BACKUP_ERROR_LABELS.departureDate,
+      ),
+    ).toBe(
+      'Contenuto non valido: Viaggio 2 («Lisbona»), destinazione 3: data di andata non valida (aaaa-mm-gg).',
+    );
+    expect(backupTripLocation(0, 42)).toBe('Viaggio 1');
+    expect(backupProblemMessage([], BACKUP_ERROR_LABELS.version)).toBe(
+      'Contenuto non valido: versione mancante o non valida.',
+    );
+  });
+
+  it('asks to update the app for a later backup version', () => {
+    expect(unsupportedBackupVersionMessage(2)).toBe(
+      'Versione del backup non supportata (2). Aggiorna l’app e riprova.',
+    );
   });
 });

@@ -260,6 +260,58 @@ describe('TripStore', () => {
     });
   });
 
+  describe('importTrip', () => {
+    const existing: Trip = {
+      id: 'same-id',
+      name: 'Esistente',
+      status: 'organized',
+      adults: 2,
+      entries: [],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    it('always creates a NEW trip: new trip and destination ids, fresh timestamps', async () => {
+      vi.useFakeTimers({ now: new Date('2026-12-09T10:00:00.000Z'), toFake: ['Date'] });
+      const { store, repository } = setup(new InMemoryTripRepository([existing]));
+      await store.load();
+
+      const imported = await store.importTrip({
+        trip: { name: 'Esistente', status: 'archived', adults: 3, notes: 'Da backup' },
+        entries: [entryDraft, { ...entryDraft, totalPrice: 10 }],
+      });
+
+      expect(imported.id).not.toBe(existing.id);
+      expect(imported).toMatchObject({ name: 'Esistente', status: 'archived', adults: 3 });
+      expect(imported.createdAt).toBe('2026-12-09T10:00:00.000Z');
+      expect(imported.updatedAt).toBe('2026-12-09T10:00:00.000Z');
+      expect(imported.entries.map(({ id, ...rest }) => [typeof id, rest])).toEqual([
+        ['string', entryDraft],
+        ['string', { ...entryDraft, totalPrice: 10 }],
+      ]);
+      expect(new Set(imported.entries.map((e) => e.id)).size).toBe(2);
+      // The existing trip is untouched.
+      expect(await repository.getById(existing.id)).toEqual(existing);
+      expect(await repository.getById(imported.id)).toEqual(imported);
+      expect(store.trips().map((t) => t.id)).toContain(imported.id);
+      expect(store.trips()).toHaveLength(2);
+    });
+
+    it('applies the store rules and persists nothing when they fail', async () => {
+      const { store, repository } = setup();
+      await expect(
+        store.importTrip({ trip: { name: 'X', status: 'organized', adults: 0 }, entries: [] }),
+      ).rejects.toThrow(RangeError);
+      await expect(
+        store.importTrip({
+          trip: { name: 'X', status: 'organized', adults: 1 },
+          entries: [{ ...entryDraft, totalPrice: -1 }],
+        }),
+      ).rejects.toThrow(RangeError);
+      expect(await repository.getAll()).toEqual([]);
+    });
+  });
+
   describe('entries', () => {
     it('adds an entry with a generated id and bumps updatedAt', async () => {
       vi.useFakeTimers({ now: new Date('2026-03-01T10:00:00.000Z'), toFake: ['Date'] });
