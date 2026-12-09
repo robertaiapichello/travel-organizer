@@ -30,12 +30,29 @@ tap **Aggiorna** to switch to it.
 
 - **Trip list**: search by name or notes and filter by status (archived trips are hidden by
   default; the status filter is remembered on the device).
-- **Trip page**: the destinations are shown as cards, sorted by departure date and then by
-  price. They can be grouped by month or by year ("Nessuno" / "Per mese" / "Per anno",
-  remembered on the device), searched (city, airport, IATA code, country, notes) and filtered
-  by a departure date range. Search and range are not stored; the result count
-  ("3 di 8 destinazioni") is shown while a filter is active. Prices can be shown as a total
-  or per adult.
+- **Trip page**: the destinations are shown as cards. They can be grouped by month or by
+  year ("Nessuno" / "Per mese" / "Per anno") and sorted, inside each group, by "Data di
+  partenza" (default; then by price) or "Prezzo a persona (dal più basso)" (ties by date);
+  both choices are remembered on the device. They can be searched (city, airport, IATA code,
+  country, notes) and filtered by a departure date range. Search and range are not stored;
+  the result count ("3 di 8 destinazioni") is shown while a filter is active. Prices can be
+  shown as a total or per adult.
+- **Route groups**: options with the same origin and destination airports, the same journey
+  type (one-way or round trip) and a departure in the same month of the same year are shown
+  as ONE carousel of cards (previous/next, numbered pages, swipe on touch screens, arrow
+  keys on the pager). Inside it the cards follow the chosen sort, and the carousel is placed
+  by its first card. A group never spans two months: "Bari → Bucarest" in December 2026 and
+  in January 2027 are two groups. After adding or editing a destination its carousel shows
+  it; after deleting, the next one.
+- **Summary**: "2 destinazioni · 5 opzioni · 3 scali": destinations are the distinct
+  origin → destination pairs and options the entries, both among the visible (filtered)
+  destinations; stopovers are counted on the whole trip. Month and year headings count the
+  same way; trip cards count the whole trip.
+- **Price entry**: in the destination form the price can be typed as "Totale" or "Per
+  adulto" (when the trip has more than one adult; the last choice is remembered on the
+  device). Only the total is stored: a price per adult is multiplied by the adults and
+  rounded to the cent (33,33 € × 3 = 99,99 €), and a hint shows the other value. Editing a
+  destination without retyping its price keeps the stored total exactly.
 - **Export, backup and import**: trips can be exported as PDF, as an editable Word document
   (.docx) or as a complete JSON backup, which can be imported again (see below).
 
@@ -61,26 +78,28 @@ in place of the trip's name when the file holds several trips.
 
 ### What each format contains
 
-| Format   | Content                                                                                                                                                                                                                                             | Filters and grouping                    |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| PDF (A4) | Title, applied filters, summary, one block per destination: route, dates, both legs with times, "+1", duration, every stopover with layover, baggage, total and per adult price, notes, clickable link. Footer "Pagina x di y" and generation date. | Follows what you see (below)            |
-| Word     | The same content with real headings and tables (no images), A4, easy to edit in Word.                                                                                                                                                               | Follows what you see (below)            |
-| JSON     | The **complete** trips: every destination, ids and timestamps.                                                                                                                                                                                      | **Always complete**: ignores everything |
+| Format   | Content                                                                                                                                                                                                                                                                                                                                                                                                      | Filters and grouping                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| PDF (A4) | Title, applied filters, summary, one block per destination: route, dates, both legs with times, "+1", duration, every stopover with layover, baggage, total and per adult price, notes, clickable link. A route group is one block: its heading ("Bari › Bucarest · Solo andata · dicembre 2026"), then "Opzione 1 di 3"… each laid out as a single destination. Footer "Pagina x di y" and generation date. | Follows what you see (below)            |
+| Word     | The same content with real headings and tables (no images), A4, easy to edit in Word.                                                                                                                                                                                                                                                                                                                        | Follows what you see (below)            |
+| JSON     | The **complete** trips: every destination, ids and timestamps.                                                                                                                                                                                                                                                                                                                                               | **Always complete**: ignores everything |
 
 **PDF and Word follow what you see:**
 
 - From the **trip page** (menu **Esporta**): only the destinations matching the current
-  search and date range, grouped as the page currently is (Nessuno / Per mese / Per anno).
+  search and date range, grouped and sorted as the page currently is (Nessuno / Per mese /
+  Per anno; date or price), with the same route groups.
   While a filter is active the menu says so ("Includerà solo le 3 destinazioni filtrate");
   when the filters leave nothing, PDF and Word are disabled.
 - From the **trip list** (selection mode, see below): the selected trips with **all** their
-  destinations, grouped as the trip page's remembered grouping.
+  destinations, grouped and sorted as the trip page's remembered grouping and sort.
 - When filters limited the content, the document opens with a line such as
   "Filtri applicati: ricerca «praga»; dal 01/02/2027 al 28/02/2027" (trip page) or
   "Filtri applicati: ricerca «estate»; stato: Organizzato" (trip list), so a partial export
   is never mistaken for a complete one. On the trip list the default "Attivi" status is
   reported too, because it hides the archived trips.
-- Counters ("3 destinazioni · 2 scali") are computed on the exported destinations.
+- Counters ("2 destinazioni · 5 opzioni · 2 scali") are computed on the exported
+  destinations.
 - When several trips are exported together, each starts on a new page.
 
 **JSON is always complete** ("JSON (viaggio completo)", "Backup completo (JSON)"): it is

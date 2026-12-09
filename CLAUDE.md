@@ -46,6 +46,25 @@
   routes, `@defer`, dynamic imports). Every label of `labels.constants.ts` is in the
   initial bundle (the shell imports that file).
 
+## Trip page: sort, route groups, price entry
+
+- **Sections, sort, route groups** (`entry-filters.util.ts`, pure): `groupEntries`
+  (entries, grouping, sort) returns chronological sections (none / month / year); inside
+  each, the entries follow `sort` ('date': date then price; 'price': total then date, same order as
+  per adult since a trip has one `adults`) and `groupRoutes` merges entries with the same
+  `routeKey` (origin IATA > destination IATA | one-way or round trip | yyyy-MM) into one
+  route group, placed by its first entry under the sort. Groups never span two months or
+  years. Grouping and sort are per-device choices (`trip-detail.grouping`,
+  `trip-detail.sort`, see `storedChoice`).
+- **Carousel**: a route group renders as `<app-carousel>` (`shared/carousel/`), generic over
+  its items, with the unchanged `<app-entry-card>` as slide template. Position follows the
+  item by key, is never persisted, shows the neighbour after a delete and the `reveal`ed
+  entry after an add or edit. Hidden slides are `inert`.
+- **Price entry**: the destination form types the price as total or per adult
+  (`entry-form.price-mode`, hidden for one adult); helpers in `trip-rules.util.ts`
+  (`PriceEntry`, `priceTyped`, `priceModeChanged`). Only `totalPrice` is stored, and it
+  changes only when the user types a price (no rounding drift on untouched entries).
+
 ## Export, backup and import
 
 - **Files never go to Firestore**: PDF, Word and JSON files are generated in the browser
@@ -61,11 +80,14 @@
   `ExportRequest` into an `ExportDocument` whose texts are final (Italian, formatted).
   Renderers only lay it out; put wording and logic in the model, not in a renderer. It
   reuses `filterEntries` / `groupEntries` / `hasActiveEntryFilters`
-  (`entry-filters.util.ts`), shared with the trip page: never duplicate filter or grouping
-  logic.
+  (`entry-filters.util.ts`), shared with the trip page: never duplicate filter, sort,
+  grouping or route-group logic. `ExportGroup.items` holds single destinations and route
+  groups; a route group is ONE block (title from `routeGroupTitleOf`, then
+  "Opzione n di N" options laid out exactly as a single destination; Word: Heading 3 +
+  Heading 4).
 - **What is exported**: PDF and Word follow what the user sees (trip page: filtered
-  destinations, current grouping; trip list: selected visible trips with all their
-  destinations, stored grouping of the trip page) and open with "Filtri applicati: …"
+  destinations, current grouping and sort; trip list: selected visible trips with all their
+  destinations, stored grouping and sort of the trip page) and open with "Filtri applicati: …"
   when filters limited the content. **JSON is always complete** (every trip and
   destination, no filter, no grouping): it is the restore format.
 - **Lazy libraries**: `pdfmake` and `docx` are imported only by `pdf-renderer.util.ts` and
@@ -140,7 +162,9 @@
   feature area. Never write user-visible Italian strings inline in templates or
   TypeScript (aria-labels, tooltips, snack bars and dialog texts included).
 - Code, identifiers, comments, commit messages and docs are **English**.
-- In the UI a `TripEntry` is always called "destinazione".
+- In the UI a `TripEntry` is always called "destinazione". Exception, in counters only:
+  the summaries say "N destinazioni · M opzioni", where destinations are the distinct
+  origin → destination pairs (`countDestinations`) and options the entries.
 
 ## Naming convention
 
