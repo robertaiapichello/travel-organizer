@@ -1,4 +1,4 @@
-// Self-hosted variable fonts (no Google Fonts CDN), from the fontsource packages:
+// Self-hosted fonts (no Google Fonts CDN, no external request), from fontsource:
 // Inter (UI text) and Newsreader (headings, trip and destination titles), both under
 // the SIL Open Font License 1.1 (see THIRD_PARTY_NOTICES.md).
 //
@@ -30,4 +30,37 @@ $_fonts: (('Inter Variable', 'inter', 100 900), ('Newsreader Variable', 'newsrea
       unicode-range: $range;
     }
   }
+}
+
+// Icons: Material Symbols Outlined, self-hosted from @fontsource/material-symbols-outlined
+// (static weight 400: the app uses the default axes only, FILL 0, wght 400, GRAD 0,
+// opsz 24). Same family name and ligatures as Google's stylesheet, so <mat-icon>
+// (fontSet "material-symbols-outlined", app.config.ts) needs no template change. The
+// whole icon set (~325 KB woff2): fontsource cannot subset by glyph, and a hand-made
+// ligature subset would silently show the text of any icon added later.
+// font-display: block hides the ligature text ("luggage") while the font loads.
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url('../../node_modules/@fontsource/material-symbols-outlined/files/material-symbols-outlined-latin-400-normal.woff2')
+    format('woff2');
+}
+
+// The class Google's stylesheet used to define (MatIcon adds it to every <mat-icon>).
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
 }

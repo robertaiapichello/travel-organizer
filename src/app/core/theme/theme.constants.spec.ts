@@ -125,10 +125,6 @@ describe('browser chrome colours', () => {
     expect(manifest.theme_color).toBe(THEME_BROWSER_COLORS.dark);
     expect(manifest.background_color).toBe(THEME_BROWSER_COLORS.dark);
   });
-
-  it('no Google Fonts stylesheet for text fonts (Inter and Newsreader are self-hosted)', () => {
-    expect(indexHtml).not.toMatch(/fonts\.googleapis\.com\/css2/);
-  });
 });
 
 /**
@@ -159,5 +155,35 @@ describe('no raw colours outside the theme files', () => {
         return RAW_COLOR.test(checked);
       });
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * Every font (Inter, Newsreader, Material Symbols) is self-hosted, so the app looks the
+ * same offline and makes no request to a font CDN.
+ */
+describe('no external font host', () => {
+  const EXTERNAL_FONT =
+    /fonts\.(googleapis|gstatic)\.com|use\.typekit\.net|fonts\.bunny\.net|@import\s+url\(\s*['"]?(https?:)?\/\/|url\(\s*['"]?(https?:)?\/\/[^)]*\.(woff2?|ttf|otf|eot)\b|<link[^>]+href=["'](https?:)?\/\/[^"']*font/i;
+
+  const stylesheets = readdirSync('src', { recursive: true, encoding: 'utf8' })
+    .map((path) => `src/${path.replaceAll('\\', '/')}`)
+    .filter((path) => /\.(s?css)$/.test(path));
+
+  it.each(['src/index.html', 'ngsw-config.json', ...stylesheets])('%s', (path) => {
+    expect(readFileSync(path, 'utf8')).not.toMatch(EXTERNAL_FONT);
+  });
+
+  it('checks the stylesheets of the theme and of the components', () => {
+    expect(stylesheets).toContain('src/theme/_fonts.scss');
+    expect(stylesheets.length).toBeGreaterThan(10);
+  });
+
+  it('would catch the Google Fonts links the app used to have', () => {
+    expect(
+      '<link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet" />',
+    ).toMatch(EXTERNAL_FONT);
+    expect("@import url('https://example.com/font.css');").toMatch(EXTERNAL_FONT);
+    expect("src: url(https://cdn.example.com/x.woff2) format('woff2');").toMatch(EXTERNAL_FONT);
   });
 });

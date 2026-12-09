@@ -40,14 +40,6 @@
       "resources": {
         "files": ["/data/airports.json"]
       }
-    },
-    {
-      "name": "google-fonts",
-      "installMode": "lazy",
-      "updateMode": "lazy",
-      "resources": {
-        "urls": ["https://fonts.googleapis.com/**", "https://fonts.gstatic.com/**"]
-      }
     }
   ]
 }

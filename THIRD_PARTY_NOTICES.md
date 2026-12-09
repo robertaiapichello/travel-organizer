@@ -86,3 +86,16 @@ bundled at build time into `media/`; they are not committed to this repository.
 
 The full license texts ship with the packages
 (`node_modules/@fontsource-variable/{inter,newsreader}/LICENSE`).
+
+## Icon font: Material Symbols Outlined
+
+The icons (`<mat-icon>`) use **Material Symbols Outlined**, self-hosted from the
+fontsource npm package `@fontsource/material-symbols-outlined` (static weight 400,
+latin, woff2), bundled at build time into `media/`; it is not committed to this
+repository.
+
+- Project: https://github.com/google/material-design-icons (Google).
+- License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0),
+  as published by Google for Material Symbols. Note: the fontsource package metadata and
+  its bundled `LICENSE` file declare the SIL Open Font License 1.1 instead; both
+  licences allow self-hosting and redistribution of the font.
