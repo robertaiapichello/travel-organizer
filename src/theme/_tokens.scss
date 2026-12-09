@@ -23,44 +23,46 @@
 $tokens: (
   // Page background, cards and panels, overlays (menus, dialogs), hover/pressed fills.
   // Light cards, dialogs and menus: lavender-tinted off-white on the paper page.
+  // Dark: graphite with a green tint (page, cards, raised panels one step lighter); the
+  // brand green is kept for the toolbar and for text on lime or lavender.
   bg: (
     light: #faf8f3,
-    dark: #06392c,
+    dark: #121a18,
   ),
   surface: (
     light: #f3effc,
-    dark: #0b4636,
+    dark: #1b2623,
   ),
   surface-raised: (
     light: #f3effc,
-    dark: #105240,
+    dark: #222f2b,
   ),
   surface-hover: (
     light: #eae5f6,
-    dark: #164f40,
+    dark: #2a3934,
   ),
   // Text: main ink and secondary text. Light ink #0D5A45 (text, icons, links, primary
   // fill); the deeper #06392C is kept for the toolbar, pressed states and solid fills.
   ink: (
     light: #0d5a45,
-    dark: #f3f1ea,
+    dark: #f3efe6,
   ),
   muted: (
     light: #3f6b5d,
-    dark: #b5c8be,
+    dark: #a9b8b2,
   ),
   // Decorative 1px hairlines (cards, dividers), next to text that identifies them.
-  // Light: the ink green at 28% opacity.
+  // Light: the ink green at 28% opacity; dark: lavender at 23%.
   border: (
     light: #0d5a4547,
-    dark: #1f5c4a,
+    dark: #cdb9ff3b,
   ),
   // Outlines of controls (form fields, outlined buttons and tags): 3:1 at least.
   outline: (
     light: #5e7f74,
-    dark: #9c8fcc,
+    dark: #8f86ad,
   ),
-  // Icons: green on paper, lavender on green.
+  // Icons: green on paper, lavender on graphite.
   icon: (
     light: #0d5a45,
     dark: #cdb9ff,
@@ -83,15 +85,16 @@ $tokens: (
     light: #06392c,
     dark: #06392c,
   ),
-  // Accent-coloured text (prices, selection marker): lime on green, green on paper.
+  // Accent-coloured text (prices, selection marker): lime on graphite, green on paper.
   accent-ink: (
     light: #06392c,
     dark: #e6ff3a,
   ),
-  // Price highlighter: lime marker behind the price on paper, none on green.
+  // Price highlighter: lime marker behind the price on paper; in dark the card colour
+  // (no marker: the price is lime text).
   highlight: (
     light: #e6ff3a,
-    dark: #0b4636,
+    dark: #1b2623,
   ),
   // Primary action (filled buttons, checked checkboxes, progress).
   primary: (
@@ -150,15 +153,15 @@ $tokens: (
   // Inverse surfaces (snack bars, tooltips) and their action colour.
   inverse-surface: (
     light: #06392c,
-    dark: #f3f1ea,
+    dark: #222f2b,
   ),
   inverse-ink: (
     light: #f3f1ea,
-    dark: #06392c,
+    dark: #f3efe6,
   ),
   inverse-action: (
     light: #e6ff3a,
-    dark: #06392c,
+    dark: #e6ff3a,
   ),
   // Validation and warnings only.
   error: (
@@ -184,7 +187,7 @@ $tokens: (
   // Modal backdrop (Material applies its own opacity).
   scrim: (
     light: #06392c,
-    dark: #021a14,
+    dark: #070b0a,
   ),
 );
 

@@ -137,7 +137,10 @@ dialogs, 8px for controls. Three brand colours, green `#06392C`, lavender `#CDB9
 rest in **Inter**; icons from the **Material Symbols** font. All three are self-hosted
 (no request to Google Fonts) and cached at installation, so they also work offline.
 
-- **Themes**: dark (green page, lavender secondary, lime accent) and light (warm paper
+- **Themes**: dark (graphite with a green tint: page `#121A18`, cards `#1B2623`,
+  dialogs, menus and snack bars `#222F2B`, light text `#F3EFE6`, lavender for secondary
+  actions, icons and hairlines, lime for the primary button, prices and selection; the
+  brand green stays on the toolbar) and light (warm paper
   page, lavender-tinted cards and dialogs, ink green `#0D5A45` for text, icons and the
   primary buttons, deep green `#06392C` for the toolbar and hovered/pressed buttons,
   lavender tags, lime only as a fill under green text, like the price highlighter). The

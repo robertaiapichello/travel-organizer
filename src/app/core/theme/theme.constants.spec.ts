@@ -67,6 +67,18 @@ const PAIRS: readonly (readonly [fg: string, bg: string, min: number])[] = [
   ['toolbar-focus', 'toolbar-bg', UI_CONTRAST],
 ];
 
+/**
+ * Dark-only pairs: lavender (secondary) and lime (accent) are also used as text and icon
+ * colours on the graphite surfaces. In light they are only fills.
+ */
+const DARK_PAIRS: readonly (readonly [fg: string, bg: string, min: number])[] = [
+  ...['bg', 'surface', 'surface-raised', 'surface-hover'].flatMap((bg) => [
+    ['secondary', bg, TEXT_CONTRAST] as const,
+    ['accent', bg, TEXT_CONTRAST] as const,
+    ['outline', bg, UI_CONTRAST] as const,
+  ]),
+];
+
 describe('theme tokens', () => {
   it('reads every token of src/theme/_tokens.scss', () => {
     expect(Object.keys(tokens.light).length).toBeGreaterThan(25);
@@ -87,8 +99,46 @@ describe('theme tokens', () => {
     );
   });
 
+  describe('dark-only contrast (WCAG AA)', () => {
+    it.each(DARK_PAIRS.map(([fg, bg, min]) => [`${fg} on ${bg}`, fg, bg, min] as const))(
+      '%s',
+      (_name, fg, bg, min) => {
+        const ratio = contrastRatio(tokens.dark[fg], tokens.dark[bg]);
+        expect(ratio, `${fg} on ${bg}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(min);
+      },
+    );
+  });
+
+  it('dark theme: graphite surfaces, brand green only on the toolbar and as text', () => {
+    const dark = tokens.dark;
+    expect([dark['bg'], dark['surface'], dark['surface-raised']]).toEqual([
+      '#121a18',
+      '#1b2623',
+      '#222f2b',
+    ]);
+    expect([dark['ink'], dark['muted']]).toEqual(['#f3efe6', '#a9b8b2']);
+    expect(dark['border']).toBe('#cdb9ff3b'); // lavender at 23%
+    expect([dark['secondary'], dark['accent'], dark['primary']]).toEqual([
+      '#cdb9ff',
+      '#e6ff3a',
+      '#e6ff3a',
+    ]);
+    const surfaces = [
+      'bg',
+      'surface',
+      'surface-raised',
+      'surface-hover',
+      'highlight',
+      'inverse-surface',
+      'scrim',
+    ];
+    for (const role of surfaces) {
+      expect(['#06392c', '#0b4636'], role).not.toContain(dark[role]);
+    }
+  });
+
   it('keeps the brand colours', () => {
-    expect(tokens.dark['bg']).toBe('#06392c');
+    expect(tokens.dark['toolbar-bg']).toBe('#06392c');
     expect(tokens.light['toolbar-bg']).toBe('#06392c');
     expect(tokens.dark['secondary']).toBe('#cdb9ff');
     expect(tokens.light['accent']).toBe('#e6ff3a');
@@ -272,7 +322,9 @@ describe('app icons', () => {
       const colors = new Set(
         [...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((m) => m[0].toLowerCase()),
       );
-      expect([...colors].sort(), file).toEqual([tokens.light['accent'], tokens.dark['bg']].sort());
+      expect([...colors].sort(), file).toEqual(
+        [tokens.light['accent'], tokens.dark['toolbar-bg']].sort(),
+      );
     }
     expect(readFileSync('public/favicon.svg', 'utf8')).toBe(
       readFileSync('scripts/icons/icon-maskable.svg', 'utf8'),
@@ -280,6 +332,6 @@ describe('app icons', () => {
   });
 
   it('the plane is readable on the background (WCAG 3:1 for graphics, 11.5:1 here)', () => {
-    expect(contrastRatio(tokens.light['accent'], tokens.dark['bg'])).toBeGreaterThan(11);
+    expect(contrastRatio(tokens.light['accent'], tokens.dark['toolbar-bg'])).toBeGreaterThan(11);
   });
 });

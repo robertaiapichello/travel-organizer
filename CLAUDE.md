@@ -101,6 +101,13 @@
   icons), hovered/pressed primary buttons (`--app-primary-hover`) and large solid
   surfaces. The dark theme does not use these refinements: change light values only
   unless the dark theme is meant to change.
+- **Dark theme**: graphite with a green tint. Page `--app-bg` #121A18, cards and rows
+  `--app-surface` #1B2623, dialogs, menus, panels and snack bars `--app-surface-raised` /
+  `--app-inverse-surface` #222F2B; text #F3EFE6, muted #A9B8B2; hairlines lavender at 23%,
+  control outline #8F86AD. Lavender (secondary) and lime (accent, primary fill) are also
+  text and icon colours in dark (tested on every dark surface). #06392C is only the
+  toolbar and text on lime or lavender, never a dark surface (tested). Change dark values
+  only when the light theme is not meant to change.
 - **Lime on light**: lime (`--app-accent`) is only a FILL in the light theme, with green
   text on top (price highlighter: `--app-highlight` + `--app-accent-ink`); for
   "accent-coloured text" use `--app-accent-ink`. Never lime as text or border on paper
