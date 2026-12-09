@@ -4,10 +4,8 @@ import {
   EXPORT_RENDERERS,
   type ExportRenderers,
 } from '../../../core/export/export-renderers.token';
-import {
-  type DeliveryOutcome,
-  FileDeliveryService,
-} from '../../../core/export/file-delivery.service';
+import { FileDeliveryService } from '../../../core/export/file-delivery.service';
+import type { DeliveryOutcome } from '../../../core/export/file-delivery.util';
 
 /** A delivered file, as the fake delivery recorded it. */
 export interface DeliveredFile {

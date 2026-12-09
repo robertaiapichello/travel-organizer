@@ -42,11 +42,22 @@ tap **Aggiorna** to switch to it.
 ## Export, backup and import
 
 Every file is generated **in the browser** and handed to you: it is never uploaded nor
-stored in Firestore. Where the device can share files (`navigator.canShare({ files })`,
-e.g. iOS and Android) the share sheet opens ("Salva su File", mail, messaging…); elsewhere
-the file is downloaded. Dismissing the share sheet is not an error. File names are
-`travel-organizer_<trip>_<yyyy-MM-dd>.pdf` (`.docx`, `.json`), with `viaggi` in place of
-the trip's name when the file holds several trips.
+stored in Firestore. How it reaches you depends on the device:
+
+- **Computers** (desktops and laptops, touchscreen ones included) always **download** the
+  file, even where the browser could share files (Chrome on Windows can).
+- **Phones and tablets** open the **share sheet** ("Salva su File", mail, messaging…) when
+  the browser can share files (`navigator.canShare({ files })`), else download it.
+  Dismissing the share sheet is not an error (nothing is downloaded); if sharing fails,
+  the file is downloaded instead.
+
+A device counts as a phone or tablet when `navigator.userAgentData.mobile` is true
+(Chromium) or its primary pointer is a finger (`(pointer: coarse)`); when neither can be
+read it counts as a computer. All of this lives in one function, `deliverFile`
+(`src/app/core/export/file-delivery.util.ts`), which every export goes through.
+
+File names are `travel-organizer_<trip>_<yyyy-MM-dd>.pdf` (`.docx`, `.json`), with `viaggi`
+in place of the trip's name when the file holds several trips.
 
 ### What each format contains
 
@@ -100,8 +111,8 @@ are selected:
 - **Esporta e cancella**: to archive trips outside the app and remove them.
   1. Choose the format (PDF, Word or JSON; JSON can be imported again later). The file
      contains the complete selected trips.
-  2. The file is generated and shared or downloaded. If that fails, or the share sheet is
-     dismissed, nothing happens and you can try again.
+  2. The file is generated and downloaded (shared on phones and tablets). If that fails,
+     or the share sheet is dismissed, nothing happens and you can try again.
   3. A **second, explicit** step: **Ho salvato il file: elimina N viaggi**. Only this
      button deletes; **Annulla**, Esc or a tap outside the dialog delete nothing. Trips are
      deleted one at a time and the result reports how many were deleted and which failed.

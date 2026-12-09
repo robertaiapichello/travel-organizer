@@ -49,9 +49,14 @@
 ## Export, backup and import
 
 - **Files never go to Firestore**: PDF, Word and JSON files are generated in the browser
-  and handed to the user by `FileDeliveryService` (Web Share API where
-  `navigator.canShare({ files })`, else a download through a revoked Blob URL; a dismissed
-  share sheet is `'cancelled'`, not an error).
+  and handed to the user by `deliverFile` (`core/export/file-delivery.util.ts`, injected
+  as `FileDeliveryService`, used only by `TripExportService`). Desktops always download
+  (revoked Blob URL), even where `canShare` says they could share; only touch-first
+  devices (`isTouchFirstDevice`: `userAgentData.mobile` or `(pointer: coarse)`) open the
+  share sheet, when `navigator.canShare({ files })`. A dismissed share sheet is
+  `'cancelled'`, not an error; a failed share falls back to a download. Never call
+  `navigator.share`, create Blob URLs or download links anywhere else: a test in
+  `file-delivery.util.spec.ts` fails on a second call site.
 - **Neutral model**: `buildExportDocument` (`core/export/export-document.util.ts`) turns an
   `ExportRequest` into an `ExportDocument` whose texts are final (Italian, formatted).
   Renderers only lay it out; put wording and logic in the model, not in a renderer. It

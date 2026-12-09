@@ -255,6 +255,20 @@ describe('TripExportService', () => {
       expect(await remainingIds()).toEqual(['bangkok', 'praga', 'vuoto']);
     });
 
+    it('deletes nothing and offers no confirmation when delivering the file fails', async () => {
+      fake.deliverWith(new Error('download blocked'));
+      const { result } = await open();
+      await exportAs('json');
+
+      expect(snackBarText()).toBe(EXPORT_LABELS.failed);
+      expect(confirmButton()).toBeNull();
+      expect(document.querySelector('button[data-action="export"]')).not.toBeNull();
+      pressEsc();
+      await settle();
+      await expect(result).resolves.toEqual({ deleted: [], failed: [] });
+      expect(await remainingIds()).toEqual(['bangkok', 'praga', 'vuoto']);
+    });
+
     it('stays on the format step when the share sheet is dismissed', async () => {
       fake.deliverWith('cancelled');
       const { result } = await open();

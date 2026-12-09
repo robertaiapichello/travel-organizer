@@ -11,10 +11,8 @@ import {
   tripsFileSlug,
 } from '../../../core/export/export-file-name.util';
 import { EXPORT_RENDERERS } from '../../../core/export/export-renderers.token';
-import {
-  type DeliveryOutcome,
-  FileDeliveryService,
-} from '../../../core/export/file-delivery.service';
+import { FileDeliveryService } from '../../../core/export/file-delivery.service';
+import type { DeliveryOutcome } from '../../../core/export/file-delivery.util';
 import {
   BACKUP_MAX_FILE_BYTES,
   createBackup,
