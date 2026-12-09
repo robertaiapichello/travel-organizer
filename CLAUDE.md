@@ -39,7 +39,8 @@
   Keep the `REPLACE_WITH_YOUR_UID` placeholder in the repo.
 - **No secrets in the repo**: the web config is not a secret, but service-account keys,
   `.env` files and the owner's UID never get committed.
-- **Bundle budget**: the initial bundle must stay under 500 kB. Firebase Auth is in
+- **Bundle budget**: the initial bundle must stay under 600 kB (warning budget; the
+  error budget is 1 MB). Firebase Auth is in
   it; keep Firestore, the trip store and Material overlays (menus, dialogs, snack bars)
   out of it (lazy routes, `@defer`, dynamic imports).
 
