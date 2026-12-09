@@ -11,6 +11,7 @@
   implemented by `FirestoreTripRepository`; `TripStore` holds the state as signals.
 - Unit tests with Vitest (`@angular/build:unit-test`, jsdom).
 - PWA via `@angular/service-worker`.
+- Exports: `pdfmake` (PDF) and `docx` (Word), lazy-loaded only when the user exports.
 
 ## Firebase
 
@@ -40,9 +41,44 @@
 - **No secrets in the repo**: the web config is not a secret, but service-account keys,
   `.env` files and the owner's UID never get committed.
 - **Bundle budget**: the initial bundle must stay under 600 kB (warning budget; the
-  error budget is 1 MB). Firebase Auth is in
-  it; keep Firestore, the trip store and Material overlays (menus, dialogs, snack bars)
-  out of it (lazy routes, `@defer`, dynamic imports).
+  error budget is 1 MB). Firebase Auth is in it; keep Firestore, the trip store, the
+  export libraries and Material overlays (menus, dialogs, snack bars) out of it (lazy
+  routes, `@defer`, dynamic imports). Every label of `labels.constants.ts` is in the
+  initial bundle (the shell imports that file).
+
+## Export, backup and import
+
+- **Files never go to Firestore**: PDF, Word and JSON files are generated in the browser
+  and handed to the user by `FileDeliveryService` (Web Share API where
+  `navigator.canShare({ files })`, else a download through a revoked Blob URL; a dismissed
+  share sheet is `'cancelled'`, not an error).
+- **Neutral model**: `buildExportDocument` (`core/export/export-document.util.ts`) turns an
+  `ExportRequest` into an `ExportDocument` whose texts are final (Italian, formatted).
+  Renderers only lay it out; put wording and logic in the model, not in a renderer. It
+  reuses `filterEntries` / `groupEntries` / `hasActiveEntryFilters`
+  (`entry-filters.util.ts`), shared with the trip page: never duplicate filter or grouping
+  logic.
+- **What is exported**: PDF and Word follow what the user sees (trip page: filtered
+  destinations, current grouping; trip list: selected visible trips with all their
+  destinations, stored grouping of the trip page) and open with "Filtri applicati: …"
+  when filters limited the content. **JSON is always complete** (every trip and
+  destination, no filter, no grouping): it is the restore format.
+- **Lazy libraries**: `pdfmake` and `docx` are imported only by `pdf-renderer.util.ts` and
+  `docx-renderer.util.ts`, which `EXPORT_RENDERERS` loads with dynamic imports. Never
+  import them (or those two files) statically elsewhere. Production builds use named
+  chunks and `ngsw-config.json` caches `pdf-renderer.util-*.js` / `docx-renderer.util-*.js`
+  on first use: renaming those files means updating the service worker group.
+- **PDF font**: Roboto Regular/Medium, copied from pdfmake to `fonts/roboto/` by
+  `angular.json`. It has no "→": `pdfSafeText` maps characters without a glyph; a test
+  (`fontkit`) fails when a document uses a character the font cannot draw.
+- **Backup format** (`trip-backup.model.ts`): `{ app, version, exportedAt, trips }`.
+  `parseBackup` validates the whole file (hand-written, no schema library) before
+  anything is written and returns the first problem in Italian; `TripStore.importTrip`
+  always creates new trips (new ids, fresh timestamps). Changing the format means bumping
+  `BACKUP_VERSION` and still reading the older versions.
+- **Tests**: renderer smoke tests run with `// @vitest-environment node`; UI tests use
+  `fakeExport()` (`features/trips/export/export-fakes.fixture.ts`) instead of the real
+  renderers and delivery.
 
 ## Language
 

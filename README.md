@@ -36,6 +36,87 @@ tap **Aggiorna** to switch to it.
   by a departure date range. Search and range are not stored; the result count
   ("3 di 8 destinazioni") is shown while a filter is active. Prices can be shown as a total
   or per adult.
+- **Export, backup and import**: trips can be exported as PDF, as an editable Word document
+  (.docx) or as a complete JSON backup, which can be imported again (see below).
+
+## Export, backup and import
+
+Every file is generated **in the browser** and handed to you: it is never uploaded nor
+stored in Firestore. Where the device can share files (`navigator.canShare({ files })`,
+e.g. iOS and Android) the share sheet opens ("Salva su File", mail, messaging…); elsewhere
+the file is downloaded. Dismissing the share sheet is not an error. File names are
+`travel-organizer_<trip>_<yyyy-MM-dd>.pdf` (`.docx`, `.json`), with `viaggi` in place of
+the trip's name when the file holds several trips.
+
+### What each format contains
+
+| Format   | Content                                                                                                                                                                                                                                             | Filters and grouping                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| PDF (A4) | Title, applied filters, summary, one block per destination: route, dates, both legs with times, "+1", duration, every stopover with layover, baggage, total and per adult price, notes, clickable link. Footer "Pagina x di y" and generation date. | Follows what you see (below)            |
+| Word     | The same content with real headings and tables (no images), A4, easy to edit in Word.                                                                                                                                                               | Follows what you see (below)            |
+| JSON     | The **complete** trips: every destination, ids and timestamps.                                                                                                                                                                                      | **Always complete**: ignores everything |
+
+**PDF and Word follow what you see:**
+
+- From the **trip page** (menu **Esporta**): only the destinations matching the current
+  search and date range, grouped as the page currently is (Nessuno / Per mese / Per anno).
+  While a filter is active the menu says so ("Includerà solo le 3 destinazioni filtrate");
+  when the filters leave nothing, PDF and Word are disabled.
+- From the **trip list** (selection mode, see below): the selected trips with **all** their
+  destinations, grouped as the trip page's remembered grouping.
+- When filters limited the content, the document opens with a line such as
+  "Filtri applicati: ricerca «praga»; dal 01/02/2027 al 28/02/2027" (trip page) or
+  "Filtri applicati: ricerca «estate»; stato: Organizzato" (trip list), so a partial export
+  is never mistaken for a complete one. On the trip list the default "Attivi" status is
+  reported too, because it hides the archived trips.
+- Counters ("3 destinazioni · 2 scali") are computed on the exported destinations.
+- When several trips are exported together, each starts on a new page.
+
+**JSON is always complete** ("JSON (viaggio completo)", "Backup completo (JSON)"): it is
+the restore format, so it must never be a partial copy. It contains
+`{ app: "travel-organizer", version: 1, exportedAt, trips }`.
+
+### Backup and import (trip list, menu **Backup**)
+
+- **Backup completo (JSON)**: every trip, ignoring search, status filter and selection.
+- **Importa backup**: pick a `.json` file. The whole file is validated **before** anything
+  is written (structure and types, ISO dates, `HH:mm` times, airports with IATA code and
+  time zone, legs and stopovers, the same rules as the forms, the size limit of a stored
+  trip); an invalid file is refused with the first problem found (not JSON, not a Travel
+  Organizer backup, unsupported version, invalid content with its location). A valid file
+  shows a preview ("2 viaggi, 5 destinazioni") to confirm. Every trip is created as a
+  **new** trip (new id, fresh dates): existing trips are never overwritten, so importing the
+  same file twice creates copies. The result says how many trips were imported and which
+  failed.
+
+### Selection, export and "Esporta e cancella" (trip list)
+
+**Seleziona** shows a checkbox on each visible trip. **Seleziona tutti** selects only the
+trips you see (current search and status filter); when the search or the filter changes,
+trips that are no longer visible leave the selection. The action bar shows how many trips
+are selected:
+
+- **Esporta** (PDF, Word, JSON): ONE file with all the selected trips. Nothing is deleted.
+- **Esporta e cancella**: to archive trips outside the app and remove them.
+  1. Choose the format (PDF, Word or JSON; JSON can be imported again later). The file
+     contains the complete selected trips.
+  2. The file is generated and shared or downloaded. If that fails, or the share sheet is
+     dismissed, nothing happens and you can try again.
+  3. A **second, explicit** step: **Ho salvato il file: elimina N viaggi**. Only this
+     button deletes; **Annulla**, Esc or a tap outside the dialog delete nothing. Trips are
+     deleted one at a time and the result reports how many were deleted and which failed.
+
+### Libraries
+
+The PDF is generated with [pdfmake](https://github.com/bpampuch/pdfmake) and the Word file
+with [docx](https://github.com/dolanmiu/docx). Both are large (pdfmake about 870 KB, docx
+about 245 KB uncompressed; about 275 KB and 60 KB gzipped), so they are loaded with dynamic
+imports only when you export: they are not part of the initial bundle nor of the pages'
+chunks. pdfmake was chosen over jsPDF because its declarative layout gives tables, page
+breaks, links and "Pagina x di y" footers without manual positioning. The PDF font is
+Roboto (copied from pdfmake at build time to `fonts/roboto/`, about 155 KB per style,
+fetched on the first PDF export); it has accents, "€" and «», but no "→", which becomes
+"›" in PDFs (Word keeps "→").
 
 ## Firebase
 
@@ -216,7 +297,14 @@ The Angular service worker (`ngsw-config.json`) runs in production builds only:
   (about 1.9 MB uncompressed, about 0.5 MB gzipped), so the whole app starts offline after
   the first visit. The service worker does not cache Firebase requests: offline data is the
   job of Firestore's own cache (see "Firebase").
-- **assets** (lazy): icons and images are cached the first time they are used.
+- **export-libraries** (lazy, update mode prefetch): the pdfmake and docx chunks
+  (`pdf-renderer.util-*.js`, `docx-renderer.util-*.js`; production builds use named chunks
+  so they can be told apart) are **not** downloaded at installation. They are cached the
+  first time you export a PDF or a Word file, and refreshed with app updates, so exporting
+  also works offline after the first use. The group is listed before **app**, which
+  prefetches every other script.
+- **assets** (lazy): icons, images and the PDF fonts (`fonts/roboto/*.ttf`) are cached the
+  first time they are used.
 - **airports** (lazy, update mode prefetch): `data/airports.json` (about 560 KB
   uncompressed, about 155 KB gzipped) is the largest file of the app and only the
   destination form needs it. It is therefore **not** downloaded at installation: the first
