@@ -3,6 +3,14 @@
   "index": "/index.html",
   "assetGroups": [
     {
+      "name": "export-libraries",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/pdf-renderer.util-*.js", "/docx-renderer.util-*.js"]
+      }
+    },
+    {
       "name": "app",
       "installMode": "prefetch",
       "resources": {
