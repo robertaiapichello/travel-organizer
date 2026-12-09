@@ -127,6 +127,8 @@ $brand-family: ('Newsreader Variable', Georgia, serif);
       outlined-outline-color: var(--app-outline),
       outlined-label-text-color: var(--app-ink),
       text-label-text-color: var(--app-ink),
+      // Hover / pressed: see primary-states() (the fill itself turns deep green).
+      filled-state-layer-color: var(--app-primary-state-layer),
     )
   );
   @include mat.icon-button-overrides(
@@ -274,8 +276,8 @@ $brand-family: ('Newsreader Variable', Georgia, serif);
 
   @include mat.toolbar-overrides(
     (
-      container-background-color: var(--app-bg),
-      container-text-color: var(--app-ink),
+      container-background-color: var(--app-toolbar-bg),
+      container-text-color: var(--app-on-toolbar),
     )
   );
 
@@ -320,4 +322,31 @@ $brand-family: ('Newsreader Variable', Georgia, serif);
     )
   );
   --mat-focus-indicator-border-color: var(--app-focus);
+}
+
+/// Filled (primary) buttons: hovered or pressed, the fill turns --app-primary-hover
+/// (deep green #06392C in light, unchanged lime in dark).
+@mixin primary-states() {
+  .mat-mdc-unelevated-button:not(:disabled):hover,
+  .mat-mdc-unelevated-button:not(:disabled):active {
+    --mat-button-filled-container-color: var(--app-primary-hover);
+  }
+}
+
+/// App toolbar (deep green in both themes): paper icons, ripples and focus ring on it
+/// in light. Focus tokens are set again here because custom properties declared on
+/// <html> are resolved there.
+@mixin toolbar() {
+  .mat-toolbar {
+    --app-focus: var(--app-toolbar-focus);
+    --mat-focus-indicator-border-color: var(--app-toolbar-focus);
+
+    @include mat.icon-button-overrides(
+      (
+        icon-color: var(--app-toolbar-icon),
+        state-layer-color: var(--app-toolbar-state-layer),
+        ripple-color: color-mix(in srgb, var(--app-toolbar-state-layer) 12%, transparent),
+      )
+    );
+  }
 }

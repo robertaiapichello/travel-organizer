@@ -11,12 +11,15 @@ import {
 
 const THEMES: readonly ResolvedTheme[] = ['light', 'dark'];
 
-/** Reads the `name: (light: #rrggbb, dark: #rrggbb)` entries of src/theme/_tokens.scss. */
+/**
+ * Reads the `name: (light: #rrggbb, dark: #rrggbb)` entries of src/theme/_tokens.scss
+ * (8-digit hex, with alpha, for decorative tokens).
+ */
 function readTokens(): Record<ResolvedTheme, Record<string, string>> {
   const scss = readFileSync('src/theme/_tokens.scss', 'utf8');
   const tokens: Record<ResolvedTheme, Record<string, string>> = { light: {}, dark: {} };
   for (const [, name, light, dark] of scss.matchAll(
-    /^\s*([a-z-]+): \(\s*light: (#[0-9a-f]{6}),\s*dark: (#[0-9a-f]{6}),?\s*\)/gm,
+    /^\s*([a-z-]+): \(\s*light: (#[0-9a-f]{6}(?:[0-9a-f]{2})?),\s*dark: (#[0-9a-f]{6}(?:[0-9a-f]{2})?),?\s*\)/gm,
   )) {
     tokens.light[name] = light;
     tokens.dark[name] = dark;
@@ -55,6 +58,13 @@ const PAIRS: readonly (readonly [fg: string, bg: string, min: number])[] = [
   ['on-error-container', 'error-container', TEXT_CONTRAST],
   ['primary', 'bg', UI_CONTRAST],
   ['primary', 'surface', UI_CONTRAST],
+  ['on-primary', 'primary-hover', TEXT_CONTRAST],
+  ['on-secondary', 'secondary', TEXT_CONTRAST],
+  ['on-toolbar', 'toolbar-bg', TEXT_CONTRAST],
+  ['on-toolbar', 'toolbar-hover', TEXT_CONTRAST],
+  ['toolbar-icon', 'toolbar-bg', UI_CONTRAST],
+  ['toolbar-icon', 'toolbar-hover', UI_CONTRAST],
+  ['toolbar-focus', 'toolbar-bg', UI_CONTRAST],
 ];
 
 describe('theme tokens', () => {
@@ -79,16 +89,48 @@ describe('theme tokens', () => {
 
   it('keeps the brand colours', () => {
     expect(tokens.dark['bg']).toBe('#06392c');
-    expect(tokens.light['ink']).toBe('#06392c');
+    expect(tokens.light['toolbar-bg']).toBe('#06392c');
     expect(tokens.dark['secondary']).toBe('#cdb9ff');
     expect(tokens.light['accent']).toBe('#e6ff3a');
     expect(tokens.dark['accent']).toBe('#e6ff3a');
   });
 
+  it('light theme: lighter ink, deep green toolbar and pressed states, lavender cards', () => {
+    const light = tokens.light;
+    expect(light['bg']).toBe('#faf8f3');
+    expect([light['ink'], light['icon'], light['primary']]).toEqual([
+      '#0d5a45',
+      '#0d5a45',
+      '#0d5a45',
+    ]);
+    expect([light['primary-hover'], light['toolbar-bg']]).toEqual(['#06392c', '#06392c']);
+    expect([light['surface'], light['surface-raised']]).toEqual(['#f3effc', '#f3effc']);
+    expect(light['border']).toBe('#0d5a4547'); // the ink at 28%
+    expect(light['muted']).toBe('#3f6b5d');
+    expect([light['secondary'], light['on-secondary']]).toEqual(['#cdb9ff', '#06392c']);
+    expect([light['highlight'], light['accent-ink']]).toEqual(['#e6ff3a', '#06392c']);
+  });
+
   it('never uses lime as text, icon or border colour in the light theme', () => {
     const lime = tokens.light['accent'];
-    for (const role of ['ink', 'muted', 'icon', 'outline', 'border', 'focus', 'accent-ink']) {
-      expect(tokens.light[role], role).not.toBe(lime);
+    const textOrBorder = [
+      'ink',
+      'muted',
+      'icon',
+      'outline',
+      'border',
+      'focus',
+      'accent-ink',
+      'primary',
+      'primary-hover',
+      'on-secondary',
+      'on-toolbar',
+      'toolbar-icon',
+      'toolbar-border',
+      'toolbar-focus',
+    ];
+    for (const role of textOrBorder) {
+      expect(tokens.light[role].slice(0, 7), role).not.toBe(lime);
     }
     // And lime on paper really would be unreadable.
     expect(contrastRatio(lime, tokens.light['bg'])).toBeLessThan(1.2);
@@ -99,9 +141,9 @@ describe('browser chrome colours', () => {
   const indexHtml = readFileSync('src/index.html', 'utf8');
   const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
 
-  it('match the page background of each theme', () => {
+  it('match the app toolbar of each theme (the status bar runs into it)', () => {
     for (const theme of THEMES) {
-      expect(THEME_BROWSER_COLORS[theme]).toBe(tokens[theme]['bg']);
+      expect(THEME_BROWSER_COLORS[theme]).toBe(tokens[theme]['toolbar-bg']);
     }
   });
 

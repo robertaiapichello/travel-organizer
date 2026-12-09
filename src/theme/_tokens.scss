@@ -16,55 +16,58 @@
 // - `theme-tokens.util.spec.ts` checks the WCAG contrast of every text/background
 //   pair below (4.5:1), and of controls/borders (3:1): run it after any change.
 //
-// Every entry is `name: (light: #rrggbb, dark: #rrggbb)` (lowercase 6-digit hex): the
-// contrast test parses this format.
+// Every entry is `name: (light: #rrggbb, dark: #rrggbb)` (lowercase hex; 8 digits, with
+// alpha, only for decorative tokens such as `border`): the contrast test parses this.
 @use 'sass:map';
 
 $tokens: (
   // Page background, cards and panels, overlays (menus, dialogs), hover/pressed fills.
+  // Light cards, dialogs and menus: lavender-tinted off-white on the paper page.
   bg: (
     light: #faf8f3,
     dark: #06392c,
   ),
   surface: (
-    light: #ffffff,
+    light: #f3effc,
     dark: #0b4636,
   ),
   surface-raised: (
-    light: #ffffff,
+    light: #f3effc,
     dark: #105240,
   ),
   surface-hover: (
-    light: #f3f0e8,
+    light: #eae5f6,
     dark: #164f40,
   ),
-  // Text: main ink and secondary text.
+  // Text: main ink and secondary text. Light ink #0D5A45 (text, icons, links, primary
+  // fill); the deeper #06392C is kept for the toolbar, pressed states and solid fills.
   ink: (
-    light: #06392c,
+    light: #0d5a45,
     dark: #f3f1ea,
   ),
   muted: (
-    light: #4f625a,
+    light: #3f6b5d,
     dark: #b5c8be,
   ),
   // Decorative 1px hairlines (cards, dividers), next to text that identifies them.
+  // Light: the ink green at 28% opacity.
   border: (
-    light: #e4e0d6,
+    light: #0d5a4547,
     dark: #1f5c4a,
   ),
   // Outlines of controls (form fields, outlined buttons and tags): 3:1 at least.
   outline: (
-    light: #7d8a83,
+    light: #5e7f74,
     dark: #9c8fcc,
   ),
   // Icons: green on paper, lavender on green.
   icon: (
-    light: #06392c,
+    light: #0d5a45,
     dark: #cdb9ff,
   ),
   // Secondary (lavender) fill: chips, selected toggles, tags; green text on top.
   secondary: (
-    light: #e9e0ff,
+    light: #cdb9ff,
     dark: #cdb9ff,
   ),
   on-secondary: (
@@ -92,17 +95,57 @@ $tokens: (
   ),
   // Primary action (filled buttons, checked checkboxes, progress).
   primary: (
-    light: #06392c,
+    light: #0d5a45,
     dark: #e6ff3a,
   ),
   on-primary: (
     light: #faf8f3,
     dark: #06392c,
   ),
+  // Primary hovered or pressed: the deep green in light, unchanged lime in dark.
+  primary-hover: (
+    light: #06392c,
+    dark: #e6ff3a,
+  ),
+  // State layer drawn over a filled primary button (dark: the former on-primary).
+  primary-state-layer: (
+    light: #06392c,
+    dark: #06392c,
+  ),
   // Keyboard focus ring.
   focus: (
     light: #06392c,
     dark: #e6ff3a,
+  ),
+  // App toolbar: deep green in both themes, paper text and icons on it in light.
+  toolbar-bg: (
+    light: #06392c,
+    dark: #06392c,
+  ),
+  on-toolbar: (
+    light: #faf8f3,
+    dark: #f3f1ea,
+  ),
+  toolbar-icon: (
+    light: #faf8f3,
+    dark: #cdb9ff,
+  ),
+  toolbar-border: (
+    light: #06392c,
+    dark: #1f5c4a,
+  ),
+  toolbar-focus: (
+    light: #faf8f3,
+    dark: #e6ff3a,
+  ),
+  // Hover fill and ripple of toolbar buttons (dark: the former surface-hover / muted).
+  toolbar-hover: (
+    light: #1d4c40,
+    dark: #164f40,
+  ),
+  toolbar-state-layer: (
+    light: #faf8f3,
+    dark: #b5c8be,
   ),
   // Inverse surfaces (snack bars, tooltips) and their action colour.
   inverse-surface: (

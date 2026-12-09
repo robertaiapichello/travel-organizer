@@ -16,12 +16,13 @@ export const DEFAULT_THEME_MODE: ThemeMode = 'auto';
 export const THEME_STORAGE_KEY = 'travel-organizer.theme';
 
 /**
- * Page background of each theme, for the browser chrome (<meta name="theme-color">)
- * and the PWA manifest. Same values as `bg` in src/theme/_tokens.scss, index.html and
- * manifest.webmanifest: a unit test keeps them in sync.
+ * Browser chrome colour of each theme (<meta name="theme-color">, PWA manifest): the app
+ * toolbar's deep green in both themes, so the status bar runs into it. Same values as
+ * `toolbar-bg` in src/theme/_tokens.scss, index.html and manifest.webmanifest: a unit
+ * test keeps them in sync. Kept per theme so they can differ again.
  */
 export const THEME_BROWSER_COLORS: Readonly<Record<ResolvedTheme, string>> = {
-  light: '#faf8f3',
+  light: '#06392c',
   dark: '#06392c',
 };
 

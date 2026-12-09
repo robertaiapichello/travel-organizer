@@ -94,9 +94,17 @@
   (`core/theme/theme.constants.spec.ts`) fails on them. Radii: `--app-radius-panel` (12px)
   and `--app-radius-control` (8px). Flat: no shadows, 1px hairlines (`--app-border`
   decorative, `--app-outline` for controls).
+- **Light theme**: paper page (`--app-bg` #FAF8F3), lavender-tinted cards, dialogs and
+  menus (`--app-surface` #F3EFFC) with a 28% ink hairline. Ink #0D5A45 for text, icons,
+  links and the primary fill (`--app-ink`, `--app-icon`, `--app-primary`); muted text
+  #3F6B5D. The deeper #06392C is for the toolbar (`--app-toolbar-*`, paper text and
+  icons), hovered/pressed primary buttons (`--app-primary-hover`) and large solid
+  surfaces. The dark theme does not use these refinements: change light values only
+  unless the dark theme is meant to change.
 - **Lime on light**: lime (`--app-accent`) is only a FILL in the light theme, with green
-  text on top; for "accent-coloured text" use `--app-accent-ink`. Never lime as text or
-  border on paper (1.06:1).
+  text on top (price highlighter: `--app-highlight` + `--app-accent-ink`); for
+  "accent-coloured text" use `--app-accent-ink`. Never lime as text or border on paper
+  or cards (1.06:1): the test lists every text/border token.
 - **Contrast**: adding or changing a token means adding its pairs to the WCAG test in
   `theme.constants.spec.ts` (4.5:1 text, 3:1 controls).
 - **Material**: restyle through `mat.theme-overrides` and `mat.<component>-overrides`
@@ -107,9 +115,14 @@
   `outline`, `dashed`, `dashed-muted`, `neutral`); build `TagView`s with `entryTags()`
   and `STATUS_TAGS`. Every tag has a text label: colour never carries meaning alone. No
   per-colour classes. Airport pairs use `<app-route-line [from] [to]>`.
-- **Fonts**: Inter (UI) and Newsreader (headings, titles) are self-hosted from fontsource
-  (`src/theme/_fonts.scss`, latin + latin-ext, prefetched by the service worker "fonts"
-  group). No Google Fonts stylesheet for text fonts.
+- **Fonts**: Inter (UI), Newsreader (headings, titles) and the Material Symbols Outlined
+  icon font (static weight 400, same ligatures as Google's) are self-hosted from
+  fontsource (`src/theme/_fonts.scss`, prefetched by the service worker "fonts" group).
+  No external font host anywhere: a test fails on `fonts.googleapis.com` & co. in
+  `index.html`, `ngsw-config.json` or any stylesheet.
+- **App icons**: lime plane on #06392C, sources in `scripts/icons/`. Re-render with
+  `npm run build:icons` (`scripts/build-icons.mjs`), then bump the `?v=` of every icon
+  URL in `manifest.webmanifest` and `index.html` (tested to match).
 - **Theme**: `ThemeService` (auto / light / dark, localStorage key in
   `theme.constants.ts`); the early script in `src/index.html` applies the saved choice
   before first paint. Keep the key and colours of both in sync (tested).

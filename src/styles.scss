@@ -25,6 +25,8 @@ html {
 }
 
 @include material.hairlines();
+@include material.primary-states();
+@include material.toolbar();
 
 body {
   margin: 0;

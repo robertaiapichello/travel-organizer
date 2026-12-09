@@ -13,7 +13,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="description" content="Il tuo taccuino di viaggio personale" />
     <!-- Browser chrome colour of each theme (THEME_BROWSER_COLORS in theme.constants.ts). -->
-    <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#06392c" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#06392c" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <!-- Applies the saved theme (ThemeService, THEME_STORAGE_KEY) before first paint, so a
@@ -27,7 +27,7 @@
         } catch (e) {}
         if (mode !== 'light' && mode !== 'dark') return;
         document.documentElement.setAttribute('data-theme', mode);
-        var color = mode === 'dark' ? '#06392c' : '#faf8f3';
+        var color = mode === 'dark' ? '#06392c' : '#06392c';
         var metas = document.querySelectorAll('meta[name="theme-color"]');
         for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
         document.querySelector('meta[name="color-scheme"]').setAttribute('content', mode);

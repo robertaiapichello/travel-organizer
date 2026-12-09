@@ -134,10 +134,14 @@ fetched on the first PDF export); it has accents, "€" and «», but no "→", 
 A sober "travel notebook": flat surfaces, 1px hairlines, 12px corners for cards and
 dialogs, 8px for controls. Three brand colours, green `#06392C`, lavender `#CDB9FF` and lime
 `#E6FF3A`, plus neutrals derived from them; headings and titles in **Newsreader**, the
-rest in **Inter** (both self-hosted).
+rest in **Inter**; icons from the **Material Symbols** font. All three are self-hosted
+(no request to Google Fonts) and cached at installation, so they also work offline.
 
-- **Themes**: dark (green page, lavender secondary, lime accent) and light (warm paper,
-  green ink, pale lavender, lime only as a fill under green text). The toolbar button
+- **Themes**: dark (green page, lavender secondary, lime accent) and light (warm paper
+  page, lavender-tinted cards and dialogs, ink green `#0D5A45` for text, icons and the
+  primary buttons, deep green `#06392C` for the toolbar and hovered/pressed buttons,
+  lavender tags, lime only as a fill under green text, like the price highlighter). The
+  browser and phone status bar take the toolbar's green in both themes. The toolbar button
   cycles **automatico** (follows the system, default), **chiaro** and **scuro**; the choice
   is saved on the device and applied before the first paint (no flash).
 - **Tokens**: every colour is a CSS custom property (`--app-bg`, `--app-ink`,
@@ -332,9 +336,10 @@ The Angular service worker (`ngsw-config.json`) runs in production builds only:
   first time you export a PDF or a Word file, and refreshed with app updates, so exporting
   also works offline after the first use. The group is listed before **app**, which
   prefetches every other script.
-- **fonts** (prefetch): the self-hosted Inter and Newsreader files (`media/*.woff2`, latin
-  and latin-ext, about 227 KB in all) are downloaded at installation, so the app keeps
-  its typography offline from the first launch.
+- **fonts** (prefetch): the self-hosted fonts (`media/*.woff2`) are downloaded at
+  installation, so text and icons look right offline from the first launch. Inter and
+  Newsreader (latin and latin-ext) take about 227 KB; the Material Symbols icon font about
+  325 KB. The app makes no request to a font CDN.
 - **assets** (lazy): icons, images and the PDF fonts (`fonts/roboto/*.ttf`) are cached the
   first time they are used.
 - **airports** (lazy, update mode prefetch): `data/airports.json` (about 560 KB
@@ -345,8 +350,6 @@ The Angular service worker (`ngsw-config.json`) runs in production builds only:
   autocomplete also works offline. When a new version of the app changes the file, a device
   that had it cached downloads the new copy together with the update (instead of losing it
   until the next online use).
-- **Google Fonts** (lazy): the Material Symbols icon font (the only font still loaded
-  from Google) is cached when first loaded.
 
 When the service worker has downloaded a new version, `AppUpdateService` shows the snack
 bar "Nuova versione disponibile"; **Aggiorna** reloads the page into the new version.

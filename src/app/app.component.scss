@@ -12,7 +12,7 @@
   height: auto;
   min-height: 56px;
   gap: 4px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-toolbar-border);
 }
 
 // Wordmark in the serif, after a small lime dot (a fill with a green ring).
@@ -98,10 +98,10 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--app-icon);
+  color: var(--app-toolbar-icon);
   cursor: pointer;
 
   &:hover {
-    background: var(--app-surface-hover);
+    background: var(--app-toolbar-hover);
   }
 }
