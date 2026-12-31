@@ -32,7 +32,7 @@
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource/material-symbols-outlined": "^5.3.12",
     "docx": "^9.16.2",
-    "firebase": "^13.4.0",
+    "firebase": "^13.5.1",
     "pdfmake": "^0.3.16",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
